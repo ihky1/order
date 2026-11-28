@@ -30,6 +30,11 @@ const CHECKS = [
   ["options", (r) => r.options === undefined || isObject(r.options), "options must be an object when present"],
   ["options.noise", (r) => r.options?.noise === undefined || typeof r.options?.noise === "boolean", "options.noise must be a boolean when present"],
   ["options.distractor", (r) => r.options?.distractor === undefined || typeof r.options?.distractor === "boolean", "options.distractor must be a boolean when present"],
+  // Jev's window-level answers (#44). Absent is legal (recorded results predate the
+  // field); a present-but-malformed value is named, same rule as `options`.
+  ["noul", (r) => r.noul === undefined || isObject(r.noul), "noul must be an object when present"],
+  ["noul.fits_anything", (r) => r.noul?.fits_anything === undefined || Number.isFinite(r.noul?.fits_anything), "noul.fits_anything must be a number when present"],
+  ["noul.explains_all", (r) => r.noul?.explains_all === undefined || Number.isFinite(r.noul?.explains_all), "noul.explains_all must be a number when present"],
 ];
 
 /** @returns {{ok: boolean, errors: string[]}} */

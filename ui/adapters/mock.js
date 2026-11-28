@@ -93,6 +93,7 @@ export const applyOptions = (fixture, state) => {
     scenario: fixture.scenario,
     sources: fixture.sources ?? [],
     weights,
+    noul: fixture.noul,
     options: { ...state },
     obvious: state.distractor === false ? null : fixture.obvious,
     candidates,

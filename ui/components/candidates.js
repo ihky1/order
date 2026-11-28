@@ -7,8 +7,17 @@
 import { el, clear } from "../lib/dom.js";
 import { fmtDecimal, fmtPct } from "../lib/format.js";
 import { citationButton } from "./citations.js";
+import { noulRow } from "./noul.js";
 
-const stat = (label, value) => [el("dt", {}, label), el("dd", { class: "mono" }, value)];
+const stat = (label, value, hint) => [el("dt", { title: hint }, label), el("dd", { class: "mono" }, value)];
+
+// Wording must match what `rank.py` actually computes — no aspirational copy (#49).
+const STAT_HINTS = {
+  p_jev: "System 1's probability for this cause, judged on the whole window in one cached call",
+  rarity: "how unusual this signal is among this window's event kinds",
+  genericity: "how much of the window ordinary activity covers",
+  explains_all: "share of the timeline this one cause accounts for (Jev's window-level answer)",
+};
 
 const scoreBar = (candidate, candidates) => {
   const scores = candidates.map((item) => item.score);
@@ -58,16 +67,23 @@ const candidateCard = (candidate, candidates, events, onOpen) => {
       { class: "cand__head" },
       el("span", { class: "cand__rank mono" }, `#${candidate.rank}`),
       el("p", { class: "cand__cause" }, candidate.cause),
-      el("span", { class: "cand__score mono" }, fmtDecimal(candidate.score)),
+      el(
+        "span",
+        {
+          class: "cand__score mono",
+          title: "rank = log p_Jev + λ·rarity − μ·genericity — the same formula is spelled out under the list",
+        },
+        fmtDecimal(candidate.score),
+      ),
     ),
     scoreBar(candidate, candidates),
     el(
       "dl",
       { class: "cand__stats" },
-      stat("p_Jev", fmtDecimal(candidate.p_jev)),
-      stat("rarity", fmtDecimal(candidate.rarity)),
-      stat("genericity", fmtDecimal(candidate.genericness)),
-      stat("explains-all", fmtPct(candidate.explains_all)),
+      stat("p_Jev", fmtDecimal(candidate.p_jev), STAT_HINTS.p_jev),
+      stat("rarity", fmtDecimal(candidate.rarity), STAT_HINTS.rarity),
+      stat("genericity", fmtDecimal(candidate.genericness), STAT_HINTS.genericity),
+      stat("explains-all", fmtPct(candidate.explains_all), STAT_HINTS.explains_all),
     ),
     supportChips(candidate, events, onOpen),
     isDistractor
@@ -111,5 +127,6 @@ export const renderSignals = (container, result, onOpen) => {
       { class: "footnote" },
       `rank = log p_Jev + λ·rarity − μ·genericity, λ=${fmtDecimal(weights.lambda)}, μ=${fmtDecimal(weights.mu)}.`,
     ),
+    noulRow(result),
   );
 };

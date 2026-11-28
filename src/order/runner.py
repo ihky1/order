@@ -509,6 +509,12 @@ def build_result(
         },
         "sources": sources,
         "weights": {"lambda": LAMBDA_RARITY, "mu": MU_GENERICNESS},
+        # Jev's two window-level answers (#44): they qualify the whole window, not any
+        # single candidate, so burying them in candidate rows (where `fits_anything` was
+        # duplicated for the UI) read as per-candidate numbers. The source/noise filters
+        # are applied later, in `visible` below — both values describe the *unfiltered*
+        # window and the UI must label them that way.
+        "noul": {"fits_anything": round(fits_anything, 6), "explains_all": round(explains_all, 6)},
         "options": {
             "source": source_filter,
             "noise": not noise_off,
@@ -622,6 +628,19 @@ def validate_result(result: Mapping[str, Any]) -> list[str]:
             "options.distractor",
             "distractor" not in options or isinstance(options.get("distractor"), bool),
             "options.distractor must be a boolean when present",
+        ),
+        # Jev's window-level answers (#44); absent is legal (recorded results predate
+        # the field), a present-but-malformed value is named, same rule as `options`.
+        ("noul", result.get("noul") is None or isinstance(result.get("noul"), Mapping), "noul must be an object when present"),
+        (
+            "noul.fits_anything",
+            not isinstance(result.get("noul"), Mapping) or "fits_anything" not in result["noul"] or _finite(result["noul"]["fits_anything"]),
+            "noul.fits_anything must be a number when present",
+        ),
+        (
+            "noul.explains_all",
+            not isinstance(result.get("noul"), Mapping) or "explains_all" not in result["noul"] or _finite(result["noul"]["explains_all"]),
+            "noul.explains_all must be a number when present",
         ),
     ]
     errors = [f"{name}: {message}" for name, ok, message in checks if not ok]

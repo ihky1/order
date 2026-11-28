@@ -86,18 +86,19 @@ const showBanner = (banner, ...content) => {
 
 const renderStatus = (result) => {
   const illustrative = result.meta.illustrative || result.scenario.illustrative;
+  // Titles keep the jargon honest (#49): each says what the number actually is, not what it sounds like.
   const parts = [
-    result.meta.engine,
-    fmtMs(result.meta.runtime_ms),
-    result.meta.offline ? "offline replay" : "live run",
-    ...(illustrative ? ["illustrative data"] : []),
-    `${result.meta.token_estimate} tok`,
-    `${plural(result.window.length, "event")} in window`,
-    `noise ${result.options.noise ? "on" : "off"}`,
-    `distractor ${result.options.distractor ? "on" : "off"}`,
-    adapter.mode === "http" ? `api ${adapter.endpoint}` : "mock fixtures",
+    [result.meta.engine, "the pipeline that produced this answer"],
+    [fmtMs(result.meta.runtime_ms), "wall-clock time of the whole run"],
+    [result.meta.offline ? "offline replay" : "live run", "where the answers came from: recorded caches or a live model call"],
+    ...(illustrative ? [["illustrative data", "a demo timeline, not production traffic"]] : []),
+    [`${result.meta.token_estimate} tok`, "estimated size of the System 1 prompt (budget 2500 tokens)"],
+    [`${plural(result.window.length, "event")} in window`, "rows on the board after the source and noise filters"],
+    [`noise ${result.options.noise ? "on" : "off"}`, "noise rows are background activity, not part of the incident"],
+    [`distractor ${result.options.distractor ? "on" : "off"}`, "the obvious-but-wrong explanation a human reaches for"],
+    [adapter.mode === "http" ? `api ${adapter.endpoint}` : "mock fixtures", adapter.mode === "http" ? "results come from the core API" : "results come from recorded fixture files"],
   ];
-  const chips = parts.map((part) => el("span", { class: "status__item" }, part));
+  const chips = parts.map(([part, hint]) => el("span", { class: "status__item", title: hint }, part));
   chips[0].classList.add("status__item--strong");
   clear(ui.statusbar);
   ui.statusbar.append(...chips);

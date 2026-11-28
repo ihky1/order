@@ -325,6 +325,10 @@ def check_contract_files():
             "options": {"noise": "x", "distractor": 1},
         },
         {"options": "x"},
+        # #44 added the noul checks; a malformed value must be named by both ports.
+        {"noul": "x"},
+        {"noul": {"fits_anything": "x"}},
+        {"noul": {"explains_all": "x"}},
     )
     py = {e.split(": ", 1)[0] for doc in broken_docs for e in validate_result(doc)}
     assert py == js, f"only in contract.js: {sorted(js - py)}; only in Python: {sorted(py - js)}"
