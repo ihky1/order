@@ -69,6 +69,33 @@ def _http_transport(payload: dict, api_key: str, base_url: str, timeout: float) 
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", "replace")[:300]
         return e.code, {"detail": body}
+    except (urllib.error.URLError, OSError) as e:
+        # URLError and a raw socket error are the same story for the caller: no answer.
+        raise JevError(f"systemone unreachable: {e}") from None
+    except json.JSONDecodeError as e:
+        # A gateway page with status 200 is not an answer, and must never reach the cache.
+        raise JevError(f"systemone returned non-JSON: {e}") from None
+
+
+def _validate_answer(body: object) -> dict:
+    """Refuse anything the ranking cannot read, before it is cached or trusted.
+
+    Without this, a 200 with a gateway page or a partial body is replayed forever and
+    `probabilities_from_choice` fails far away from the actual cause.
+    """
+    if not isinstance(body, dict):
+        raise JevError("systemone answer is not an object")
+    answers = body.get("answers")
+    if not isinstance(answers, dict):
+        raise JevError("systemone answer has no `answers` object")
+    choice = answers.get("best_explanation")
+    if not isinstance(choice, dict) or not isinstance(choice.get("probabilities"), dict):
+        raise JevError("systemone answer has no best_explanation.probabilities")
+    for key in ("fits_anything", "explains_all"):
+        node = answers.get(key)
+        if not isinstance(node, dict) or not isinstance(node.get("noul"), (int, float)):
+            raise JevError(f"systemone answer has no numeric {key}.noul")
+    return body
 
 
 class JevClient:
@@ -103,7 +130,7 @@ class JevClient:
         payload = {"model": self.model, "state": state, "questions": questions}
         path = self._cache_path(payload)
         if path.exists():
-            return json.loads(path.read_text(encoding="utf-8"))
+            return _validate_answer(json.loads(path.read_text(encoding="utf-8")))
         if self.offline:
             raise JevError(f"offline and no cached answer for {path.name}")
 
@@ -116,6 +143,10 @@ class JevClient:
         if status != 200:
             raise JevError(f"systemone failed with HTTP {status}: {body.get('detail', body)}")
 
+        body = _validate_answer(body)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(body, ensure_ascii=False, indent=2), encoding="utf-8")
+        # tmp + replace: two parallel scenario runs must never leave a half-written answer.
+        temporary = path.with_suffix(".part")
+        temporary.write_text(json.dumps(body, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporary.replace(path)
         return body

@@ -46,7 +46,12 @@ class Verification:
 VERDICTS = {"confirmed", "rejected"}
 
 
-def build_messages(scenario: Scenario, ranked: Sequence[Ranked], events: Sequence[Event]) -> tuple[list[dict], dict[str, str]]:
+def build_messages(
+    scenario: Scenario,
+    ranked: Sequence[Ranked],
+    events: Sequence[Event],
+    falsified: Sequence[str] = (),
+) -> tuple[list[dict], dict[str, str]]:
     """System + user prompt, plus the [n] -> record_id map the answer is translated through."""
     window = render(scenario, tuple(events), scenario.evidence)
     candidates = "\n".join(
@@ -56,6 +61,11 @@ def build_messages(scenario: Scenario, ranked: Sequence[Ranked], events: Sequenc
     timing = "\n".join(window["state"]["events"])
     refutations = [f"- {r.id}: {r.refuted}" for r in ranked if r.refuted]
     findings = "\n".join(refutations) if refutations else "- none"
+    already = (
+        f"Already falsified in this run (do not pick again): {', '.join(falsified)}\n\n"
+        if falsified
+        else ""
+    )
     messages = [
         {
             "role": "system",
@@ -79,6 +89,7 @@ def build_messages(scenario: Scenario, ranked: Sequence[Ranked], events: Sequenc
             "content": (
                 f"Window: {window['state']['window']}\n"
                 f"Obvious explanation: {scenario.obvious_explanation}\n"
+                f"{already}"
                 f"Candidates:\n{candidates}\n\n"
                 f"Mechanical timing check (cannot be overridden):\n{findings}\n\n"
                 f"Timeline ({window['shown']} of {window['total']} events, numbered by position):\n{timing}"
@@ -101,6 +112,10 @@ def _http_chat(messages: list[dict], base_url: str, api_key: str, model: str, ti
             body = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         raise VerificationError(f"llm HTTP {e.code}: {e.read().decode('utf-8', 'replace')[:300]}") from None
+    except (urllib.error.URLError, OSError) as e:
+        raise VerificationError(f"llm unreachable: {e}") from None
+    except json.JSONDecodeError as e:
+        raise VerificationError(f"llm returned non-JSON: {e}") from None
     try:
         return body["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError):
@@ -271,19 +286,25 @@ def _check_refuted(verification: Verification, ranked: Sequence[Ranked]) -> None
         )
 
 
-def verify(
+def _ask(
     scenario: Scenario,
     ranked: Sequence[Ranked],
     events: Sequence[Event],
     llm: LLMClient,
-    attempts: int = 2,
+    attempts: int,
+    falsified: Sequence[str],
 ) -> Verification:
-    """Ask, check mechanically, and re-ask once with the error: the model gets one repair attempt."""
-    messages, id_map = build_messages(scenario, ranked, events)
+    """One candidate pool: ask, check mechanically, re-ask once with the error as feedback.
+
+    `llm.chat` sits inside the `try` on purpose: a 429 or a network blip gets the same one
+    repair attempt as a malformed answer instead of killing the run.
+    """
+    messages, id_map = build_messages(scenario, ranked, events, falsified)
     last_error = ""
     for attempt in range(attempts):
-        answer = llm.chat(messages)
+        answer = None
         try:
+            answer = llm.chat(messages)
             verification = parse_verification(_parse_json(answer), ranked)
             verification = _translate(verification, id_map)
             errors = validate_chain(verification.claims, events)
@@ -296,11 +317,51 @@ def verify(
             last_error = str(e)
             if attempt == attempts - 1:
                 break
-            messages = messages + [
-                {"role": "assistant", "content": answer},
+            repair = [
                 {
                     "role": "user",
                     "content": f"That answer is invalid: {last_error}. Return the same JSON shape and nothing else.",
-                },
+                }
             ]
+            if answer is not None:
+                repair.insert(0, {"role": "assistant", "content": answer})
+            messages = messages + repair
     raise VerificationError(f"verification failed after {attempts} attempts: {last_error}")
+
+
+def verify(
+    scenario: Scenario,
+    ranked: Sequence[Ranked],
+    events: Sequence[Event],
+    llm: LLMClient,
+    attempts: int = 2,
+    candidates_to_try: int = 2,
+) -> Verification:
+    """Falsify the top candidate; if it is rejected, ask about the next one (max two).
+
+    A rejection is an answer, not a dead end: when every candidate is rejected, the
+    best-ranked rejection is returned with its reason instead of raising.
+    """
+    ordered = list(ranked)
+    if not ordered:
+        raise VerificationError("nothing to verify: the candidate list is empty")
+    first_rejection: Verification | None = None
+    for index in range(min(candidates_to_try, len(ordered))):
+        try:
+            verification = _ask(
+                scenario,
+                ordered[index:],
+                events,
+                llm,
+                attempts,
+                falsified=tuple(r.id for r in ordered[:index]),
+            )
+        except VerificationError:
+            if first_rejection is not None:
+                return first_rejection  # keep the answer we already have
+            raise
+        if verification.verdict != "rejected":
+            return verification
+        if first_rejection is None:
+            first_rejection = verification
+    return first_rejection

@@ -1,6 +1,8 @@
 """Self-checks for the core. Run: uv run python tests/test_core.py"""
 import json
 import tempfile
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -169,7 +171,21 @@ def check_jev():
 
     def transport(payload):
         calls.append(payload)
-        return 200, {"model": "jev-latest", "answers": {"fits_anything": {"type": "noul", "noul": 0.9}}, "usage": {}}
+        criteria = payload["questions"]["best_explanation"]["criteria"]
+        return 200, {
+            "model": "jev-latest",
+            "answers": {
+                "best_explanation": {
+                    "type": "choice",
+                    "choice": "hidden",
+                    "confidence": 0.6,
+                    "probabilities": {key: 1 / len(criteria) for key in criteria},
+                },
+                "fits_anything": {"type": "noul", "noul": 0.9},
+                "explains_all": {"type": "noul", "noul": 0.1},
+            },
+            "usage": {},
+        }
 
     with tempfile.TemporaryDirectory() as tmp:
         s = parse(SCENARIO_DATA)
@@ -192,10 +208,10 @@ def check_jev():
             raise AssertionError("offline miss must raise")
 
 
-def _answer(hypothesis_id="hidden", record_id="silent-0", discriminator=None):
+def _answer(hypothesis_id="hidden", record_id="silent-0", discriminator=None, verdict="confirmed"):
     return json.dumps({
         "hypothesis_id": hypothesis_id,
-        "verdict": "confirmed",
+        "verdict": verdict,
         "confidence": 0.8,
         "rejected": ["obvious"],
         "discriminator": discriminator,
@@ -298,6 +314,102 @@ def check_verify(scenario, events):
     else:
         raise AssertionError("invalid hypothesis id must raise after retries")
 
+    # #32: a rejection is not a dead end — the next candidate gets its own call.
+    stages = [_answer(hypothesis_id="hidden", verdict="rejected"), _answer(hypothesis_id="other")]
+    second = verify(scenario, ranked, events, LLMClient(transport=lambda *a: stages.pop(0)))
+    assert second.hypothesis_id == "other" and second.explained, second
+
+    # Both rejected: return the best-ranked rejection with its reason instead of raising.
+    rejected = verify(
+        scenario, ranked, events,
+        LLMClient(transport=lambda *a: _answer(hypothesis_id="hidden", verdict="rejected")),
+    )
+    assert rejected.verdict == "rejected" and rejected.hypothesis_id == "hidden"
+    assert rejected.claims, "a rejection still carries the chain that falsified it"
+
+
+def _serve(body: bytes, status: int = 200):
+    """A throwaway local endpoint, so a transport test never touches the network."""
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.send_response(status)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+def check_transports():
+    # #25: a bad body is an explicit JevError, is never cached, and never looks like "no cause".
+    with tempfile.TemporaryDirectory() as tmp:
+        def garbage(payload):
+            return 200, {"model": "jev-latest"}
+        try:
+            JevClient(api_key="k", cache_dir=tmp, transport=garbage).system_one({"s": 1}, {})
+        except JevError as e:
+            assert "answers" in str(e) or "best_explanation" in str(e), str(e)
+        else:
+            raise AssertionError("an answer without probabilities must raise")
+        assert list(Path(tmp).glob("*.json")) == [], "a rejected body must not be cached"
+
+        # A gateway page with status 200.
+        server = _serve(b"<html>gateway</html>")
+        try:
+            client = JevClient(api_key="k", base_url=f"http://127.0.0.1:{server.server_port}",
+                               cache_dir=Path(tmp) / "x", timeout=2)
+            client.system_one({"s": 1}, {})
+        except JevError as e:
+            assert "non-JSON" in str(e), str(e)
+        else:
+            raise AssertionError("non-JSON with status 200 must raise JevError")
+        finally:
+            server.shutdown()
+            server.server_close()
+
+        # A 500 from the API.
+        server = _serve(b'{"detail": "boom"}', status=500)
+        try:
+            client = JevClient(api_key="k", base_url=f"http://127.0.0.1:{server.server_port}",
+                               cache_dir=Path(tmp) / "y", timeout=2)
+            client.system_one({"s": 1}, {})
+        except JevError as e:
+            assert "HTTP 500" in str(e), str(e)
+        else:
+            raise AssertionError("a 500 must raise JevError")
+        finally:
+            server.shutdown()
+            server.server_close()
+
+        # Network down: the module's error, not a raw URLError.
+        try:
+            JevClient(api_key="k", base_url="http://127.0.0.1:1", cache_dir=Path(tmp) / "z",
+                      timeout=1).system_one({"s": 1}, {})
+        except JevError as e:
+            assert "unreachable" in str(e), str(e)
+        else:
+            raise AssertionError("a dead port must raise JevError")
+
+    # Same for System 2: a gateway page is a VerificationError, and chat is retried inside verify.
+    server = _serve(b"<html>gateway</html>")
+    try:
+        llm = LLMClient(base_url=f"http://127.0.0.1:{server.server_port}", api_key="k", model="m", timeout=2)
+        try:
+            llm.chat([{"role": "user", "content": "hi"}])
+        except VerificationError as e:
+            assert "non-JSON" in str(e), str(e)
+        else:
+            raise AssertionError("non-JSON chat must raise VerificationError")
+    finally:
+        server.shutdown()
+        server.server_close()
+
 
 if __name__ == "__main__":
     events = fixture_events()
@@ -312,4 +424,5 @@ if __name__ == "__main__":
     check_verify(scenario, events)
     check_bias_guard(scenario, events)
     check_refutation_threshold()
+    check_transports()
     print("core: ok")

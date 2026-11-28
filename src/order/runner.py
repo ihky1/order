@@ -442,6 +442,9 @@ def build_result(
     )
     description = {h.id: h.description for h in hypotheses}
     root_cause = description.get(verification.hypothesis_id, verification.hypothesis_id)
+    if verification.verdict == "rejected":
+        # An answer of "no confirmed cause" must not read as if the falsified hypothesis won.
+        root_cause = f"No confirmed cause: {root_cause} was falsified"
     reasoning_parts = [
         f"System 2 {verification.verdict} '{root_cause}' at confidence {verification.confidence:.2f}.",
     ]

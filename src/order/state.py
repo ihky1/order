@@ -36,7 +36,8 @@ def render(
     max_events: int = MAX_EVENTS,
     budget: int = TOKEN_BUDGET,
 ) -> dict:
-    """Evidence events are always kept; every kind gets a quota, then the rest is sampled evenly."""
+    """Evidence is always kept; every kind gets a quota before the rest is filled evenly,
+    so a rare signal cannot vanish when the window is truncated."""
     window = timeline(events, scenario.start, scenario.end)
     position = {e.record_id: i for i, e in enumerate(window)}
 
@@ -44,17 +45,16 @@ def render(
     if len(window) <= max_events:
         keep.update(range(len(window)))
     elif len(keep) < max_events:
+        rest = [i for i in range(len(window)) if i not in keep]
         slots = max_events - len(keep)
         by_kind: dict[str, list[int]] = {}
-        for i, event in enumerate(window):
-            if i not in keep:
-                by_kind.setdefault(event.kind, []).append(i)
+        for i in rest:
+            by_kind.setdefault(window[i].kind, []).append(i)
         # Rarest kinds first: three SQLi lines must not vanish behind 3,000 routine flows.
         picks: list[int] = []
         for indexes in sorted(by_kind.values(), key=len):
             picks.extend(_even(indexes, PER_KIND))
         keep.update(picks[:slots])
-        # Fill what is left from everything not chosen yet, still evenly spaced.
         if len(keep) < max_events:
             leftover = [i for i in range(len(window)) if i not in keep]
             keep.update(_even(leftover, max_events - len(keep)))
