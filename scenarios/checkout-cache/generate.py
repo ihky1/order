@@ -22,6 +22,7 @@ events: list[dict] = []
 
 
 def add(when: datetime, source: str, entity: str, kind: str, message: str) -> None:
+    """Append one event; record_id is the 1-based append order, so inserting mid-list renumbers the file."""
     events.append(
         {
             "timestamp": when.strftime("%Y-%m-%dT%H:%M:%S"),
@@ -35,6 +36,7 @@ def add(when: datetime, source: str, entity: str, kind: str, message: str) -> No
 
 
 def minute(offset: int, second: int = 0) -> datetime:
+    """`offset` minutes after the 10:00 window start — all times are wall clock, never UTC-shifted."""
     return START + timedelta(minutes=offset, seconds=second)
 
 

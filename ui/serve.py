@@ -40,6 +40,11 @@ _EVENTS_LOCK = threading.Lock()
 
 
 def scenario_events(name: str, offline: bool) -> tuple:
+    """One normalized timeline per scenario, cached for the server's lifetime.
+
+    The cache key is the scenario id only, so the first caller's `offline` decides which
+    load path fills it; the loaded events are identical either way.
+    """
     scenario = runner.load(name, PROJECT_ROOT)
     with _EVENTS_LOCK:
         if scenario.id not in _EVENTS:
@@ -57,6 +62,7 @@ class DemoRequestHandler(SimpleHTTPRequestHandler):
     offline = True
 
     def end_headers(self) -> None:
+        """Applied to every response, errors included: CORS and no-store must survive a 500."""
         self.send_header("Cache-Control", "no-store, max-age=0")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Access-Control-Allow-Origin", "*")
@@ -65,11 +71,13 @@ class DemoRequestHandler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+        """Stdlib silences requests by default; the demo needs the request line visible."""
         print(f"[ui] {self.address_string()} {format % args}")
 
     # ------------------------------------------------------------------ API
 
     def _json(self, status: int, payload: dict) -> None:
+        """One JSON response with an exact Content-Length; `payload` must be JSON-serializable."""
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -78,6 +86,11 @@ class DemoRequestHandler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def _run(self) -> None:
+        """POST /api/run: validate, run once, return the contract JSON.
+
+        Every failure becomes a 500 carrying the reason text, so `http.js` can show it —
+        the board must never fall back to fixtures or render empty.
+        """
         try:
             length = int(self.headers.get("Content-Length", "0"))
             state = json.loads(self.rfile.read(length) or b"{}")
@@ -115,6 +128,7 @@ class DemoRequestHandler(SimpleHTTPRequestHandler):
         self._json(200, result)
 
     def _api(self) -> None:
+        """Route /api/* paths; anything unknown answers JSON 404, never the static handler."""
         path = urlparse(self.path).path
         if path == "/api/scenarios":
             self._json(200, {"scenarios": runner.list_scenarios(PROJECT_ROOT)})
@@ -128,23 +142,27 @@ class DemoRequestHandler(SimpleHTTPRequestHandler):
         self._json(404, {"error": f"unknown API path {path}", "code": "not_found"})
 
     def do_GET(self) -> None:  # noqa: N802
+        """API paths here, everything else static from `ui/`."""
         if urlparse(self.path).path.startswith("/api/"):
             self._api()
             return
         super().do_GET()
 
     def do_POST(self) -> None:  # noqa: N802
+        """Only the API accepts POST; a POST to a static file is a 404, not a download."""
         if urlparse(self.path).path.startswith("/api/"):
             self._api()
             return
         self._json(404, {"error": "unknown path", "code": "not_found"})
 
     def do_OPTIONS(self) -> None:  # noqa: N802
+        """CORS preflight: 204 with headers only, no body — browsers reject a body here."""
         self.send_response(204)
         self.end_headers()
 
 
 def parse_args() -> argparse.Namespace:
+    """CLI flags; defaults target the demo (localhost, 8765, offline replay)."""
     parser = argparse.ArgumentParser(description="Serve the Order demo UI and API.")
     parser.add_argument("--host", default="127.0.0.1", help="bind address (default 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8765, help="port (default 8765)")
@@ -154,6 +172,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
+    """Serve until Ctrl+C; `.env` is loaded before the first run can need a key."""
     args = parse_args()
     load_dotenv(PROJECT_ROOT / ".env")
     DemoRequestHandler.offline = not args.live
