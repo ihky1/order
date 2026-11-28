@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-28T20:07:08Z",
+  "generated_at": "2026-11-28T20:09:14Z",
   "mode": "offline replay",
   "floors_pass": true,
   "scenarios": [
@@ -11,10 +11,17 @@
       "truth_id": "cache_eviction",
       "truth_p": 0.98,
       "score_margin": 4.3429,
+      "top3": true,
+      "distractor_below": true,
+      "obvious_rejected": true,
+      "noul": {
+        "fits_anything": 0.64,
+        "explains_all": 0.04
+      },
       "citations_valid": 9,
       "citations_total": 9,
       "tokens": 1864,
-      "runtime_ms": 2,
+      "runtime_ms": 4,
       "floors": []
     },
     {
@@ -24,10 +31,17 @@
       "truth_id": "disk_full",
       "truth_p": 0.95,
       "score_margin": 3.3703,
+      "top3": true,
+      "distractor_below": true,
+      "obvious_rejected": true,
+      "noul": {
+        "fits_anything": 0.38,
+        "explains_all": 0.05
+      },
       "citations_valid": 5,
       "citations_total": 5,
       "tokens": 2614,
-      "runtime_ms": 8,
+      "runtime_ms": 13,
       "floors": []
     },
     {
@@ -37,6 +51,13 @@
       "truth_id": null,
       "truth_p": null,
       "score_margin": 5.9622,
+      "top3": null,
+      "distractor_below": null,
+      "obvious_rejected": true,
+      "noul": {
+        "fits_anything": 0.62,
+        "explains_all": 0.02
+      },
       "citations_valid": 1,
       "citations_total": 1,
       "tokens": 1080,
@@ -54,10 +75,17 @@
       "truth_id": "xss_attack",
       "truth_p": 0.95,
       "score_margin": 4.5539,
+      "top3": true,
+      "distractor_below": true,
+      "obvious_rejected": true,
+      "noul": {
+        "fits_anything": 0.19,
+        "explains_all": 0.02
+      },
       "citations_valid": 5,
       "citations_total": 5,
       "tokens": 2631,
-      "runtime_ms": 1570,
+      "runtime_ms": 1958,
       "floors": []
     },
     {
@@ -67,10 +95,17 @@
       "truth_id": "ssh_patator",
       "truth_p": 0.96,
       "score_margin": 5.268,
+      "top3": true,
+      "distractor_below": true,
+      "obvious_rejected": true,
+      "noul": {
+        "fits_anything": 0.42,
+        "explains_all": 0.02
+      },
       "citations_valid": 3,
       "citations_total": 3,
       "tokens": 2754,
-      "runtime_ms": 3228,
+      "runtime_ms": 10618,
       "floors": []
     },
     {
@@ -80,10 +115,17 @@
       "truth_id": "slow_read",
       "truth_p": 0.81,
       "score_margin": 4.0193,
+      "top3": true,
+      "distractor_below": true,
+      "obvious_rejected": true,
+      "noul": {
+        "fits_anything": 0.4,
+        "explains_all": 0.06
+      },
       "citations_valid": 3,
       "citations_total": 3,
       "tokens": 2711,
-      "runtime_ms": 7963,
+      "runtime_ms": 22507,
       "floors": []
     }
   ]

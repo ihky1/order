@@ -45,9 +45,11 @@ Recorded responses live in `data/cache/jev/` (System 1) and `data/cache/verify/`
 a miss. See [data/cache/README.md](data/cache/README.md).
 
 **Quality scoreboard** replays every labeled scenario offline and gates on hard
-floors (#55): the `role: true` candidate wins top-1, every citation resolves, and
-a scenario marked `honest_no_cause` returns `rejected`. It prints one line per
-scenario (verdict, top-1, truth p, margin, citations, tokens, runtime) and writes
+floors (#55, #72): the `role: true` candidate wins top-1 and top-3, every
+distractor stays ranked below the truth, the obvious story is rejected, every
+citation resolves, and a scenario marked `honest_no_cause` returns `rejected`.
+It prints one line per scenario (verdict, top-1, top-3, distractor, obvious,
+truth p, margin, noul bias numbers, citations, tokens, runtime) and writes
 the committed artifact `docs/quality.json` / `docs/quality.md`; a floor failure
 exits non-zero and names the scenario.
 

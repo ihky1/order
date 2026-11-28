@@ -50,6 +50,8 @@ def base_result() -> dict:
             "root_cause": "The real cause",
             "citations": [{"claim": "c1", "record_id": "r1"}],
         },
+        "obvious": {"cause": "The obvious story", "confidence": 0.5},
+        "noul": {"fits_anything": 0.4, "explains_all": 0.9},
         "citations": [{"claim": "c1", "record_id": "r1"}],
         "events": {"r1": {"record_id": "r1"}},
         "meta": {"token_estimate": 2754, "runtime_ms": 120},
@@ -62,6 +64,9 @@ def check_happy_row():
     assert row.truth_p == 0.9 and abs(row.score_margin - 1.6) < 1e-9, row
     assert (row.citations_valid, row.citations_total) == (1, 1), row
     assert row.tokens == 2754 and row.runtime_ms == 120, row
+    # the rest of the judge table (#72): all checks hold, the bias numbers ride along
+    assert row.top3 is True and row.distractor_below is True and row.obvious_rejected is True, row
+    assert row.noul == (0.4, 0.9), row
     assert not row.floors and not row.notes, row
 
 
@@ -78,6 +83,45 @@ def check_citation_floor_names_record_id():
     result["verdict"]["citations"].append({"claim": "x", "record_id": "evt-missing-0000"})
     row = score_result(result, base_scenario())
     assert any("'evt-missing-0000'" in f for f in row.floors), row.floors
+
+
+def check_distractor_floor_names_candidate():
+    """The plan promises distractors ranked below the truth; a violation names the distractor."""
+    result = base_result()
+    result["candidates"][1]["score"] = 3.0  # the distractor outranks the truth
+    row = score_result(result, base_scenario())
+    assert any("'noise'" in f and "above the truth" in f for f in row.floors), row.floors
+
+
+def check_obvious_floor():
+    """A pipeline that answers with the obvious story fails the bias floor."""
+    result = base_result()
+    result["verdict"]["root_cause"] = "The obvious story"  # the obvious hypothesis won
+    row = score_result(result, base_scenario())
+    assert any("obvious hypothesis was not rejected" in f for f in row.floors), row.floors
+
+
+def check_unmeasurable_judge_checks():
+    """A result without an obvious block or a distractor role floors as unmeasurable, not as pass."""
+    result = base_result()
+    del result["obvious"]
+    result["candidates"][1]["role"] = "alternative"
+    row = score_result(result, base_scenario())
+    assert any("obvious-rejection not measurable" in f for f in row.floors), row.floors
+    assert any("distractor check not measurable" in f for f in row.floors), row.floors
+
+
+def check_judge_floors_waived_for_honest():
+    """With no confirmed cause, top-1/distractor/obvious lose their meaning - only the verdict floors."""
+    scenario = base_scenario(honest_no_cause=True)
+    result = base_result()
+    result["verdict"]["status"] = "rejected"
+    result["verdict"]["root_cause"] = "No confirmed cause: The real cause was falsified"
+    result["verdict"]["citations"] = []
+    result["citations"] = []
+    result["candidates"][0]["score"] = 0.1  # truth loses top-1 AND sits below the distractor
+    row = score_result(result, scenario)
+    assert row.verdict == "rejected" and not row.floors, row.floors
 
 
 def check_verdict_fallback_prefix():
@@ -121,10 +165,15 @@ def check_artifacts(tmp: Path):
     rows = [score_result(base_result(), base_scenario())]
     write_artifacts(rows, json_path=tmp / "quality.json", md_path=tmp / "quality.md")
     payload = json.loads((tmp / "quality.json").read_text(encoding="utf-8"))
-    assert payload["floors_pass"] is True and payload["scenarios"][0]["id"] == "demo", payload
-    assert "honest_no_cause" not in payload["scenarios"][0], payload["scenarios"][0]
+    row_json = payload["scenarios"][0]
+    assert payload["floors_pass"] is True and row_json["id"] == "demo", payload
+    assert "honest_no_cause" not in row_json, row_json
+    # the judge table rides in the artifact (#72)
+    assert row_json["top3"] is True and row_json["distractor_below"] is True, row_json
+    assert row_json["obvious_rejected"] is True, row_json
+    assert row_json["noul"] == {"fits_anything": 0.4, "explains_all": 0.9}, row_json
     md = (tmp / "quality.md").read_text(encoding="utf-8")
-    assert "| demo | confirmed | truth |" in md, md
+    assert "| demo | confirmed | truth | yes | yes | yes | 0.90 | 1.60 | 0.40/0.90 |" in md, md
 
     broken = failed_row(base_scenario(), RuntimeError("cache miss"))
     write_artifacts(rows + [broken], json_path=tmp / "q2.json", md_path=tmp / "q2.md")
@@ -146,6 +195,9 @@ def check_live_replay():
     assert row.verdict == "confirmed" and row.top1_id == "cache_eviction", (row.verdict, row.top1_id)
     assert row.truth_p is not None and 0.0 < row.truth_p <= 1.0, row
     assert row.citations_total > 0 and row.citations_valid == row.citations_total, row
+    # the judge-table floors hold on the real lane (#72)
+    assert row.top3 is True and row.distractor_below is True and row.obvious_rejected is True, row
+    assert row.noul is not None and 0.0 <= row.noul[0] <= 1.0 and 0.0 <= row.noul[1] <= 1.0, row
     assert not row.floors, row.floors
     assert row.tokens and row.tokens > 0 and row.runtime_ms is not None, row
 
@@ -162,6 +214,9 @@ if __name__ == "__main__":
         check_happy_row()
         check_top1_floor_names_both()
         check_citation_floor_names_record_id()
+        check_distractor_floor_names_candidate()
+        check_obvious_floor()
+        check_unmeasurable_judge_checks()
         check_verdict_fallback_prefix()
         check_honest_no_cause_floor()
         check_marker_parses()

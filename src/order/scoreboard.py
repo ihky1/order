@@ -58,6 +58,11 @@ class Row:
     honest_no_cause: bool = False
     floors: tuple[str, ...] = ()
     notes: tuple[str, ...] = ()
+    # the rest of the judge table (plan.md section 4), floored and reported since #72
+    top3: bool | None = None
+    distractor_below: bool | None = None
+    obvious_rejected: bool | None = None
+    noul: tuple[float, float] | None = None  # (fits_anything, explains_all), the bias numbers
 
 
 def verdict_status(result: dict) -> str:
@@ -75,12 +80,20 @@ def _finite(value: object) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+def _floor_check(floors: list[str], value: bool | None, *, failed: str, unmeasurable: str) -> None:
+    """Tri-state gate: True passes, False floors with `failed`, None floors as unmeasurable."""
+    if value is True:
+        return
+    floors.append(failed if value is False else unmeasurable)
+
+
 def score_result(result: dict, scenario: Scenario) -> Row:
     """One offline result -> one row; the floors are judged here so no caller can forget them.
 
-    The top-1 floor is waived for `honest_no_cause` scenarios: the truth losing its rank is
-    the *expected* shape there (falsification demotes it), and the window may carry no truth
-    candidate at all (#68). Only the verdict is floored.
+    The judge-table floors (#72) are waived for `honest_no_cause` scenarios: with no confirmed
+    cause, "truth on top", "distractor below" and "obvious rejected" lose their meaning - only
+    the verdict is floored there. An honest window may also carry no truth candidate at all
+    (#68), which lands here as `truth_id=None` and the same waiver.
     """
     window = evaluate_result(result, name=scenario.id)
     ranked = rank_candidates(result)
@@ -88,6 +101,13 @@ def score_result(result: dict, scenario: Scenario) -> Row:
     top1_id = ranked[0][0] if ranked else None
     truth_p = next((float(c.get("p_jev") or 0.0) for cid, c, _ in ranked if cid == truth_id), None)
     margin = (ranked[0][2] - ranked[1][2]) if len(ranked) >= 2 else None
+
+    noul_raw = result.get("noul")
+    noul = None
+    if isinstance(noul_raw, dict):
+        fits, explains = noul_raw.get("fits_anything"), noul_raw.get("explains_all")
+        if _finite(fits) and _finite(explains):
+            noul = (float(fits), float(explains))
 
     events = result.get("events") or {}
     citations = (result.get("verdict") or {}).get("citations") or result.get("citations") or []
@@ -107,13 +127,35 @@ def score_result(result: dict, scenario: Scenario) -> Row:
     if scenario.honest_no_cause:
         if verdict_status(result) != "rejected":
             floors.append("honest_no_cause scenario must return 'rejected'")
-    elif window.top1 is True:
-        pass
-    elif window.top1 is False:
-        floors.append(f"truth candidate {truth_id!r} lost top-1 (top-1 is {top1_id!r})")
     else:
         detail = "; ".join(window.notes) or "no ground truth"
-        floors.append(f"truth not measurable: {detail}")
+        _floor_check(
+            floors, window.top1,
+            failed=f"truth candidate {truth_id!r} lost top-1 (top-1 is {top1_id!r})",
+            unmeasurable=f"truth not measurable: {detail}",
+        )
+        if window.distractor_below is False:
+            # name the distractor that outranks the truth, so the regression names its cause
+            roles = {
+                str(c.get("id")): str(c.get("role"))
+                for c in (result.get("candidates") or [])
+                if isinstance(c, dict)
+            }
+            positions = {cid: i for i, (cid, _c, _s) in enumerate(ranked)}
+            truth_pos = positions.get(truth_id)
+            above = sorted(
+                cid for cid, pos in positions.items()
+                if roles.get(cid) == "distractor" and truth_pos is not None and pos < truth_pos
+            )
+            named = f" ({', '.join(repr(c) for c in above)})" if above else ""
+            floors.append(f"distractor ranked above the truth{named} (the plan promises distractors below)")
+        elif window.distractor_below is None:
+            floors.append("distractor check not measurable: no distractor-role candidate in the result")
+        _floor_check(
+            floors, window.obvious_rejected,
+            failed="the obvious hypothesis was not rejected - it is the final answer",
+            unmeasurable="obvious-rejection not measurable: no obvious block in the result",
+        )
 
     return Row(
         scenario_id=scenario.id,
@@ -129,6 +171,10 @@ def score_result(result: dict, scenario: Scenario) -> Row:
         honest_no_cause=scenario.honest_no_cause,
         floors=tuple(floors),
         notes=window.notes,
+        top3=window.top3,
+        distractor_below=window.distractor_below,
+        obvious_rejected=window.obvious_rejected,
+        noul=noul,
     )
 
 
@@ -186,6 +232,13 @@ def _round(value: float | None, digits: int = 4) -> float | None:
     return None if value is None else round(value, digits)
 
 
+def _yn(value: bool | None) -> str:
+    """yes / NO / - for a tri-state check; the capital NO makes a miss visible in a table."""
+    if value is None:
+        return "-"
+    return "yes" if value else "NO"
+
+
 def row_dict(row: Row) -> dict[str, Any]:
     """The JSON artifact line for one scenario; `honest_no_cause` appears only when true."""
     out: dict[str, Any] = {
@@ -195,6 +248,13 @@ def row_dict(row: Row) -> dict[str, Any]:
         "truth_id": row.truth_id,
         "truth_p": _round(row.truth_p),
         "score_margin": _round(row.score_margin),
+        "top3": row.top3,
+        "distractor_below": row.distractor_below,
+        "obvious_rejected": row.obvious_rejected,
+        "noul": None if row.noul is None else {
+            "fits_anything": _round(row.noul[0]),
+            "explains_all": _round(row.noul[1]),
+        },
         "citations_valid": row.citations_valid,
         "citations_total": row.citations_total,
         "tokens": row.tokens,
@@ -225,16 +285,18 @@ def write_artifacts(rows: list[Row], *, json_path: Path, md_path: Path) -> None:
         "# Quality scoreboard",
         "",
         f"Generated by `python -m order scoreboard` on {now} - offline replay of every "
-        "labeled scenario (#55). Floors: the `role: true` candidate wins top-1, every "
-        "citation resolves in the window, and a scenario marked `honest_no_cause` must "
-        "return `rejected`.",
+        "labeled scenario (#55). Floors: the `role: true` candidate wins top-1 and top-3, "
+        "every distractor stays ranked below the truth, the obvious story is rejected, "
+        "every citation resolves, and a scenario marked `honest_no_cause` must return "
+        "`rejected` (#72).",
         "",
-        "| scenario | verdict | top-1 | truth p | margin | citations | tokens | runtime ms |",
-        "|---|---|---|---|---:|---:|---:|---:|",
+        "| scenario | verdict | top-1 | top-3 | distr | obvious | truth p | margin | noul f/e | citations | tokens | runtime ms |",
+        "|---|---|---|---|---|---|---:|---:|---:|---:|---:|---:|",
     ]
     for row in rows:
         truth_p = "-" if row.truth_p is None else f"{row.truth_p:.2f}"
         margin = "-" if row.score_margin is None else f"{row.score_margin:.2f}"
+        noul = "-" if row.noul is None else f"{row.noul[0]:.2f}/{row.noul[1]:.2f}"
         citations = f"{row.citations_valid}/{row.citations_total}" if row.citations_total else "0/0"
         tokens = "-" if row.tokens is None else str(row.tokens)
         runtime = "-" if row.runtime_ms is None else str(round(row.runtime_ms))
@@ -242,8 +304,9 @@ def write_artifacts(rows: list[Row], *, json_path: Path, md_path: Path) -> None:
         # is just whoever fit least badly, and naming it would read as a verdict.
         leader = row.top1_id if row.truth_id else None
         lines.append(
-            f"| {row.scenario_id} | {row.verdict} | {leader or '-'} | {truth_p} "
-            f"| {margin} | {citations} | {tokens} | {runtime} |"
+            f"| {row.scenario_id} | {row.verdict} | {leader or '-'} | {_yn(row.top3)} "
+            f"| {_yn(row.distractor_below)} | {_yn(row.obvious_rejected)} | {truth_p} "
+            f"| {margin} | {noul} | {citations} | {tokens} | {runtime} |"
         )
     broken = [row for row in rows if row.floors]
     lines.append("")
@@ -264,19 +327,24 @@ def print_report(rows: list[Row]) -> None:
     passed = sum(1 for row in rows if not row.floors)
     print(f"quality scoreboard: {len(rows)} scenario(s), offline replay")
     print()
-    header = f"{'scenario':<24} {'verdict':<10} {'top-1':<22} {'truth p':<8} {'margin':<7} {'cit':<7} {'tokens':<7} runtime"
+    header = (
+        f"{'scenario':<24} {'verdict':<10} {'top-1':<15} {'top-3':<6} {'distr':<6} {'obvious':<8} "
+        f"{'truth p':<8} {'margin':<7} {'noul f/e':<11} {'cit':<6} {'tokens':<7} runtime"
+    )
     print(header)
     for row in rows:
         truth_p = "-" if row.truth_p is None else f"{row.truth_p:.2f}"
         margin = "-" if row.score_margin is None else f"{row.score_margin:.2f}"
+        noul = "-" if row.noul is None else f"{row.noul[0]:.2f}/{row.noul[1]:.2f}"
         citations = f"{row.citations_valid}/{row.citations_total}"
         tokens = "-" if row.tokens is None else str(row.tokens)
         runtime = "-" if row.runtime_ms is None else f"{round(row.runtime_ms)} ms"
         # Same rule as the markdown table: no truth candidate, no top-1 to report (#68).
         leader = row.top1_id if row.truth_id else None
         print(
-            f"{row.scenario_id:<24.24} {row.verdict:<10.10} {(leader or '-'):<22.22} "
-            f"{truth_p:<8} {margin:<7} {citations:<7} {tokens:<7} {runtime}"
+            f"{row.scenario_id:<24.24} {row.verdict:<10.10} {(leader or '-'):<15.15} "
+            f"{_yn(row.top3):<6} {_yn(row.distractor_below):<6} {_yn(row.obvious_rejected):<8} "
+            f"{truth_p:<8} {margin:<7} {noul:<11} {citations:<6} {tokens:<7} {runtime}"
         )
         for note in row.notes:
             print(f"{'':<24} note: {note}")
