@@ -1,0 +1,36 @@
+/**
+ * Shape check at the boundary. Both the mock fixture and the future core API
+ * must satisfy this contract; when core lands, a mismatch shows up as a banner
+ * with the exact missing field instead of a broken render.
+ */
+
+const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+const isArray = Array.isArray;
+
+const CHECKS = [
+  ["scenario", (r) => isObject(r.scenario), "scenario must be an object"],
+  ["scenario.id", (r) => typeof r.scenario?.id === "string", "scenario.id must be a string"],
+  ["scenario.window", (r) => Boolean(r.scenario?.window?.start && r.scenario?.window?.end), "scenario.window.start/end are required"],
+  ["candidates", (r) => isArray(r.candidates), "candidates must be an array"],
+  ["candidates[].cause", (r) => r.candidates.every((c) => typeof c.cause === "string"), "every candidate needs a cause string"],
+  ["candidates[].p_jev", (r) => r.candidates.every((c) => Number.isFinite(c.p_jev)), "every candidate needs a numeric p_jev"],
+  ["candidates[].score", (r) => r.candidates.every((c) => Number.isFinite(c.score)), "every candidate needs a numeric score"],
+  ["verdict", (r) => isObject(r.verdict), "verdict must be an object"],
+  ["verdict.root_cause", (r) => typeof r.verdict?.root_cause === "string", "verdict.root_cause must be a string"],
+  ["verdict.citations", (r) => isArray(r.verdict?.citations ?? r.citations), "citations must be an array"],
+  ["events", (r) => isObject(r.events), "events must be a record_id keyed object"],
+  ["window", (r) => isArray(r.window), "window must be an array of events"],
+];
+
+/** @returns {{ok: boolean, errors: string[]}} */
+export const validateResult = (result) => {
+  const errors = CHECKS.filter(([, check]) => !check(result)).map(([name, , message]) => `${name}: ${message}`);
+
+  const citations = result?.verdict?.citations ?? result?.citations ?? [];
+  citations.forEach((citation, index) => {
+    if (!citation?.record_id) errors.push(`citations[${index}]: missing record_id`);
+    if (!citation?.claim) errors.push(`citations[${index}]: missing claim`);
+  });
+
+  return { ok: errors.length === 0, errors };
+};

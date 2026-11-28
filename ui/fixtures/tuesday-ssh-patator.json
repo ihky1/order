@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "scenario": {
+    "id": "tuesday-ssh-patator",
+    "label": "Tuesday — SSH-Patator",
+    "domain": "network",
+    "domain_label": "Network / host",
+    "description": "Login outage while a loud external flood dominates the network telemetry.",
+    "window": { "start": "2017-07-04T08:45:00Z", "end": "2017-07-04T09:30:00Z" }
+  },
+  "sources": [
+    { "id": "netflow", "label": "NetFlow", "kind": "network" },
+    { "id": "auth", "label": "sshd / auth", "kind": "host" },
+    { "id": "app", "label": "checkout-api", "kind": "application" },
+    { "id": "deploy", "label": "Deploy history", "kind": "human" },
+    { "id": "ticket", "label": "Support tickets", "kind": "human" }
+  ],
+  "weights": { "lambda": 0.35, "mu": 0.6 },
+  "obvious": {
+    "cause": "Volumetric DDoS from 205.174.165.73 saturated the edge firewall",
+    "confidence": 0.71,
+    "reason": "NetFlow shows 1.2M packets/min from one external address exactly when logins started failing; a rate-limit alert fired 30 seconds later.",
+    "verdict": "rejected",
+    "rejection_note": "The flood ended at 09:14 but logins stayed down until 09:27, and failed-password attempts from an internal host kept climbing through the whole outage."
+  },
+  "candidates": [
+    {
+      "id": "c1",
+      "cause": "Internal host 172.16.0.31 ran an SSH password-guessing attack that exhausted the sshd authentication worker pool",
+      "role": "candidate",
+      "p_jev": 0.58,
+      "rarity": 0.82,
+      "genericness": 0.18,
+      "explains_all": 0.24,
+      "fits_anything": 0.21,
+      "supporting_event_ids": ["auth-4471", "auth-4501", "auth-4532", "nf-10231"]
+    },
+    {
+      "id": "c2",
+      "cause": "Volumetric DDoS from 205.174.165.73 saturated the edge firewall",
+      "role": "distractor",
+      "p_jev": 0.71,
+      "rarity": 0.12,
+      "genericness": 0.88,
+      "explains_all": 0.79,
+      "fits_anything": 0.64,
+      "supporting_event_ids": ["nf-10288", "fw-3312"]
+    },
+    {
+      "id": "c3",
+      "cause": "An sshd configuration change at 08:45 raised the auth worker timeout",
+      "role": "candidate",
+      "p_jev": 0.31,
+      "rarity": 0.44,
+      "genericness": 0.36,
+      "explains_all": 0.28,
+      "fits_anything": 0.33,
+      "supporting_event_ids": ["deploy-2201"]
+    },
+    {
+      "id": "c4",
+      "cause": "checkout-api database connection pool exhaustion upstream of auth",
+      "role": "candidate",
+      "p_jev": 0.22,
+      "rarity": 0.2,
+      "genericness": 0.36,
+      "explains_all": 0.22,
+      "fits_anything": 0.4,
+      "supporting_event_ids": ["app-8814"]
+    }
+  ],
+  "verdict": {
+    "root_cause": "A password-guessing attack from internal host 172.16.0.31 exhausted the sshd authentication worker pool, so legitimate logins queued behind failed attempts.",
+    "confidence": 0.86,
+    "reasoning": "Two independent signals pin the cause to 172.16.0.31: failed-password bursts at a rate the host has never produced (91x its 30-day baseline) and sshd reporting an exhausted worker pool at 09:05. The external flood is a daily scanner on the edge allowlist, it ended at 09:14, and the outage survived it by 13 minutes. Login latency recovers one minute after the internal host is blocked, with no change in external traffic.",
+    "alternatives": [
+      {
+        "cause": "Volumetric DDoS from 205.174.165.73 saturated the edge firewall",
+        "rejected_because": "The flood stopped at 09:14 while login error rate peaked at 09:18 (app-8830); the firewall never exceeded 38% capacity (fw-3312).",
+        "evidence_ids": ["nf-10301", "app-8830", "fw-3312"]
+      },
+      {
+        "cause": "An sshd configuration change at 08:45 raised the auth worker timeout",
+        "rejected_because": "The change only touched the banner and was rolled out to a single canary host that saw no failures (deploy-2201).",
+        "evidence_ids": ["deploy-2201"]
+      }
+    ]
+  },
+  "citations": [
+    { "claim": "Failed-password rate from 172.16.0.31 hit 913 attempts/min at 08:57, 91x baseline.", "record_id": "auth-4472", "timestamp": "2017-07-04T08:57:44Z", "source": "auth" },
+    { "claim": "sshd reported every authentication worker busy, which is what turns failed logins into an outage.", "record_id": "auth-4501", "timestamp": "2017-07-04T09:05:10Z", "source": "auth" },
+    { "claim": "External flood ended at 09:14 while the failed-password burst continued.", "record_id": "nf-10301", "timestamp": "2017-07-04T09:14:20Z", "source": "netflow" },
+    { "claim": "Login error rate peaked after the flood was gone, contradicting the DDoS hypothesis.", "record_id": "app-8830", "timestamp": "2017-07-04T09:18:40Z", "source": "app" },
+    { "claim": "The attack burst stopped at 09:26; latency recovered 25 seconds later.", "record_id": "auth-4570", "timestamp": "2017-07-04T09:26:40Z", "source": "auth" },
+    { "claim": "On-call resolved the incident only after blocking the internal host.", "record_id": "ticket-918", "timestamp": "2017-07-04T09:29:00Z", "source": "ticket" }
+  ],
+  "events": {
+    "auth-4460": { "record_id": "auth-4460", "timestamp": "2017-07-04T08:41:00Z", "source": "auth", "entity": "10.0.0.5", "kind": "auth.success", "message": "Accepted publickey for deploy from 10.0.0.5 port 44822", "noise": true },
+    "deploy-2201": { "record_id": "deploy-2201", "timestamp": "2017-07-04T08:45:12Z", "source": "deploy", "entity": "sshd", "kind": "deploy.config", "message": "sshd_config banner change rolled out to canary host 10.0.0.12", "noise": false },
+    "nf-10231": { "record_id": "nf-10231", "timestamp": "2017-07-04T08:50:12Z", "source": "netflow", "entity": "172.16.0.31", "kind": "flow.rate", "message": "412 connections/min to 10.0.0.12:22 (30-day baseline 3/min)", "noise": false },
+    "auth-4471": { "record_id": "auth-4471", "timestamp": "2017-07-04T08:52:31Z", "source": "auth", "entity": "172.16.0.31", "kind": "auth.failure", "message": "Failed password for invalid user admin from 172.16.0.31 port 51234 ssh2", "noise": false },
+    "auth-4472": { "record_id": "auth-4472", "timestamp": "2017-07-04T08:57:44Z", "source": "auth", "entity": "172.16.0.31", "kind": "auth.burst", "message": "913 failed passwords in 60s from 172.16.0.31 (baseline 10/min)", "noise": false },
+    "nf-10320": { "record_id": "nf-10320", "timestamp": "2017-07-04T09:00:05Z", "source": "netflow", "entity": "10.0.0.55", "kind": "flow.rate", "message": "180 connections/min to 10.0.0.12:443, steady for 6 weeks", "noise": true },
+    "nf-10288": { "record_id": "nf-10288", "timestamp": "2017-07-04T09:02:01Z", "source": "netflow", "entity": "205.174.165.73", "kind": "flow.rate", "message": "1.2M packets/min from 205.174.165.73 to 10.0.0.0/24", "noise": true },
+    "fw-3312": { "record_id": "fw-3312", "timestamp": "2017-07-04T09:02:30Z", "source": "netflow", "entity": "edge-fw-1", "kind": "fw.ratelimit", "message": "Rate limit triggered for 205.174.165.73; firewall CPU 38%", "noise": true },
+    "auth-4501": { "record_id": "auth-4501", "timestamp": "2017-07-04T09:05:10Z", "source": "auth", "entity": "10.0.0.12", "kind": "sshd.pool", "message": "sshd: error: no more authentication workers available (pool 100/100 busy)", "noise": false },
+    "app-8814": { "record_id": "app-8814", "timestamp": "2017-07-04T09:06:02Z", "source": "app", "entity": "checkout-api", "kind": "latency", "message": "login latency p99 8.4s (SLO 400ms)", "noise": false },
+    "ticket-912": { "record_id": "ticket-912", "timestamp": "2017-07-04T09:07:55Z", "source": "ticket", "entity": "portal", "kind": "ticket.open", "message": "Customers cannot log in to the portal", "noise": false },
+    "nf-10301": { "record_id": "nf-10301", "timestamp": "2017-07-04T09:14:20Z", "source": "netflow", "entity": "205.174.165.73", "kind": "flow.rate", "message": "Traffic from 205.174.165.73 back to baseline (0.3 packets/s)", "noise": false },
+    "auth-4532": { "record_id": "auth-4532", "timestamp": "2017-07-04T09:15:02Z", "source": "auth", "entity": "172.16.0.31", "kind": "auth.burst", "message": "1041 failed passwords in 60s from 172.16.0.31, rising", "noise": false },
+    "app-8830": { "record_id": "app-8830", "timestamp": "2017-07-04T09:18:40Z", "source": "app", "entity": "checkout-api", "kind": "errors", "message": "login error rate 62%", "noise": false },
+    "ticket-915": { "record_id": "ticket-915", "timestamp": "2017-07-04T09:21:10Z", "source": "ticket", "entity": "portal", "kind": "ticket.update", "message": "Still down after the firewall change", "noise": false },
+    "auth-4570": { "record_id": "auth-4570", "timestamp": "2017-07-04T09:26:40Z", "source": "auth", "entity": "172.16.0.31", "kind": "auth.burst", "message": "Failed-password burst ended; last attempt from 172.16.0.31", "noise": false },
+    "app-8851": { "record_id": "app-8851", "timestamp": "2017-07-04T09:27:05Z", "source": "app", "entity": "checkout-api", "kind": "latency", "message": "login latency p99 back to 240ms", "noise": false },
+    "ticket-918": { "record_id": "ticket-918", "timestamp": "2017-07-04T09:29:00Z", "source": "ticket", "entity": "portal", "kind": "ticket.close", "message": "Resolved after blocking 172.16.0.31 at the host firewall", "noise": false }
+  },
+  "meta": {
+    "engine": "mock-fixture",
+    "offline": true,
+    "runtime_ms": 842,
+    "token_estimate": 1180,
+    "generated_at": "2026-11-28T12:58:00Z"
+  }
+}

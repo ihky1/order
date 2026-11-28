@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "scenario": {
+    "id": "checkout-cache",
+    "label": "Checkout — cache collision",
+    "domain": "application",
+    "domain_label": "Application / checkout",
+    "description": "A payment provider is blamed for checkout failures that started with a cache deploy.",
+    "window": { "start": "2017-07-06T13:50:00Z", "end": "2017-07-06T14:50:00Z" }
+  },
+  "sources": [
+    { "id": "app", "label": "checkout-app", "kind": "application" },
+    { "id": "deploy", "label": "Deploy history", "kind": "human" },
+    { "id": "psp", "label": "Payment provider", "kind": "external" },
+    { "id": "ticket", "label": "Support tickets", "kind": "human" }
+  ],
+  "weights": { "lambda": 0.35, "mu": 0.6 },
+  "obvious": {
+    "cause": "Payment provider outage: the PSP timed out on every checkout attempt",
+    "confidence": 0.74,
+    "reason": "Checkout errors and PSP timeouts appear in the same two-minute bucket, the provider's status page shows a degraded incident, and the payment step is where users give up.",
+    "verdict": "rejected",
+    "rejection_note": "The PSP returned 429 with a per-merchant quota message, not 5xx; its p99 for other merchants stayed at 180ms, and the failures started 4 minutes before the provider incident was declared."
+  },
+  "candidates": [
+    {
+      "id": "c1",
+      "cause": "Deploy 4f2a1c changed the session cache key to {token} only, so tenants collided and sessions were evicted, causing a re-auth retry storm",
+      "role": "candidate",
+      "p_jev": 0.64,
+      "rarity": 0.88,
+      "genericness": 0.12,
+      "explains_all": 0.22,
+      "fits_anything": 0.19,
+      "supporting_event_ids": ["deploy-4402", "app-7721", "app-7734", "psp-2210"]
+    },
+    {
+      "id": "c2",
+      "cause": "Payment provider outage: the PSP timed out on every checkout attempt",
+      "role": "distractor",
+      "p_jev": 0.74,
+      "rarity": 0.1,
+      "genericness": 0.91,
+      "explains_all": 0.86,
+      "fits_anything": 0.78,
+      "supporting_event_ids": ["psp-2205", "psp-2218"]
+    },
+    {
+      "id": "c3",
+      "cause": "Marketing campaign traffic tripled checkout load at 14:00",
+      "role": "candidate",
+      "p_jev": 0.27,
+      "rarity": 0.3,
+      "genericness": 0.71,
+      "explains_all": 0.63,
+      "fits_anything": 0.55,
+      "supporting_event_ids": ["app-7702"]
+    },
+    {
+      "id": "c4",
+      "cause": "Database deadlocks on the orders table blocked the checkout write path",
+      "role": "candidate",
+      "p_jev": 0.19,
+      "rarity": 0.26,
+      "genericness": 0.44,
+      "explains_all": 0.3,
+      "fits_anything": 0.35,
+      "supporting_event_ids": ["app-7740"]
+    }
+  ],
+  "verdict": {
+    "root_cause": "Deploy 4f2a1c dropped the tenant segment from the session cache key, so sessions from different tenants overwrote each other, users were logged out mid-checkout, and automatic retries hit the payment provider's per-merchant quota.",
+    "confidence": 0.9,
+    "reasoning": "The first failure appears 4 minutes after the cache-key deploy and 3 minutes before the PSP incident was declared. Cache evictions jump from 12/min to 4,100/min, and they are concentrated in tenants A and B — the only tenants whose tokens share the new key space. The PSP answers with 429 quota-exceeded rather than 5xx, its p99 for other merchants stays at 180ms, and the failure ends 90 seconds after the deploy is rolled back, without any PSP action.",
+    "alternatives": [
+      {
+        "cause": "Payment provider outage: the PSP timed out on every checkout attempt",
+        "rejected_because": "The provider returned 429 quota-exceeded (a client-side retry volume signal), its p99 for other merchants was flat at 180ms, and checkout recovered on our rollback while the provider incident stayed open for another hour.",
+        "evidence_ids": ["psp-2210", "psp-2222", "app-7755"]
+      },
+      {
+        "cause": "Marketing campaign traffic tripled checkout load at 14:00",
+        "rejected_because": "Sessions per minute rose only 8%, and the campaign landing pages showed no errors (app-7702).",
+        "evidence_ids": ["app-7702"]
+      }
+    ]
+  },
+  "citations": [
+    { "claim": "Deploy 4f2a1c changed the session cache key from sess:{tenant}:{token} to sess:{token}.", "record_id": "deploy-4402", "timestamp": "2017-07-06T13:58:10Z", "source": "deploy" },
+    { "claim": "Cache evictions jump from 12/min to 4,100/min at 14:05.", "record_id": "app-7721", "timestamp": "2017-07-06T14:05:22Z", "source": "app" },
+    { "claim": "Evictions are concentrated in tenants A and B, whose tokens now share a key.", "record_id": "app-7734", "timestamp": "2017-07-06T14:11:40Z", "source": "app" },
+    { "claim": "The PSP answered 429 quota-exceeded, not 5xx, with p99 180ms for other merchants.", "record_id": "psp-2210", "timestamp": "2017-07-06T14:14:05Z", "source": "psp" },
+    { "claim": "Checkout recovered 90 seconds after the rollback, before the provider incident closed.", "record_id": "app-7755", "timestamp": "2017-07-06T14:42:30Z", "source": "app" }
+  ],
+  "events": {
+    "deploy-4402": { "record_id": "deploy-4402", "timestamp": "2017-07-06T13:58:10Z", "source": "deploy", "entity": "checkout-api", "kind": "deploy.config", "message": "4f2a1c: session cache key sess:{tenant}:{token} -> sess:{token}", "noise": false },
+    "app-7702": { "record_id": "app-7702", "timestamp": "2017-07-06T14:00:02Z", "source": "app", "entity": "landing", "kind": "traffic", "message": "campaign landing 42k req/min, 0 errors; checkout sessions/min +8%", "noise": true },
+    "app-7721": { "record_id": "app-7721", "timestamp": "2017-07-06T14:05:22Z", "source": "app", "entity": "session-cache", "kind": "cache.evictions", "message": "evictions 4,100/min (baseline 12/min)", "noise": false },
+    "ticket-2041": { "record_id": "ticket-2041", "timestamp": "2017-07-06T14:08:10Z", "source": "ticket", "entity": "checkout", "kind": "ticket.open", "message": "Users logged out in the middle of paying", "noise": false },
+    "app-7734": { "record_id": "app-7734", "timestamp": "2017-07-06T14:11:40Z", "source": "app", "entity": "session-cache", "kind": "cache.keys", "message": "evictions by tenant: A 47%, B 44%, others 9%", "noise": false },
+    "psp-2205": { "record_id": "psp-2205", "timestamp": "2017-07-06T14:12:30Z", "source": "psp", "entity": "payments", "kind": "psp.error", "message": "timeout after 10s on authorize call", "noise": true },
+    "psp-2210": { "record_id": "psp-2210", "timestamp": "2017-07-06T14:14:05Z", "source": "psp", "entity": "payments", "kind": "psp.quota", "message": "429 quota-exceeded for merchant m-8842; other merchants p99 180ms", "noise": false },
+    "ticket-2047": { "record_id": "ticket-2047", "timestamp": "2017-07-06T14:16:44Z", "source": "ticket", "entity": "checkout", "kind": "ticket.update", "message": "Payment provider status page shows a degraded incident", "noise": false },
+    "psp-2218": { "record_id": "psp-2218", "timestamp": "2017-07-06T14:18:00Z", "source": "psp", "entity": "payments", "kind": "psp.status", "message": "provider incident PSP-4471 opened (degraded, all merchants)", "noise": true },
+    "app-7742": { "record_id": "app-7742", "timestamp": "2017-07-06T14:22:15Z", "source": "app", "entity": "checkout-api", "kind": "retries", "message": "authorize retries 6.8x baseline, 91% from re-authenticated sessions", "noise": false },
+    "app-7740": { "record_id": "app-7740", "timestamp": "2017-07-06T14:24:50Z", "source": "app", "entity": "orders-db", "kind": "db.deadlock", "message": "2 deadlocks on orders (baseline 1/hour)", "noise": true },
+    "deploy-4411": { "record_id": "deploy-4411", "timestamp": "2017-07-06T14:38:05Z", "source": "deploy", "entity": "checkout-api", "kind": "deploy.rollback", "message": "4f2a1c rolled back; cache key restored", "noise": false },
+    "app-7755": { "record_id": "app-7755", "timestamp": "2017-07-06T14:42:30Z", "source": "app", "entity": "checkout-api", "kind": "errors", "message": "checkout error rate 0.2%; evictions back to 15/min", "noise": false },
+    "psp-2222": { "record_id": "psp-2222", "timestamp": "2017-07-06T15:05:00Z", "source": "psp", "entity": "payments", "kind": "psp.status", "message": "provider incident PSP-4471 closed — we saw 0 failures from this merchant after 14:43", "noise": true },
+    "app-7760": { "record_id": "app-7760", "timestamp": "2017-07-06T14:45:00Z", "source": "app", "entity": "checkout-api", "kind": "latency", "message": "authorize p99 240ms", "noise": false }
+  },
+  "meta": {
+    "engine": "mock-fixture",
+    "offline": true,
+    "runtime_ms": 767,
+    "token_estimate": 1090,
+    "generated_at": "2026-11-28T12:58:00Z"
+  }
+}

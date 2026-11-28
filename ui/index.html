@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Order — root cause diagnostic</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#board">Skip to the diagnostic board</a>
+
+    <header class="top">
+      <div class="top__brand">
+        <span class="logo" aria-hidden="true">◉</span>
+        <span class="brand">ORDER</span>
+        <span class="brand__sub">root cause, not the obvious one</span>
+      </div>
+
+      <div class="top__scenario">
+        <span class="top__label" id="scenario-label">loading…</span>
+        <span class="chip" id="domain-chip">—</span>
+      </div>
+
+      <form class="controls" id="controls" aria-label="Run controls">
+        <label class="field">
+          <span class="field__label">Scenario</span>
+          <select id="scenario" name="scenario"></select>
+        </label>
+        <label class="field">
+          <span class="field__label">Source</span>
+          <select id="source" name="source">
+            <option value="all">all sources</option>
+          </select>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="noise" checked />
+          <span class="switch__track" aria-hidden="true"></span>
+          <span class="switch__text">noise</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="distractor" checked />
+          <span class="switch__track" aria-hidden="true"></span>
+          <span class="switch__text">distractor</span>
+        </label>
+        <label class="switch switch--dev" title="Dev only: inject a citation to a record that does not exist">
+          <input type="checkbox" id="break-citation" />
+          <span class="switch__track" aria-hidden="true"></span>
+          <span class="switch__text">break citation</span>
+        </label>
+        <button type="submit" class="btn btn--run" id="run">Run</button>
+      </form>
+    </header>
+
+    <main>
+      <div class="banner banner--error" id="run-error" role="alert" hidden></div>
+      <div class="banner banner--warn" id="contract-warning" role="status" hidden></div>
+      <div class="banner banner--error" id="citation-warning" role="alert" hidden></div>
+
+      <section class="board" id="board" aria-label="Diagnostic board">
+        <article class="panel panel--obvious">
+          <header class="panel__header">
+            <span class="panel__num mono">01</span>
+            <h2 class="panel__title">Obvious explanation</h2>
+            <span class="panel__tone">the trap</span>
+          </header>
+          <div class="panel__body" id="panel-obvious"></div>
+        </article>
+
+        <article class="panel panel--signals">
+          <header class="panel__header">
+            <span class="panel__num mono">02</span>
+            <h2 class="panel__title">Weak signals</h2>
+            <span class="panel__tone">System 1 · Jev</span>
+          </header>
+          <div class="panel__body" id="panel-signals"></div>
+        </article>
+
+        <article class="panel panel--verified">
+          <header class="panel__header">
+            <span class="panel__num mono">03</span>
+            <h2 class="panel__title">Verified cause</h2>
+            <span class="panel__tone">System 2</span>
+          </header>
+          <div class="panel__body" id="panel-verified"></div>
+        </article>
+      </section>
+
+      <details class="window">
+        <summary class="window__summary">
+          <span id="window-count">Failure window</span>
+          <span class="window__hint">normalized timeline · click any row for the raw record</span>
+        </summary>
+        <div class="window__body" id="window-body"></div>
+      </details>
+
+      <footer class="status" id="statusbar" role="status" aria-live="polite"></footer>
+      <p class="hints">
+        <kbd>R</kbd> rerun · <kbd>Esc</kbd> close record · selection lives in the URL
+      </p>
+    </main>
+
+    <aside class="drawer" id="record-drawer" hidden aria-labelledby="drawer-title">
+      <div class="drawer__backdrop" data-drawer-backdrop></div>
+      <div class="drawer__panel" role="dialog" aria-modal="false" aria-labelledby="drawer-title">
+        <header class="drawer__header">
+          <h2 class="drawer__title" id="drawer-title" data-drawer-title>Record</h2>
+          <button type="button" class="drawer__close" data-drawer-close aria-label="Close record">✕</button>
+        </header>
+        <div class="drawer__body" data-drawer-body></div>
+      </div>
+    </aside>
+
+    <noscript>
+      <p class="banner banner--error">This demo needs JavaScript: it renders the diagnostic board from fixtures.</p>
+    </noscript>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

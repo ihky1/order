@@ -20,7 +20,23 @@ A dual-process pipeline over one normalized event timeline:
 
 ## Status
 
-Planning stage — this repository currently contains the implementation plan, not the code.
+Core pipeline modules are in place (`src/order/`, issues #9–#16); the demo UI runs
+on fixtures and connects to core through a single adapter (`ui/`, #17–#19). No CLI
+or server yet (#21).
+
+## Run
+
+The demo UI is dependency-free and offline-safe:
+
+```bash
+python ui/serve.py --port 8765 --open
+```
+
+It reads `ui/fixtures/*.json` and swaps to the real pipeline through a single
+adapter (`?api=…`, see [ui/README.md](ui/README.md)).
+
+The end-to-end command and HTTP endpoints land with #21.
+Configuration so far: put `TYPESAFE_API_KEY` in `.env` (git-ignored).
 
 ## Data
 
@@ -30,11 +46,6 @@ Demo dataset: **CIC-IDS-2017** network flows, from the verified
 proves the core is source-agnostic. See
 [plan.md](plan.md#2-data-ground-truth--adapters) for sources, adapters, scenarios and the data
 traps we hit.
-
-## Run
-
-Nothing to run yet. The reproducible run command will land here once Step 6 of the plan is done.
-Configuration so far: put `TYPESAFE_API_KEY` in `.env` (git-ignored).
 
 ## Plan
 

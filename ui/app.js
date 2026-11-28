@@ -1,0 +1,260 @@
+/**
+ * Controller: owns selection state, calls the adapter, and renders the board.
+ * It never talks to fixtures directly — everything goes through `adapter`.
+ */
+
+import { createAdapter } from "./adapters/index.js";
+import { validateResult } from "./adapters/contract.js";
+import { toAdapterError, AdapterError } from "./adapters/errors.js";
+import { readState, syncUrl } from "./state.js";
+import { el, clear } from "./lib/dom.js";
+import { fmtMs, plural } from "./lib/format.js";
+import { createRecordDrawer } from "./components/record-drawer.js";
+import { renderSignals } from "./components/candidates.js";
+import { renderObvious, renderVerified, renderWindow } from "./components/panels.js";
+import { validateCitations } from "./components/citations.js";
+
+const $ = (selector) => document.querySelector(selector);
+
+const adapter = createAdapter(window.location.search);
+const drawer = createRecordDrawer($("#record-drawer"));
+
+const ui = {
+  board: $("#board"),
+  scenarioLabel: $("#scenario-label"),
+  domainChip: $("#domain-chip"),
+  scenario: $("#scenario"),
+  source: $("#source"),
+  noise: $("#noise"),
+  distractor: $("#distractor"),
+  breakCitation: $("#break-citation"),
+  run: $("#run"),
+  runError: $("#run-error"),
+  contractWarning: $("#contract-warning"),
+  citationWarning: $("#citation-warning"),
+  panelObvious: $("#panel-obvious"),
+  panelSignals: $("#panel-signals"),
+  panelVerified: $("#panel-verified"),
+  windowBody: $("#window-body"),
+  windowCount: $("#window-count"),
+  statusbar: $("#statusbar"),
+};
+
+let state = readState(window.location.search);
+let scenarios = [];
+let runToken = 0;
+let sourceResetDone = false;
+
+const openRecord = (citation, record) => drawer.open(citation, record);
+
+/**
+ * The contract allows citations either at the top level or inside the verdict,
+ * and treats meta/weights as optional. Normalise once so no component has to
+ * care which shape the pipeline returned.
+ */
+const normalizeResult = (raw) => ({
+  ...raw,
+  citations: raw.citations ?? raw.verdict?.citations ?? [],
+  sources: raw.sources ?? [],
+  weights: raw.weights ?? { lambda: 0.35, mu: 0.6 },
+  window: raw.window ?? Object.values(raw.events ?? {}),
+  meta: { engine: "unknown", runtime_ms: Number.NaN, offline: false, token_estimate: 0, ...raw.meta },
+});
+
+
+const setBusy = (busy) => {
+  ui.board.setAttribute("aria-busy", String(busy));
+  ui.run.disabled = busy;
+  ui.run.textContent = busy ? "Running…" : "Run";
+};
+
+const hideBanners = () => {
+  [ui.runError, ui.contractWarning, ui.citationWarning].forEach((banner) => {
+    banner.hidden = true;
+    clear(banner);
+  });
+};
+
+const showBanner = (banner, ...content) => {
+  banner.hidden = false;
+  clear(banner);
+  banner.append(...content);
+};
+
+const renderStatus = (result) => {
+  const parts = [
+    result.meta.engine,
+    fmtMs(result.meta.runtime_ms),
+    result.meta.offline ? "offline replay" : "live run",
+    `${result.meta.token_estimate} tok`,
+    `${plural(result.window.length, "event")} in window`,
+    `noise ${result.options.noise ? "on" : "off"}`,
+    `distractor ${result.options.distractor ? "on" : "off"}`,
+    adapter.mode === "http" ? `api ${adapter.endpoint}` : "mock fixtures",
+  ];
+  const chips = parts.map((part) => el("span", { class: "status__item" }, part));
+  chips[0].classList.add("status__item--strong");
+  clear(ui.statusbar);
+  ui.statusbar.append(...chips);
+};
+
+const renderBanners = (result) => {
+  const contract = validateResult(result);
+  if (!contract.ok) {
+    showBanner(
+      ui.contractWarning,
+      el("strong", {}, "Pipeline output does not match the UI contract"),
+      el("span", {}, ` ${contract.errors.slice(0, 4).join("; ")}`),
+    );
+  }
+
+  const citations = validateCitations(result.citations, result.events);
+  if (!citations.ok) {
+    showBanner(
+      ui.citationWarning,
+      el("strong", {}, `${plural(citations.broken.length, "broken citation")}`),
+      el("span", {}, " — a claim points at a record that is not in the window: "),
+      ...citations.broken.map((citation) =>
+        el(
+          "button",
+          {
+            type: "button",
+            class: "citation citation--broken",
+            onclick: () => openRecord(citation, null),
+          },
+          citation.record_id,
+        ),
+      ),
+    );
+  }
+};
+
+const render = (result) => {
+  hideBanners();
+
+  ui.scenarioLabel.textContent = result.scenario.label;
+  ui.domainChip.textContent = result.scenario.domain_label ?? result.scenario.domain ?? "—";
+  document.title = `${result.scenario.label} — Order`;
+
+  renderObvious(ui.panelObvious, result);
+  renderSignals(ui.panelSignals, result, openRecord);
+  renderVerified(ui.panelVerified, result, openRecord);
+  renderWindow(ui.windowBody, result, openRecord);
+
+  const noiseCount = result.window.filter((event) => event.noise).length;
+  ui.windowCount.textContent = `Failure window — ${plural(result.window.length, "event")}, ${noiseCount} noise`;
+  renderStatus(result);
+  renderBanners(result);
+  syncSourceOptions(result.sources, result.options.source);
+};
+
+const renderFailure = (error) => {
+  hideBanners();
+  showBanner(
+    ui.runError,
+    el("strong", {}, error.message),
+    el("span", { class: "banner__detail" }, [error.code, error.status ? `HTTP ${error.status}` : "", error.detail].filter(Boolean).join(" · ")),
+  );
+  [ui.panelObvious, ui.panelSignals, ui.panelVerified].forEach((panel) => {
+    clear(panel);
+    panel.append(el("p", { class: "empty" }, "Run failed — see the banner above."));
+  });
+  clear(ui.windowBody);
+  clear(ui.statusbar);
+  ui.statusbar.append(el("span", { class: "status__item status__item--strong" }, "run failed"));
+};
+
+const syncSourceOptions = (sources, selected) => {
+  const current = selected && selected !== "all" ? sources.find((source) => source.id === selected) : null;
+  const options = [el("option", { value: "all" }, "all sources")].concat(
+    sources.map((source) => el("option", { value: source.id }, `${source.label} (${source.id})`)),
+  );
+  clear(ui.source);
+  ui.source.append(...options);
+  ui.source.value = current ? current.id : "all";
+};
+
+const syncControls = () => {
+  ui.scenario.value = state.scenario;
+  ui.noise.checked = state.noise;
+  ui.distractor.checked = state.distractor;
+  ui.breakCitation.checked = state.breakCitation;
+  ui.source.value = state.source;
+};
+
+const run = async () => {
+  const token = ++runToken;
+  setBusy(true);
+  syncUrl(state);
+
+  try {
+    const raw = await adapter.runScenario(state);
+    if (token !== runToken) return;
+    const result = normalizeResult(raw);
+
+    if (!sourceResetDone && state.source !== "all" && !result.sources.some((source) => source.id === state.source)) {
+      sourceResetDone = true;
+      state = { ...state, source: "all" };
+      ui.source.value = "all";
+      setBusy(false);
+      return run();
+    }
+
+    setBusy(false);
+    render(result);
+  } catch (error) {
+    if (token !== runToken) return;
+    setBusy(false);
+    renderFailure(toAdapterError(error));
+  }
+};
+
+const update = (patch) => {
+  state = { ...state, ...patch };
+  syncControls();
+  run();
+};
+
+const boot = async () => {
+  try {
+    scenarios = await adapter.listScenarios();
+  } catch (error) {
+    renderFailure(toAdapterError(error));
+    return;
+  }
+
+  if (!scenarios.length) {
+    renderFailure(new AdapterError("No scenarios returned by the adapter", { code: "empty_scenarios" }));
+    return;
+  }
+
+  if (!scenarios.some((scenario) => scenario.id === state.scenario)) {
+    state = { ...state, scenario: scenarios[0].id, source: "all" };
+  }
+
+  clear(ui.scenario);
+  ui.scenario.append(...scenarios.map((scenario) => el("option", { value: scenario.id }, scenario.label)));
+  syncControls();
+  await run();
+};
+
+ui.scenario.addEventListener("change", (event) => update({ scenario: event.target.value, source: "all" }));
+ui.source.addEventListener("change", (event) => update({ source: event.target.value }));
+ui.noise.addEventListener("change", (event) => update({ noise: event.target.checked }));
+ui.distractor.addEventListener("change", (event) => update({ distractor: event.target.checked }));
+ui.breakCitation.addEventListener("change", (event) => update({ breakCitation: event.target.checked }));
+
+$("#controls").addEventListener("submit", (event) => {
+  event.preventDefault();
+  run();
+});
+
+document.addEventListener("keydown", (event) => {
+  const tag = event.target.tagName;
+  if (["INPUT", "SELECT", "TEXTAREA"].includes(tag) || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.key.toLowerCase() !== "r") return;
+  event.preventDefault();
+  run();
+});
+
+boot();

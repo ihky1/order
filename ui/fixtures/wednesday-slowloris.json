@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "scenario": {
+    "id": "wednesday-slowloris",
+    "label": "Wednesday — Slowloris",
+    "domain": "network",
+    "domain_label": "Network / web tier",
+    "description": "Connections pile up for 40 minutes while the attack traffic stays inside its daily range.",
+    "window": { "start": "2017-07-05T09:50:00Z", "end": "2017-07-05T10:55:00Z" }
+  },
+  "sources": [
+    { "id": "netflow", "label": "NetFlow", "kind": "network" },
+    { "id": "lb", "label": "load-balancer", "kind": "infrastructure" },
+    { "id": "deploy", "label": "Deploy history", "kind": "human" },
+    { "id": "ticket", "label": "Support tickets", "kind": "human" }
+  ],
+  "weights": { "lambda": 0.35, "mu": 0.6 },
+  "obvious": {
+    "cause": "Slowloris DoS from 205.174.165.73 pinned the web workers",
+    "confidence": 0.68,
+    "reason": "The same scanner that made noise on Tuesday sent slow partial HTTP requests during the incident, and the name matches the symptom everyone already knows.",
+    "verdict": "rejected",
+    "rejection_note": "The scanner's request rate is within its daily range and it stopped at 10:40, while open sockets kept climbing until 10:52 on both load balancers, including the one it never touched."
+  },
+  "candidates": [
+    {
+      "id": "c1",
+      "cause": "Keep-alive timeout bumped to 600s in deploy 2c9f11d at 09:58 made both load balancers hold idle sockets until the worker pool filled",
+      "role": "candidate",
+      "p_jev": 0.61,
+      "rarity": 0.86,
+      "genericness": 0.14,
+      "explains_all": 0.31,
+      "fits_anything": 0.18,
+      "supporting_event_ids": ["deploy-3104", "lb-5520", "lb-5541", "lb-5560"]
+    },
+    {
+      "id": "c2",
+      "cause": "Slowloris DoS from 205.174.165.73 pinned the web workers",
+      "role": "distractor",
+      "p_jev": 0.68,
+      "rarity": 0.16,
+      "genericness": 0.84,
+      "explains_all": 0.77,
+      "fits_anything": 0.71,
+      "supporting_event_ids": ["nf-20114", "lb-5530"]
+    },
+    {
+      "id": "c3",
+      "cause": "Upstream CDN degraded and left origin connections hanging",
+      "role": "candidate",
+      "p_jev": 0.29,
+      "rarity": 0.33,
+      "genericness": 0.42,
+      "explains_all": 0.35,
+      "fits_anything": 0.38,
+      "supporting_event_ids": ["lb-5520"]
+    },
+    {
+      "id": "c4",
+      "cause": "A spike in legitimate traffic from the mobile app release",
+      "role": "candidate",
+      "p_jev": 0.24,
+      "rarity": 0.28,
+      "genericness": 0.66,
+      "explains_all": 0.58,
+      "fits_anything": 0.52,
+      "supporting_event_ids": ["deploy-3104"]
+    }
+  ],
+  "verdict": {
+    "root_cause": "Deploy 2c9f11d raised the load-balancer keep-alive timeout from 15s to 600s, so idle connections never recycled and both worker pools filled with sockets that could not serve requests.",
+    "confidence": 0.88,
+    "reasoning": "The causal chain starts 14 minutes before the attack is visible: the keep-alive change at 09:58 is the only event that precedes socket growth, and socket count rises linearly on both load balancers, including lb-2 which the scanner never contacted. The scanner's rate (110 rps) is inside its 30-day p95 and it stopped at 10:40, but sockets keep climbing to 10:52, which falsifies slowloris as the driver. Rolling the timeout back to 15s drains the pool within two minutes.",
+    "alternatives": [
+      {
+        "cause": "Slowloris DoS from 205.174.165.73 pinned the web workers",
+        "rejected_because": "Request rate is within the scanner's normal p95, it stopped at 10:40, and lb-2 saw socket growth without receiving any of its traffic.",
+        "evidence_ids": ["nf-20114", "nf-20138", "lb-5560"]
+      },
+      {
+        "cause": "Upstream CDN degraded and left origin connections hanging",
+        "rejected_because": "CDN edge latency stayed flat at 41ms through the window (lb-5530).",
+        "evidence_ids": ["lb-5530"]
+      }
+    ]
+  },
+  "citations": [
+    { "claim": "Deploy 2c9f11d changed the keep-alive timeout from 15s to 600s at 09:58.", "record_id": "deploy-3104", "timestamp": "2017-07-05T09:58:20Z", "source": "deploy" },
+    { "claim": "Open sockets begin climbing on lb-1 while the scanner is still inside its normal range.", "record_id": "lb-5541", "timestamp": "2017-07-05T10:24:10Z", "source": "lb" },
+    { "claim": "lb-2, which never received scanner traffic, shows the same socket growth.", "record_id": "lb-5560", "timestamp": "2017-07-05T10:31:44Z", "source": "lb" },
+    { "claim": "The scanner stopped at 10:40 but sockets kept climbing for another 12 minutes.", "record_id": "nf-20138", "timestamp": "2017-07-05T10:40:10Z", "source": "netflow" },
+    { "claim": "Worker pool reached 100% utilisation and p99 latency crossed the SLO.", "record_id": "lb-5571", "timestamp": "2017-07-05T10:52:30Z", "source": "lb" },
+    { "claim": "Rolling the timeout back to 15s drained the pool in under two minutes.", "record_id": "deploy-3118", "timestamp": "2017-07-05T10:58:40Z", "source": "deploy" }
+  ],
+  "events": {
+    "deploy-3104": { "record_id": "deploy-3104", "timestamp": "2017-07-05T09:58:20Z", "source": "deploy", "entity": "lb-1,lb-2", "kind": "deploy.config", "message": "2c9f11d: keep_alive_timeout 15s -> 600s applied to both load balancers", "noise": false },
+    "ticket-1002": { "record_id": "ticket-1002", "timestamp": "2017-07-05T10:04:12Z", "source": "ticket", "entity": "web", "kind": "ticket.open", "message": "Site feels slow for some users", "noise": false },
+    "nf-20114": { "record_id": "nf-20114", "timestamp": "2017-07-05T10:12:00Z", "source": "netflow", "entity": "205.174.165.73", "kind": "flow.rate", "message": "110 slow partial requests/s (30-day p95 for this scanner: 128/s)", "noise": true },
+    "lb-5520": { "record_id": "lb-5520", "timestamp": "2017-07-05T10:12:05Z", "source": "lb", "entity": "lb-1", "kind": "lb.sockets", "message": "open sockets 2,140 (normal 380); CDN edge latency flat at 41ms", "noise": false },
+    "lb-5530": { "record_id": "lb-5530", "timestamp": "2017-07-05T10:18:30Z", "source": "lb", "entity": "cdn-edge", "kind": "cdn.latency", "message": "CDN edge p50 41ms, p99 96ms — unchanged for 24h", "noise": true },
+    "lb-5541": { "record_id": "lb-5541", "timestamp": "2017-07-05T10:24:10Z", "source": "lb", "entity": "lb-1", "kind": "lb.sockets", "message": "open sockets 9,820; sockets older than timeout: 0", "noise": false },
+    "lb-5560": { "record_id": "lb-5560", "timestamp": "2017-07-05T10:31:44Z", "source": "lb", "entity": "lb-2", "kind": "lb.sockets", "message": "open sockets 9,910 — lb-2 receives no scanner traffic", "noise": false },
+    "ticket-1015": { "record_id": "ticket-1015", "timestamp": "2017-07-05T10:33:20Z", "source": "ticket", "entity": "web", "kind": "ticket.update", "message": "Many users getting 504 from the load balancer", "noise": false },
+    "nf-20138": { "record_id": "nf-20138", "timestamp": "2017-07-05T10:40:10Z", "source": "netflow", "entity": "205.174.165.73", "kind": "flow.rate", "message": "scanner traffic stops (0 slow requests/s)", "noise": false },
+    "lb-5568": { "record_id": "lb-5568", "timestamp": "2017-07-05T10:46:02Z", "source": "lb", "entity": "lb-1,lb-2", "kind": "lb.sockets", "message": "open sockets 11,780 and still climbing after scanner stopped", "noise": false },
+    "lb-5571": { "record_id": "lb-5571", "timestamp": "2017-07-05T10:52:30Z", "source": "lb", "entity": "lb-1,lb-2", "kind": "lb.pool", "message": "worker pool 100% busy; request p99 12.6s (SLO 800ms)", "noise": false },
+    "deploy-3118": { "record_id": "deploy-3118", "timestamp": "2017-07-05T10:58:40Z", "source": "deploy", "entity": "lb-1,lb-2", "kind": "deploy.rollback", "message": "keep_alive_timeout rolled back to 15s", "noise": false },
+    "lb-5580": { "record_id": "lb-5580", "timestamp": "2017-07-05T11:00:15Z", "source": "lb", "entity": "lb-1,lb-2", "kind": "lb.sockets", "message": "open sockets 1,120; p99 310ms", "noise": false },
+    "deploy-3099": { "record_id": "deploy-3099", "timestamp": "2017-07-05T07:20:00Z", "source": "deploy", "entity": "mobile", "kind": "deploy.release", "message": "mobile app 4.2.0 released to 5% of users", "noise": true }
+  },
+  "meta": {
+    "engine": "mock-fixture",
+    "offline": true,
+    "runtime_ms": 913,
+    "token_estimate": 1240,
+    "generated_at": "2026-11-28T12:58:00Z"
+  }
+}

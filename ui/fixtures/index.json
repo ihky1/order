@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "id": "tuesday-ssh-patator",
+      "label": "Tuesday — SSH-Patator",
+      "domain": "network",
+      "domain_label": "Network / host",
+      "description": "Auth failures and a login outage during a noisy scanning window.",
+      "fixture": "tuesday-ssh-patator.json"
+    },
+    {
+      "id": "wednesday-slowloris",
+      "label": "Wednesday — Slowloris",
+      "domain": "network",
+      "domain_label": "Network / web tier",
+      "description": "Connections pile up while the HTTP flood is only background noise.",
+      "fixture": "wednesday-slowloris.json"
+    },
+    {
+      "id": "checkout-cache",
+      "label": "Checkout — cache collision",
+      "domain": "application",
+      "domain_label": "Application / checkout",
+      "description": "Payment errors blamed on a provider outage after a cache deploy.",
+      "fixture": "checkout-cache.json"
+    }
+  ]
+}
