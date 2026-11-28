@@ -1,0 +1,200 @@
+{"timestamp": "2026-11-27T10:00:00", "source": "deploy", "entity": "checkout-api", "kind": "deploy", "message": "checkout-api v1.9.2 released by alice; redis config change: maxmemory-policy allkeys-lru -> volatile-ttl, maxmemory 512mb", "record_id": "chk-0001"}
+{"timestamp": "2026-11-27T10:00:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 96% over 4,100 lookups (baseline)", "record_id": "chk-0002"}
+{"timestamp": "2026-11-27T10:00:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0003"}
+{"timestamp": "2026-11-27T10:00:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "112 charges ok, p95 200 ms, 0 rate limits", "record_id": "chk-0004"}
+{"timestamp": "2026-11-27T10:01:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 95% over 4,100 lookups (baseline)", "record_id": "chk-0005"}
+{"timestamp": "2026-11-27T10:01:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0006"}
+{"timestamp": "2026-11-27T10:01:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "119 charges ok, p95 213 ms, 0 rate limits", "record_id": "chk-0007"}
+{"timestamp": "2026-11-27T10:02:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 94% over 4,100 lookups (baseline)", "record_id": "chk-0008"}
+{"timestamp": "2026-11-27T10:02:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0009"}
+{"timestamp": "2026-11-27T10:02:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "112 charges ok, p95 226 ms, 0 rate limits", "record_id": "chk-0010"}
+{"timestamp": "2026-11-27T10:03:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 96% over 4,100 lookups (baseline)", "record_id": "chk-0011"}
+{"timestamp": "2026-11-27T10:03:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0012"}
+{"timestamp": "2026-11-27T10:03:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "119 charges ok, p95 209 ms, 0 rate limits", "record_id": "chk-0013"}
+{"timestamp": "2026-11-27T10:04:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 95% over 4,100 lookups (baseline)", "record_id": "chk-0014"}
+{"timestamp": "2026-11-27T10:04:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0015"}
+{"timestamp": "2026-11-27T10:04:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "112 charges ok, p95 222 ms, 0 rate limits", "record_id": "chk-0016"}
+{"timestamp": "2026-11-27T10:05:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 94% over 4,100 lookups (baseline)", "record_id": "chk-0017"}
+{"timestamp": "2026-11-27T10:05:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0018"}
+{"timestamp": "2026-11-27T10:05:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "119 charges ok, p95 205 ms, 0 rate limits", "record_id": "chk-0019"}
+{"timestamp": "2026-11-27T10:06:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 96% over 4,100 lookups (baseline)", "record_id": "chk-0020"}
+{"timestamp": "2026-11-27T10:06:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0021"}
+{"timestamp": "2026-11-27T10:06:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "112 charges ok, p95 218 ms, 0 rate limits", "record_id": "chk-0022"}
+{"timestamp": "2026-11-27T10:07:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 95% over 4,100 lookups (baseline)", "record_id": "chk-0023"}
+{"timestamp": "2026-11-27T10:07:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0024"}
+{"timestamp": "2026-11-27T10:07:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "119 charges ok, p95 201 ms, 0 rate limits", "record_id": "chk-0025"}
+{"timestamp": "2026-11-27T10:08:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 94% over 4,100 lookups (baseline)", "record_id": "chk-0026"}
+{"timestamp": "2026-11-27T10:08:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0027"}
+{"timestamp": "2026-11-27T10:08:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "112 charges ok, p95 214 ms, 0 rate limits", "record_id": "chk-0028"}
+{"timestamp": "2026-11-27T10:09:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 96% over 4,100 lookups (baseline)", "record_id": "chk-0029"}
+{"timestamp": "2026-11-27T10:09:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0030"}
+{"timestamp": "2026-11-27T10:09:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "119 charges ok, p95 227 ms, 0 rate limits", "record_id": "chk-0031"}
+{"timestamp": "2026-11-27T10:10:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 95% over 4,100 lookups (baseline)", "record_id": "chk-0032"}
+{"timestamp": "2026-11-27T10:10:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0033"}
+{"timestamp": "2026-11-27T10:10:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "112 charges ok, p95 210 ms, 0 rate limits", "record_id": "chk-0034"}
+{"timestamp": "2026-11-27T10:11:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 94% over 4,100 lookups (baseline)", "record_id": "chk-0035"}
+{"timestamp": "2026-11-27T10:11:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0036"}
+{"timestamp": "2026-11-27T10:11:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "119 charges ok, p95 223 ms, 0 rate limits", "record_id": "chk-0037"}
+{"timestamp": "2026-11-27T10:12:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 96% over 4,100 lookups (baseline)", "record_id": "chk-0038"}
+{"timestamp": "2026-11-27T10:12:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0039"}
+{"timestamp": "2026-11-27T10:12:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "112 charges ok, p95 206 ms, 0 rate limits", "record_id": "chk-0040"}
+{"timestamp": "2026-11-27T10:13:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 95% over 4,100 lookups (baseline)", "record_id": "chk-0041"}
+{"timestamp": "2026-11-27T10:13:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0042"}
+{"timestamp": "2026-11-27T10:13:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "119 charges ok, p95 219 ms, 0 rate limits", "record_id": "chk-0043"}
+{"timestamp": "2026-11-27T10:14:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 94% over 4,100 lookups (baseline)", "record_id": "chk-0044"}
+{"timestamp": "2026-11-27T10:14:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0045"}
+{"timestamp": "2026-11-27T10:14:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "112 charges ok, p95 202 ms, 0 rate limits", "record_id": "chk-0046"}
+{"timestamp": "2026-11-27T10:15:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 96% over 4,100 lookups (baseline)", "record_id": "chk-0047"}
+{"timestamp": "2026-11-27T10:15:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0048"}
+{"timestamp": "2026-11-27T10:15:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "119 charges ok, p95 215 ms, 0 rate limits", "record_id": "chk-0049"}
+{"timestamp": "2026-11-27T10:16:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 95% over 4,100 lookups (baseline)", "record_id": "chk-0050"}
+{"timestamp": "2026-11-27T10:16:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0051"}
+{"timestamp": "2026-11-27T10:16:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "112 charges ok, p95 228 ms, 0 rate limits", "record_id": "chk-0052"}
+{"timestamp": "2026-11-27T10:17:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 94% over 4,100 lookups (baseline)", "record_id": "chk-0053"}
+{"timestamp": "2026-11-27T10:17:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0054"}
+{"timestamp": "2026-11-27T10:17:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "119 charges ok, p95 211 ms, 0 rate limits", "record_id": "chk-0055"}
+{"timestamp": "2026-11-27T10:18:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 96% over 4,100 lookups (baseline)", "record_id": "chk-0056"}
+{"timestamp": "2026-11-27T10:18:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0057"}
+{"timestamp": "2026-11-27T10:18:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "112 charges ok, p95 224 ms, 0 rate limits", "record_id": "chk-0058"}
+{"timestamp": "2026-11-27T10:19:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 95% over 4,100 lookups (baseline)", "record_id": "chk-0059"}
+{"timestamp": "2026-11-27T10:19:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0060"}
+{"timestamp": "2026-11-27T10:19:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "119 charges ok, p95 207 ms, 0 rate limits", "record_id": "chk-0061"}
+{"timestamp": "2026-11-27T10:20:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 94% over 4,100 lookups (baseline)", "record_id": "chk-0062"}
+{"timestamp": "2026-11-27T10:20:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0063"}
+{"timestamp": "2026-11-27T10:20:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "112 charges ok, p95 220 ms, 0 rate limits", "record_id": "chk-0064"}
+{"timestamp": "2026-11-27T10:21:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 96% over 4,100 lookups (baseline)", "record_id": "chk-0065"}
+{"timestamp": "2026-11-27T10:21:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0066"}
+{"timestamp": "2026-11-27T10:21:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "119 charges ok, p95 203 ms, 0 rate limits", "record_id": "chk-0067"}
+{"timestamp": "2026-11-27T10:22:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 95% over 4,100 lookups (baseline)", "record_id": "chk-0068"}
+{"timestamp": "2026-11-27T10:22:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0069"}
+{"timestamp": "2026-11-27T10:22:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "112 charges ok, p95 216 ms, 0 rate limits", "record_id": "chk-0070"}
+{"timestamp": "2026-11-27T10:23:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 94% over 4,100 lookups (baseline)", "record_id": "chk-0071"}
+{"timestamp": "2026-11-27T10:23:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0072"}
+{"timestamp": "2026-11-27T10:23:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "119 charges ok, p95 229 ms, 0 rate limits", "record_id": "chk-0073"}
+{"timestamp": "2026-11-27T10:24:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 96% over 4,100 lookups (baseline)", "record_id": "chk-0074"}
+{"timestamp": "2026-11-27T10:24:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0075"}
+{"timestamp": "2026-11-27T10:24:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "112 charges ok, p95 212 ms, 0 rate limits", "record_id": "chk-0076"}
+{"timestamp": "2026-11-27T10:25:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 95% over 4,100 lookups (baseline)", "record_id": "chk-0077"}
+{"timestamp": "2026-11-27T10:25:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0078"}
+{"timestamp": "2026-11-27T10:25:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "119 charges ok, p95 225 ms, 0 rate limits", "record_id": "chk-0079"}
+{"timestamp": "2026-11-27T10:26:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 94% over 4,100 lookups (baseline)", "record_id": "chk-0080"}
+{"timestamp": "2026-11-27T10:26:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0081"}
+{"timestamp": "2026-11-27T10:26:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "112 charges ok, p95 208 ms, 0 rate limits", "record_id": "chk-0082"}
+{"timestamp": "2026-11-27T10:27:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 96% over 4,100 lookups (baseline)", "record_id": "chk-0083"}
+{"timestamp": "2026-11-27T10:27:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0084"}
+{"timestamp": "2026-11-27T10:27:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "119 charges ok, p95 221 ms, 0 rate limits", "record_id": "chk-0085"}
+{"timestamp": "2026-11-27T10:28:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 95% over 4,100 lookups (baseline)", "record_id": "chk-0086"}
+{"timestamp": "2026-11-27T10:28:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0087"}
+{"timestamp": "2026-11-27T10:28:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "112 charges ok, p95 204 ms, 0 rate limits", "record_id": "chk-0088"}
+{"timestamp": "2026-11-27T10:29:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 94% over 4,100 lookups (baseline)", "record_id": "chk-0089"}
+{"timestamp": "2026-11-27T10:29:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0090"}
+{"timestamp": "2026-11-27T10:29:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "119 charges ok, p95 217 ms, 0 rate limits", "record_id": "chk-0091"}
+{"timestamp": "2026-11-27T10:30:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 96% over 4,100 lookups (baseline)", "record_id": "chk-0092"}
+{"timestamp": "2026-11-27T10:30:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0093"}
+{"timestamp": "2026-11-27T10:30:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "112 charges ok, p95 200 ms, 0 rate limits", "record_id": "chk-0094"}
+{"timestamp": "2026-11-27T10:31:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 95% over 4,100 lookups (baseline)", "record_id": "chk-0095"}
+{"timestamp": "2026-11-27T10:31:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0096"}
+{"timestamp": "2026-11-27T10:31:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "119 charges ok, p95 213 ms, 0 rate limits", "record_id": "chk-0097"}
+{"timestamp": "2026-11-27T10:32:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 94% over 4,100 lookups (baseline)", "record_id": "chk-0098"}
+{"timestamp": "2026-11-27T10:32:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0099"}
+{"timestamp": "2026-11-27T10:32:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "112 charges ok, p95 226 ms, 0 rate limits", "record_id": "chk-0100"}
+{"timestamp": "2026-11-27T10:33:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 96% over 4,100 lookups (baseline)", "record_id": "chk-0101"}
+{"timestamp": "2026-11-27T10:33:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0102"}
+{"timestamp": "2026-11-27T10:33:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "119 charges ok, p95 209 ms, 0 rate limits", "record_id": "chk-0103"}
+{"timestamp": "2026-11-27T10:34:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 95% over 4,100 lookups (baseline)", "record_id": "chk-0104"}
+{"timestamp": "2026-11-27T10:34:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0105"}
+{"timestamp": "2026-11-27T10:34:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "112 charges ok, p95 222 ms, 0 rate limits", "record_id": "chk-0106"}
+{"timestamp": "2026-11-27T10:35:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 94% over 4,100 lookups (baseline)", "record_id": "chk-0107"}
+{"timestamp": "2026-11-27T10:35:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0108"}
+{"timestamp": "2026-11-27T10:35:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "119 charges ok, p95 205 ms, 0 rate limits", "record_id": "chk-0109"}
+{"timestamp": "2026-11-27T10:36:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 96% over 4,100 lookups (baseline)", "record_id": "chk-0110"}
+{"timestamp": "2026-11-27T10:36:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0111"}
+{"timestamp": "2026-11-27T10:36:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "112 charges ok, p95 218 ms, 0 rate limits", "record_id": "chk-0112"}
+{"timestamp": "2026-11-27T10:37:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio 95% over 4,100 lookups (baseline)", "record_id": "chk-0113"}
+{"timestamp": "2026-11-27T10:37:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.8%, p95 180 ms", "record_id": "chk-0114"}
+{"timestamp": "2026-11-27T10:37:45", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "119 charges ok, p95 201 ms, 0 rate limits", "record_id": "chk-0115"}
+{"timestamp": "2026-11-27T10:40:00", "source": "redis-cache", "entity": "redis-cache", "kind": "eviction", "message": "12,904 keys expired within 60 s (volatile-ttl reached steady state)", "record_id": "chk-0116"}
+{"timestamp": "2026-11-27T10:40:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 62%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0117"}
+{"timestamp": "2026-11-27T10:40:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 30/118 charges, p95 latency 4.1 s", "record_id": "chk-0118"}
+{"timestamp": "2026-11-27T10:40:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 4.0% (baseline 0.2%)", "record_id": "chk-0119"}
+{"timestamp": "2026-11-27T10:41:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 12%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0120"}
+{"timestamp": "2026-11-27T10:41:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 34/118 charges, p95 latency 4.1 s", "record_id": "chk-0121"}
+{"timestamp": "2026-11-27T10:41:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 4.4% (baseline 0.2%)", "record_id": "chk-0122"}
+{"timestamp": "2026-11-27T10:42:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 13%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0123"}
+{"timestamp": "2026-11-27T10:42:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 38/118 charges, p95 latency 4.1 s", "record_id": "chk-0124"}
+{"timestamp": "2026-11-27T10:42:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 4.8% (baseline 0.2%)", "record_id": "chk-0125"}
+{"timestamp": "2026-11-27T10:43:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 14%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0126"}
+{"timestamp": "2026-11-27T10:43:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 42/118 charges, p95 latency 4.1 s", "record_id": "chk-0127"}
+{"timestamp": "2026-11-27T10:43:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 5.2% (baseline 0.2%)", "record_id": "chk-0128"}
+{"timestamp": "2026-11-27T10:44:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 15%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0129"}
+{"timestamp": "2026-11-27T10:44:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 46/118 charges, p95 latency 4.1 s", "record_id": "chk-0130"}
+{"timestamp": "2026-11-27T10:44:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 5.6% (baseline 0.2%)", "record_id": "chk-0131"}
+{"timestamp": "2026-11-27T10:45:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 12%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0132"}
+{"timestamp": "2026-11-27T10:45:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 50/118 charges, p95 latency 4.1 s", "record_id": "chk-0133"}
+{"timestamp": "2026-11-27T10:45:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 6.0% (baseline 0.2%)", "record_id": "chk-0134"}
+{"timestamp": "2026-11-27T10:46:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 13%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0135"}
+{"timestamp": "2026-11-27T10:46:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 54/118 charges, p95 latency 4.1 s", "record_id": "chk-0136"}
+{"timestamp": "2026-11-27T10:46:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 6.4% (baseline 0.2%)", "record_id": "chk-0137"}
+{"timestamp": "2026-11-27T10:47:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 14%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0138"}
+{"timestamp": "2026-11-27T10:47:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 58/118 charges, p95 latency 4.1 s", "record_id": "chk-0139"}
+{"timestamp": "2026-11-27T10:47:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 6.8% (baseline 0.2%)", "record_id": "chk-0140"}
+{"timestamp": "2026-11-27T10:48:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 15%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0141"}
+{"timestamp": "2026-11-27T10:48:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 62/118 charges, p95 latency 4.1 s", "record_id": "chk-0142"}
+{"timestamp": "2026-11-27T10:48:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 7.2% (baseline 0.2%)", "record_id": "chk-0143"}
+{"timestamp": "2026-11-27T10:49:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 12%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0144"}
+{"timestamp": "2026-11-27T10:49:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 66/118 charges, p95 latency 4.1 s", "record_id": "chk-0145"}
+{"timestamp": "2026-11-27T10:49:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 7.6% (baseline 0.2%)", "record_id": "chk-0146"}
+{"timestamp": "2026-11-27T10:50:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 13%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0147"}
+{"timestamp": "2026-11-27T10:50:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 70/118 charges, p95 latency 4.1 s", "record_id": "chk-0148"}
+{"timestamp": "2026-11-27T10:50:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 8.0% (baseline 0.2%)", "record_id": "chk-0149"}
+{"timestamp": "2026-11-27T10:51:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 14%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0150"}
+{"timestamp": "2026-11-27T10:51:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 74/118 charges, p95 latency 4.1 s", "record_id": "chk-0151"}
+{"timestamp": "2026-11-27T10:51:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 8.4% (baseline 0.2%)", "record_id": "chk-0152"}
+{"timestamp": "2026-11-27T10:52:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 15%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0153"}
+{"timestamp": "2026-11-27T10:52:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 78/118 charges, p95 latency 4.1 s", "record_id": "chk-0154"}
+{"timestamp": "2026-11-27T10:52:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 8.8% (baseline 0.2%)", "record_id": "chk-0155"}
+{"timestamp": "2026-11-27T10:53:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 12%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0156"}
+{"timestamp": "2026-11-27T10:53:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 82/118 charges, p95 latency 4.1 s", "record_id": "chk-0157"}
+{"timestamp": "2026-11-27T10:53:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 9.2% (baseline 0.2%)", "record_id": "chk-0158"}
+{"timestamp": "2026-11-27T10:54:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 13%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0159"}
+{"timestamp": "2026-11-27T10:54:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 86/118 charges, p95 latency 4.1 s", "record_id": "chk-0160"}
+{"timestamp": "2026-11-27T10:54:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 9.6% (baseline 0.2%)", "record_id": "chk-0161"}
+{"timestamp": "2026-11-27T10:55:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 14%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0162"}
+{"timestamp": "2026-11-27T10:55:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 90/118 charges, p95 latency 4.1 s", "record_id": "chk-0163"}
+{"timestamp": "2026-11-27T10:55:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 10.0% (baseline 0.2%)", "record_id": "chk-0164"}
+{"timestamp": "2026-11-27T10:56:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 15%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0165"}
+{"timestamp": "2026-11-27T10:56:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 94/118 charges, p95 latency 4.1 s", "record_id": "chk-0166"}
+{"timestamp": "2026-11-27T10:56:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 10.4% (baseline 0.2%)", "record_id": "chk-0167"}
+{"timestamp": "2026-11-27T10:57:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 12%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0168"}
+{"timestamp": "2026-11-27T10:57:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 98/118 charges, p95 latency 4.1 s", "record_id": "chk-0169"}
+{"timestamp": "2026-11-27T10:57:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 10.8% (baseline 0.2%)", "record_id": "chk-0170"}
+{"timestamp": "2026-11-27T10:58:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 13%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0171"}
+{"timestamp": "2026-11-27T10:58:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 102/118 charges, p95 latency 4.1 s", "record_id": "chk-0172"}
+{"timestamp": "2026-11-27T10:58:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 11.2% (baseline 0.2%)", "record_id": "chk-0173"}
+{"timestamp": "2026-11-27T10:59:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 14%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0174"}
+{"timestamp": "2026-11-27T10:59:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 106/118 charges, p95 latency 4.1 s", "record_id": "chk-0175"}
+{"timestamp": "2026-11-27T10:59:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 11.6% (baseline 0.2%)", "record_id": "chk-0176"}
+{"timestamp": "2026-11-27T11:00:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 15%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0177"}
+{"timestamp": "2026-11-27T11:00:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 110/118 charges, p95 latency 4.1 s", "record_id": "chk-0178"}
+{"timestamp": "2026-11-27T11:00:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 12.0% (baseline 0.2%)", "record_id": "chk-0179"}
+{"timestamp": "2026-11-27T11:01:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_miss", "message": "hit ratio collapsed to 12%; 3,900 lookups missed cache in 60 s", "record_id": "chk-0180"}
+{"timestamp": "2026-11-27T11:01:15", "source": "payments", "entity": "payments-api", "kind": "payment_error", "message": "provider returned 429 rate-limit on 114/118 charges, p95 latency 4.1 s", "record_id": "chk-0181"}
+{"timestamp": "2026-11-27T11:01:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_5xx", "message": "checkout 5xx rate 12.4% (baseline 0.2%)", "record_id": "chk-0182"}
+{"timestamp": "2026-11-27T10:44:00", "source": "payments", "entity": "payments-provider", "kind": "status", "message": "provider status page: degraded performance, elevated latency on charge endpoints", "record_id": "chk-0183"}
+{"timestamp": "2026-11-27T10:45:30", "source": "tickets", "entity": "user_a", "kind": "ticket", "message": "card payment fails at checkout, error mentions the payment provider", "record_id": "chk-0184"}
+{"timestamp": "2026-11-27T10:47:30", "source": "tickets", "entity": "user_b", "kind": "ticket", "message": "card payment fails at checkout, error mentions the payment provider", "record_id": "chk-0185"}
+{"timestamp": "2026-11-27T10:49:30", "source": "tickets", "entity": "user_c", "kind": "ticket", "message": "card payment fails at checkout, error mentions the payment provider", "record_id": "chk-0186"}
+{"timestamp": "2026-11-27T10:51:30", "source": "tickets", "entity": "user_d", "kind": "ticket", "message": "card payment fails at checkout, error mentions the payment provider", "record_id": "chk-0187"}
+{"timestamp": "2026-11-27T10:53:30", "source": "tickets", "entity": "user_e", "kind": "ticket", "message": "card payment fails at checkout, error mentions the payment provider", "record_id": "chk-0188"}
+{"timestamp": "2026-11-27T10:50:00", "source": "checkout-api", "entity": "oncall", "kind": "oncall_note", "message": "provider API answers: all systems operational; 429 means rate limiting, not outage", "record_id": "chk-0189"}
+{"timestamp": "2026-11-27T10:55:00", "source": "checkout-api", "entity": "oncall", "kind": "oncall_note", "message": "redis evicted_keys counter spiked at 10:40; v1.9.2 diff shows maxmemory-policy allkeys-lru -> volatile-ttl", "record_id": "chk-0190"}
+{"timestamp": "2026-11-27T11:00:00", "source": "deploy", "entity": "checkout-api", "kind": "deploy", "message": "checkout-api v1.9.3 released by alice; rollback: maxmemory-policy restored to allkeys-lru", "record_id": "chk-0191"}
+{"timestamp": "2026-11-27T11:01:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio recovered to 38% (baseline 96%)", "record_id": "chk-0192"}
+{"timestamp": "2026-11-27T11:03:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio recovered to 57% (baseline 96%)", "record_id": "chk-0193"}
+{"timestamp": "2026-11-27T11:05:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio recovered to 71% (baseline 96%)", "record_id": "chk-0194"}
+{"timestamp": "2026-11-27T11:07:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio recovered to 82% (baseline 96%)", "record_id": "chk-0195"}
+{"timestamp": "2026-11-27T11:09:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio recovered to 90% (baseline 96%)", "record_id": "chk-0196"}
+{"timestamp": "2026-11-27T11:11:05", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_hit", "message": "hit ratio recovered to 94% (baseline 96%)", "record_id": "chk-0197"}
+{"timestamp": "2026-11-27T11:02:00", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "rate limits cleared: 0 of 121 charges rejected, p95 back to 220 ms", "record_id": "chk-0198"}
+{"timestamp": "2026-11-27T11:10:25", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 5xx rate 0.2% - back to baseline", "record_id": "chk-0199"}
+{"timestamp": "2026-11-27T11:15:30", "source": "tickets", "entity": "user_b", "kind": "ticket", "message": "payments work again (follow-up from earlier ticket)", "record_id": "chk-0200"}

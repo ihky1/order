@@ -1,0 +1,26 @@
+{
+  "id": "checkout-cache",
+  "title": "Checkout outage: payment provider or bad eviction policy?",
+  "sources": ["checkout-api", "payments", "redis-cache", "deploy"],
+  "window": { "start": "2026-11-27T10:00:00", "end": "2026-11-27T11:20:00" },
+  "obvious_explanation": "The payment provider is having an outage.",
+  "candidates": [
+    { "id": "cache_eviction", "role": "true", "kinds": ["cache_miss", "eviction"],
+      "description": "Deploy v1.9.2 (40 min before the incident) switched redis to volatile-ttl; mass evictions collapsed the hit ratio and cache misses flooded the payments API into rate limiting." },
+    { "id": "provider_outage", "role": "distractor", "kinds": ["payment_error"],
+      "description": "The payment provider is degraded and rejecting charges." },
+    { "id": "traffic_spike", "role": "alternative", "kinds": [],
+      "description": "A marketing campaign sent a traffic surge that overloaded checkout." }
+  ],
+  "evidence": [
+    "chk-0001",
+    "chk-0116",
+    "chk-0117",
+    "chk-0118",
+    "chk-0190",
+    "chk-0191",
+    "chk-0198",
+    "chk-0199"
+  ],
+  "noise": { "duplicates": 0.05, "skew_seconds": 0, "unrelated_incident": true }
+}

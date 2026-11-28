@@ -1,0 +1,23 @@
+{
+  "id": "tuesday-ssh",
+  "title": "Tuesday: SSH brute force",
+  "sources": ["cicids"],
+  "window": { "start": "2017-07-04T14:00:00", "end": "2017-07-04T15:20:00" },
+  "obvious_explanation": "A user keeps mistyping their password.",
+  "candidates": [
+    { "id": "ssh_patator", "role": "true", "kinds": ["auth_failure"],
+      "description": "Coordinated SSH brute force from one external host against 192.168.10.50:22 (5,897 labelled flows, 14:09-15:11)." },
+    { "id": "user_typo", "role": "distractor", "kinds": ["flow"],
+      "description": "One user repeatedly failing their own password." },
+    { "id": "expired_key", "role": "alternative", "kinds": [],
+      "description": "An expired client key rejecting logins." }
+  ],
+  "evidence": [
+    "172.16.0.1-22-192.168.10.50-ssh_patator-20170704T1509",
+    "172.16.0.1-22-192.168.10.50-ssh_patator-20170704T1426",
+    "172.16.0.1-22-192.168.10.50-ssh_patator-20170704T1451",
+    "172.16.0.1-22-192.168.10.50-ssh_patator-20170704T1439",
+    "172.16.0.1-22-192.168.10.50-ssh_patator-20170704T1420"
+  ],
+  "noise": { "duplicates": 0.05, "skew_seconds": 30, "unrelated_incident": false }
+}

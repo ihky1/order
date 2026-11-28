@@ -1,0 +1,23 @@
+{
+  "id": "thursday-web",
+  "title": "Thursday morning: low-volume web attack",
+  "sources": ["cicids"],
+  "window": { "start": "2017-07-06T10:10:00", "end": "2017-07-06T10:40:00" },
+  "obvious_explanation": "A flaky deploy or an expiring certificate broke the web server.",
+  "candidates": [
+    { "id": "xss_attack", "role": "true", "kinds": ["web_attack"],
+      "description": "Low-and-slow cross-site scripting probe against the web app (652 labelled flows, 10:15-10:35)." },
+    { "id": "flaky_deploy", "role": "distractor", "kinds": ["flow"],
+      "description": "A bad deploy or certificate expiry destabilizing the web server." },
+    { "id": "sql_injection", "role": "alternative", "kinds": ["web_attack"],
+      "description": "A SQL injection probe (21 labelled flows at 10:40-10:42, just outside the window)." }
+  ],
+  "evidence": [
+    "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1024",
+    "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1022",
+    "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1020",
+    "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1021",
+    "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1027"
+  ],
+  "noise": { "duplicates": 0.1, "skew_seconds": 60, "unrelated_incident": true }
+}

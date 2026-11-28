@@ -1,0 +1,23 @@
+{
+  "id": "wednesday-slowloris",
+  "title": "Wednesday: slow-read DoS",
+  "sources": ["cicids"],
+  "window": { "start": "2017-07-05T09:40:00", "end": "2017-07-05T10:45:00" },
+  "obvious_explanation": "The nightly backup is saturating the link with bulk traffic.",
+  "candidates": [
+    { "id": "slow_read", "role": "true", "kinds": ["dos"],
+      "description": "Slow-read exhaustion (DoS slowloris / DoS Slowhttptest): thousands of near-idle connections at minimal bandwidth (11,289 labelled flows in 09:48-10:37)." },
+    { "id": "backup_spike", "role": "distractor", "kinds": ["flow"],
+      "description": "The backup job saturating the link with bulk traffic." },
+    { "id": "flash_crowd", "role": "alternative", "kinds": [],
+      "description": "A sudden crowd of legitimate users overwhelming the web server." }
+  ],
+  "evidence": [
+    "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1022",
+    "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1033",
+    "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1015",
+    "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1026",
+    "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1025"
+  ],
+  "noise": { "duplicates": 0.05, "skew_seconds": 30, "unrelated_incident": false }
+}
