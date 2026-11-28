@@ -1,0 +1,28 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "best_explanation": {
+      "type": "choice",
+      "choice": "flaky_deploy",
+      "confidence": 0.4,
+      "probabilities": {
+        "xss_attack": 0.28,
+        "flaky_deploy": 0.55,
+        "sql_injection": 0.01,
+        "unrelated:unrelated-service": 0.16
+      }
+    },
+    "fits_anything": {
+      "type": "noul",
+      "noul": 0.36
+    },
+    "explains_all": {
+      "type": "noul",
+      "noul": 0.04
+    }
+  },
+  "usage": {
+    "input_tokens": 4669,
+    "output_tokens": 104
+  }
+}

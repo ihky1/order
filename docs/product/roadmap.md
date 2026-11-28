@@ -82,10 +82,13 @@ skipped, one source), both replayable with `--stability --offline`.
 
 Gated on Phase 1. The three near-term items below are already issued (#57-#59) because they block
 any external pilot; the rest stay unissued until Phase 1 settles. Redaction shipped in `da6a479`
-(#58) - opt-in, measured on `tuesday-ssh`, still off for the demo lane until its effect is known.
+(#58) and is now measured (#67, `docs/redaction.md`): live on all five windows, no paired window
+changed its cause because of it, and `run_upload` defaults to `redact=True` — the UI's
+"Run my incident" sends `<ip:n>`, not the user's addresses. The recorded demo lane keeps it
+opt-in, because its caches are pinned to the unredacted payload.
 
 - **Privacy before the prompt.** Redaction of emails/IPs/tokens/IDs before anything leaves the
-  machine, and a self-hosted model option. Hard blocker for any external pilot. (#58)
+  machine, and a self-hosted model option. Hard blocker for any external pilot. (#58, #67)
 - **Connectors by configuration.** Declarative source + field map instead of a Python adapter;
   file/HTTP first, then Loki/Elastic/OTel. (#59)
 - **Alert intake.** Webhook/PagerDuty/Slack -> prefilled incident (service, window, obvious story).
@@ -126,8 +129,9 @@ any external pilot; the rest stay unissued until Phase 1 settles. Redaction ship
 
 ## Risks and open questions
 
-1. **Privacy.** A 60-line excerpt goes to a hosted System One today. Any external user requires
-   redaction or a local model; this is the largest product risk.
+1. **Privacy.** A 60-line excerpt goes to a hosted System One today. Uploads now redact by default
+   (#67), which covers the addresses we know how to find; free text and unknown formats can still
+   leak, and a self-hosted model is the only complete answer. This remains the largest product risk.
 2. **Hypothesis authoring is the hard UX.** Too much freedom produces unusable hypotheses; too
    little turns the product back into a fixed demo. Phase 1 must find the middle.
 3. **Accuracy ceiling.** When the true cause has no distinguishing signature, the salient generic
@@ -136,7 +140,9 @@ any external pilot; the rest stay unissued until Phase 1 settles. Redaction ship
 4. **No truth for user data.** Without labels, quality can only be argued through stability,
    falsification and citation coverage.
 5. **Model drift vs recorded caches.** Replays are deterministic only against the recorded model
-   version; a product needs versioned runs and an explicit "live" badge.
+   version, and the measurement behind #67 showed System 1's answer is sampled even at one version:
+   a fresh unredacted run moved on 2 of 5 windows. A product needs versioned runs, a "live" badge,
+   and a stability sample rather than a single draw.
 
 ## How this document is maintained
 

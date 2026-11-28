@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"flaky_deploy\",\n  \"verdict\": \"rejected\",\n  \"confidence\": 0.55,\n  \"rejected\": [\"xss_attack\", \"unrelated:unrelated-service\", \"sql_injection\"],\n  \"discriminator\": \"666\",\n  \"chain\": [\n    {\n      \"claim\": \"Health probe failure indicates a service outage\",\n      \"record_id\": \"666\",\n      \"effect_at\": \"2017-07-06T10:35:30Z\"\n    },\n    {\n      \"claim\": \"Sustained high‑volume traffic to port 80 shows the web server remained reachable\",\n      \"record_id\": \"166\",\n      \"effect_at\": \"2017-07-06T10:17:00Z\"\n    },\n    {\n      \"claim\": \"Continued flows to port 443 and 80 after the probe failure demonstrate no complete outage\",\n      \"record_id\": \"771\",\n      \"effect_at\": \"2017-07-06T10:40:00Z\"\n    }\n  ]\n}"
+}

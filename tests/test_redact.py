@@ -106,7 +106,7 @@ def check_payloads():
     assert report["email"] == 1 and report["ip"] == 1 and report["token"] >= 1, report
 
     with tempfile.TemporaryDirectory() as raw:
-        plain = run_upload("incident.csv", CSV, BLAME, cache_dir=Path(raw),
+        plain = run_upload("incident.csv", CSV, BLAME, cache_dir=Path(raw), redact=False,
                            jev_transport=stub_jev, llm_transport=stub_llm)
     assert "redacted" not in plain["meta"], "an unredacted run must not claim to be redacted"
 

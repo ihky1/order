@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\"hypothesis_id\":\"unrelated:unrelated-service\",\"verdict\":\"confirmed\",\"confidence\":0.9,\"rejected\":[\"flaky_deploy\",\"sql_injection\"],\"discriminator\":\"666\",\"chain\":[{\"claim\":\"Health probe failure of unrelated service at 10:35:30 indicates an issue unrelated to the web server\",\"record_id\":\"666\",\"effect_at\":\"2017-07-06T10:35:30\"}]}"
+}

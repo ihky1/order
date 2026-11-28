@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-28T20:02:02Z",
+  "generated_at": "2026-11-28T20:07:08Z",
   "mode": "offline replay",
   "floors_pass": true,
   "scenarios": [
@@ -14,7 +14,7 @@
       "citations_valid": 9,
       "citations_total": 9,
       "tokens": 1864,
-      "runtime_ms": 3,
+      "runtime_ms": 2,
       "floors": []
     },
     {
@@ -27,7 +27,7 @@
       "citations_valid": 5,
       "citations_total": 5,
       "tokens": 2614,
-      "runtime_ms": 9,
+      "runtime_ms": 8,
       "floors": []
     },
     {
@@ -40,7 +40,7 @@
       "citations_valid": 1,
       "citations_total": 1,
       "tokens": 1080,
-      "runtime_ms": 1,
+      "runtime_ms": 2,
       "floors": [],
       "honest_no_cause": true,
       "notes": [
@@ -70,7 +70,7 @@
       "citations_valid": 3,
       "citations_total": 3,
       "tokens": 2754,
-      "runtime_ms": 3242,
+      "runtime_ms": 3228,
       "floors": []
     },
     {
@@ -83,7 +83,7 @@
       "citations_valid": 3,
       "citations_total": 3,
       "tokens": 2711,
-      "runtime_ms": 8969,
+      "runtime_ms": 7963,
       "floors": []
     }
   ]

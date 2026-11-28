@@ -33,7 +33,8 @@ cached here too: a recorded set replays with `--offline --stability`
 the usual explicit miss.
 
 `--redact` (#58) rewrites the payload *before* the key is taken, so a redacted run
-never reads an unredacted answer: `--offline --redact` misses on any recorded
-scenario whose events contain an address, a long id, or an entity named by an
-address (the candidate id is a payload key too, #61). That is deliberate — the
-committed caches hold what was actually sent, which was the raw text.
+never reads an unredacted answer. Both halves are recorded: the five shipped
+windows have an unredacted entry (what the demo replays) and a redacted one
+(`--offline --redact`, measured in `docs/redaction.md`, #67), and the candidate id
+is a payload key too, so a redacted entry stores `<ip:n>` where the raw text had an
+address (#61).

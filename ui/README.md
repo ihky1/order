@@ -44,7 +44,11 @@ Uploads need the **live** pipeline (`python ui/serve.py --live`, board with
 refuses `/api/upload` with that reason. The box is hidden entirely in mock mode
 and after an offline replay — it would only tease a refusal. A broken row fails
 the upload with its line number — a silently partial analysis is worse than a
-named error. The shipped `sample-incident.csv` (93 rows: a deploy everyone
+named error. Uploads are **redacted by default** (#67): addresses, tokens, long
+ids and the candidate ids built from them leave the machine as `<kind:n>`
+placeholders, and the real ids are restored from the answer before the board
+renders — measured on the five shipped windows in `docs/redaction.md`. The shipped
+`sample-incident.csv` (93 rows: a deploy everyone
 blames, a redis eviction burst nobody noticed) is one click away via
 **Use sample file**.
 

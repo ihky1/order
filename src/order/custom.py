@@ -183,7 +183,7 @@ def run_upload(
     cache_dir: str | Path = Path("data/cache"),
     jev_transport=None,
     llm_transport=None,
-    redact: bool = False,
+    redact: bool = True,
     service: str | None = None,
     window_start: str | None = None,
     window_end: str | None = None,
@@ -192,8 +192,9 @@ def run_upload(
 
     There are no recorded caches for a file that arrived seconds ago, so `offline=False`
     is not a flag here: an offline server must refuse the upload endpoint instead.
-    `redact` stays opt-in until its effect on the verdict is measured (#58): turning it on
-    rewrites the prompt, so an unmeasured default could break a live demo.
+    `redact` is on by default: user logs carry addresses and tokens, and the measurement in
+    `docs/redaction.md` (#67) found no paired window whose cause changed because of it -
+    only the model's own sampling moves.
     `window_start`/`window_end` trim the file to an alert's window: an export often covers
     more than the incident, and a burst outside it was never part of the claim. An empty
     window fails with its bounds named instead of analyzing nothing.

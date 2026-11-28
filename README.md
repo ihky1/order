@@ -67,9 +67,12 @@ python -m order run --scenario checkout-cache --redact --print-payload > /dev/nu
 ```
 
 Redaction is a mitigation, not a guarantee (free text and unknown formats can still
-leak), and it is off by default: the caches above are keyed on the unredacted
-payload, and turning it on rewrites the prompt, so its effect on a verdict has to be
-measured before it becomes the default. Never quote the addresses it replaces.
+leak). It is **on by default for uploads** (`run_upload` and the UI's "Run my
+incident"): measured live on all five windows, no paired window changed its cause
+because of it — the numbers are in [docs/redaction.md](docs/redaction.md) (#67).
+`order run` keeps it opt-in because the committed caches are keyed on the
+unredacted payload; `--offline --redact` replays the committed redacted pair.
+Never quote the addresses it replaces.
 
 **Is the verdict stable?** `--stability` re-runs the same window under four deterministic
 perturbations — extra duplicates, one skewed clock, the rarest source dropped, and no obvious
