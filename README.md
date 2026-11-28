@@ -6,8 +6,11 @@ noise, and surfaces the hidden root cause with an evidence chain you can check.
 
 ## How it works
 
-A dual-process pipeline:
+A dual-process pipeline over one normalized event timeline:
 
+- **Adapters, not domain logic.** Any source plugs in as a thin adapter emitting
+  `Event(timestamp, source, entity, kind, message, record_id)`; the core never knows what a "flow"
+  or a "deploy" is, so the same engine runs on network data and on any other event log.
 - **System 1 — fast screening.** Jev (TypeSafe's hosted System One API) scores each candidate root
   cause against a compact structured failure window with calibrated probabilities, then our
   anti-bias ranking penalizes generic "obvious" explanations and promotes rare co-occurring signals.
@@ -21,10 +24,12 @@ Planning stage — this repository currently contains the implementation plan, n
 
 ## Data
 
-Built on **CIC-IDS-2017** network flows, fetched from a
-[timestamped mirror](https://huggingface.co/datasets/bvk/CICIDS-2017) of the
-[original dataset](https://www.unb.ca/cic/datasets/ids-2017.html) — see
-[plan.md](plan.md#2-dataset--ground-truth) for the source repo, mirrors and slicing policy.
+Demo dataset: **CIC-IDS-2017** network flows, from the verified
+[`GeneratedLabelledFlows` mirror](https://huggingface.co/datasets/Mireu-Lab/CIC-IDS) of the
+[original dataset](https://www.unb.ca/cic/datasets/ids-2017.html). A committed non-network scenario
+proves the core is source-agnostic. See
+[plan.md](plan.md#2-data-ground-truth--adapters) for sources, adapters, scenarios and the data
+traps we hit.
 
 ## Run
 

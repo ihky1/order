@@ -1,14 +1,26 @@
 # Order — Implementation Plan
 
-**Challenge: "Dr. House"** — find the hidden root cause when the first explanation looks obvious.
-Connect diverse, seemingly unrelated data, challenge the superficial hypothesis, separate signal
-from noise, and back the conclusion with an explainable chain of evidence.
+**Challenge #2: "Dr. House"** — the obvious answer is usually the wrong one. Build a system that
+connects diverse or seemingly unrelated data, pushes past the superficial explanation, survives
+noisy/incomplete/misleading input, and explains the chain of evidence behind its conclusion.
+
+**Scoring:** accuracy of the hidden cause 35% · overcoming bias & hypothesis work 25% ·
+explainability 20% · technical execution 20%. Every section below maps to one of those.
+
+**Non-negotiable constraint:** the **core is domain-agnostic**. It consumes a normalized event
+timeline and returns ranked hypotheses with evidence — it knows nothing about networks, disks or
+patients. Domain knowledge lives only in thin adapters. CIC-IDS2017 is one adapter, not the system.
 
 ---
 
 ## 1. Core Concept & Dual-Process Architecture
 
 Two systems, borrowed from dual-process theory: a fast screener proposes, a slow reasoner verifies.
+
+```
+any sources ──► adapters ──► canonical events ──► System 1 (rank) ──► System 2 (verify) ──► evidence chain
+                (per source)     (the only core input)      Jev            reasoning LLM         JSON + UI
+```
 
 ### System 1 — fast intuitive screening & candidate retrieval
 
@@ -31,8 +43,9 @@ local inference, no model server: one HTTPS call per failure window.
   `message`, plus `obvious_explanation`), only what a person would need to judge the window.
   ~1.5k tokens per window; long-context requests need the `TypeSafe-Danger-Zone-Long-Context`
   header, so we stay small instead.
-- **Who generates candidates:** our code, from event-type templates plus entity/time proximity. Jev
-  judges a shortlist; it is not a retriever and never sees the raw firehose.
+- **Who generates candidates:** our code, from generic signals — event-type templates, entity and
+  time proximity, burst/rarity of an event class — never from domain-specific rules. Jev judges a
+  shortlist; it is not a retriever and never sees the raw firehose.
 - **Anti-bias layer (ours, not Jev's):** Jev gives alignment, not novelty. Final ranking is
   `log p_Jev + λ·rarity − μ·genericness`, where rarity is inverse document frequency of the
   candidate's supporting event types and genericness penalizes candidates matching a large share of
@@ -70,119 +83,151 @@ keeps reasoning fast and grounded.
 
 ---
 
-## 2. Dataset & Ground Truth
+## 2. Data, Ground Truth & Adapters
 
-**Decision: we build on CIC-IDS-2017**, via the mirror repo
-[`rokibulroni/CIC-IDS-2017-Dataset`](https://github.com/rokibulroni/CIC-IDS-2017-Dataset)
-(flows from the Canadian Institute for Cybersecurity, originally
-[UNB CIC-IDS-2017](https://www.unb.ca/cic/datasets/ids-2017.html)).
+### 2.1 Demo dataset: CIC-IDS-2017, verified source
 
-Useful to know before Step 1: that repo is a pointer, not data — its direct download links are dead
-(they 301 to the UNB index page), and its `.git` holds only readmes. So we fetch from working
-mirrors, pinned by name:
+The mirror repo [`rokibulroni/CIC-IDS-2017-Dataset`](https://github.com/rokibulroni/CIC-IDS-2017-Dataset)
+is a pointer with dead download links (they 301 to the UNB index page), and the common
+`bvk/CICIDS-2017` mirror is **unusable for a timeline**: its `Timestamp` is `MM:SS.s` with the hour
+and date stripped, and 157,839 of 322,078 rows break chronological order.
 
-| Source | What it is | Role |
+What we actually use — **`Mireu-Lab/CIC-IDS` on Hugging Face → `ZIP/GeneratedLabelledFlows.zip`**
+(271 MB, 8 day CSVs, ~1.2 GB unzipped, 85 columns with `Flow ID`, IPs, `Timestamp`, `Label`).
+Measured on the real files:
+
+| Day | Rows | Labels present |
 |---|---|---|
-| `bvk/CICIDS-2017` (Hugging Face) | 5 day CSVs, `monday.csv`…`friday.csv`, ~790 MB, 89 columns: `Src IP`, `Dst IP`, `Protocol`, `Timestamp`, `Label`, `Attempted Category` | **primary** — the only mirror with timestamps, so it is what the timeline is built from |
-| `c01dsnap/CIC-IDS2017` (Hugging Face) | the original 8 `*_ISCX.csv` files, ~1 GB, 79 flow features, **no timestamp** | feature reference / cross-check only |
-| PCAPs (7.7–12 GB per day) | raw packets | not used |
+| Tuesday | 445,909 | BENIGN 432,074 · FTP-Patator 7,938 · SSH-Patator 5,897 |
+| Wednesday | 692,703 | BENIGN 440,031 · DoS Hulk 231,073 · GoldenEye 10,293 · slowloris 5,796 · Slowhttptest 5,499 · Heartbleed 11 |
+| Thursday AM | 170,366 valid | Brute Force 1,507 · XSS 652 · SQLi 21 (+288,602 all-NaN junk rows) |
+| Thursday PM | 288,602 | BENIGN 288,566 · Infiltration 36 |
 
-Attack families available as labels: `BENIGN`, `DoS Hulk`, `DoS GoldenEye`, `DoS slowloris`,
-`DoS Slowhttptest`, `DDoS`, `PortScan`, `FTP-Patator`, `SSH-Patator`, `Bot`,
-`Web Attack – Brute Force / XSS / Sql Injection`, `Infiltration`, `Heartbleed`.
+Timestamps are real datetimes at minute resolution (`4/7/2017 8:54`).
 
-**Loading and slicing.** `scripts/fetch_data.py` downloads the day CSVs with `huggingface_hub`,
-checks size, and caches them in `data/raw/` (git-ignored); it then writes per-scenario subsets to
-`data/processed/` (git-ignored). Only the scenario definitions, ground-truth JSON and a tiny sample
-are committed — never the 790 MB of raw data.
+**Traps, all confirmed by inspection** (each becomes an ingestion task, not a surprise at demo time):
 
-**Subset policy — three scenarios, one attack family each:**
+1. **12-hour clock without AM/PM.** `2:09` means 14:09. Hours 1–7 must be mapped to PM and every
+   window cross-checked against the published attack times, or the attack "happens at 3 AM".
+2. **`latin-1` encoding** in the Thursday files (`0x96` en-dash inside `Web Attack – XSS`): a UTF-8
+   read crashes.
+3. **All-NaN padding rows** in Thursday AM (288,602 of 458,968) — drop rows without a label.
+4. **Rare classes are tiny**: Infiltration 36 rows, Heartbleed 11, SQLi 21. Fine as the "rare hidden
+   signal" story; never as an accuracy claim.
+5. **`Inf`/`NaN` in `Flow Bytes/s`** (63 Tuesday, 189 Thursday PM); duplicate rows (4 / 142).
+6. **Disk**: 1.2 GB unzipped — fetch one day at a time, keep the zip.
 
-1. Tuesday `SSH-Patator` — obvious: "a user keeps mistyping the password"; hidden: coordinated
+### 2.2 The core input: one canonical event schema
+
+Every adapter emits this and nothing else reaches the core:
+
+```python
+Event(timestamp: datetime, source: str, entity: str, kind: str, message: str, record_id: str)
+```
+
+- `source` — adapter/system name (`cicids`, `sshd`, `deploy`, `checkout-api`, …).
+- `entity` — the thing the event is about (host, service, user, account); drives proximity grouping.
+- `kind` — coarse event class (`flow`, `auth_failure`, `deploy`, `error`, `ticket`); drives rarity.
+- `message` — one human-readable sentence, the only text Jev sees.
+- `record_id` — stable id back to the raw row, so every citation resolves.
+
+**Adapter contract** — a source is one file exporting `load(path) -> Iterator[Event]` plus a
+`signature()` of required columns. Adding a source never touches core code:
+
+```
+adapters/
+  cicids.py     # CSV flows → Event (incl. 12h clock fix, latin-1, NaN drops, flow→text renderer)
+  logfile.py    # generic JSONL/CSV logs → Event (works on any app/host log; zero new code per source)
+```
+
+The flow adapter must **render numbers into text** (`"80 flows from 192.168.10.14 to :80 in 60 s,
+mean 12 pkts, 0 payload bytes"`), because System 1 reasons over language, not columns.
+
+### 2.3 Scenarios & ground truth
+
+Each scenario is a JSON file: window bounds, sources, candidate causes (each with `distractor` or
+`true` flag), the evidence `record_id`s, and the obvious explanation. Ground truth comes from
+dataset labels + window bounds, never from generated text.
+
+CIC scenarios (the domain demo):
+1. **Tuesday SSH-Patator** — obvious: "a user keeps mistyping the password"; hidden: coordinated
    brute force from many source IPs.
-2. Wednesday `DoS slowloris` — obvious: "traffic spike, it's the nightly backup"; hidden: slow-read
-   exhaustion with almost no bandwidth change.
-3. Thursday `Infiltration` / `Web Attack – XSS` — obvious: "certificate expiry / a flaky deploy";
-   hidden: the rare, low-volume signal. This is where the rarity penalty earns its keep.
+2. **Wednesday DoS slowloris / Slowhttptest** — obvious: "traffic spike, it's the nightly backup";
+   hidden: slow-read exhaustion with almost no bandwidth change.
+3. **Thursday XSS / Brute Force** — obvious: "certificate expiry / a flaky deploy"; hidden: the
+   low-volume web attack. (Infiltration stays as a 36-row "rare trace" cameo, not an accuracy case.)
 
-Each window: attack period ±30–60 min, benign traffic from the same day downsampled with a fixed
-seed, ~30–100k flows per window.
+**Genericity scenario (the proof the core is not a network tool):** one committed, hand-curated
+non-network timeline (~200–400 events, JSON) with the same shape — e.g. a checkout outage across
+`checkout-api`, `payments`, `redis-cache` and `deploy` logs, where the obvious "payment provider
+outage" is wrong and the real cause is a cache-eviction setting shipped in a deploy 40 minutes
+earlier. Same core, same UI, only `--source` differs. No new dependency, no new model call.
 
-**Known data traps** (they go straight into the ingestion step): `Inf`/`NaN` in `Flow Bytes/s` and
-`Flow Packets/s`; duplicate rows; near-constant columns; inconsistent label spelling and casing;
-`BENIGN` dominates (~80%); extreme imbalance (`Heartbleed` 11 rows, `Infiltration` 36) — we never
-quote accuracy on classes that small. `Timestamp` in this mirror is day-relative (`MM:SS.s`), so the
-timeline keys on `(day, timestamp)`.
-
-**Multi-source timeline.** CIC-IDS-2017 gives flows only, so the other sources are **deterministic
-synthetic** records derived from the flows and the scenario definitions: auth/sshd log lines for
-Patator flows, app/error logs and a short deploy history around the window, one human ticket.
-They are generated by script, committed as small CSVs, and marked synthetic. Ground truth never
-comes from the synthetic text — only from dataset labels plus window bounds.
-
-**Ground truth per scenario:** true label/family, the distractor, attack start/end taken from the
-labels, and the evidence flow IDs with timestamps. Every scenario file also carries a `distractor`
-flag on the candidate causes so ranking can be scored against it.
+**Noise & bias injection:** duplicates, clock skew, an overlapping unrelated incident, and the
+obvious distractor, all toggleable per scenario so the demo can show noisy vs clean.
 
 ---
 
 ## 3. Step-by-Step Build Plan (Thin Slice First)
 
-### Step 1 — Define 2–3 concrete scenarios
+### Step 1 — Scenarios and ground truth first
 
-Pick the attack windows from CIC-IDS-2017 (see section 2) and write each scenario file: obvious
-hypothesis, hidden root cause, candidate causes with a `distractor` flag, ground-truth label,
-attack window, and the evidence flow IDs. Commit them before writing any pipeline code.
+Write the 3 CIC scenario files plus the non-network genericity scenario, each with candidate causes,
+`distractor`/`true` flags, evidence ids and window bounds. Nothing else starts until these exist:
+they define what "correct" means for the 35% accuracy criterion.
 
-### Step 2 — Data ingestion & timeline normalization
+### Step 2 — Ingestion, adapters and timeline normalization
 
-Fetch the day CSVs, clean them (drop `Inf`/`NaN` rows, dedupe, normalize labels, derive `day`), cut
-the scenario windows with seeded benign downsampling, then generate the synthetic auth/app/deploy
-sources and normalize every source onto one event schema (timestamp, source, entity, type, message,
-raw record ID). Add noise injection (duplicates, clock skew, overlapping unrelated incidents) as a
-toggleable pass so scenarios can be replayed noisy or clean.
+Implement `Event` + the adapter loader, `cicids.py` (12h clock fix, latin-1, NaN/Inf/dedupe, seeded
+benign downsampling, flow→text renderer) and `logfile.py`. Every scenario loads through the same
+`load_scenario(path)` and produces one sorted timeline. Add the noise-injection pass
+(duplicates, skew, overlapping incident) as a toggle.
 
 ### Step 3 — System 1 candidate generation & anti-bias ranking
 
-Generate candidates from event-type templates plus entity/time proximity, render each failure
-window as a structured state, and make one `POST /v1/systemone` call per window with
-`best_explanation`, `fits_anything` and `explains_all`. Apply the rarity / genericness adjustment
-and the "too-easy" rule on top of Jev's probabilities. Output top-N candidates with their evidence
-windows and score breakdown. Evaluate: did the true root cause land in the top-N, and did the
-distractor rank lower? Cache each response so the demo can replay offline.
+Generate candidates from generic signals (event-type templates, entity/time proximity, burst and
+rarity of a kind), render each window as a structured state, and make one `POST /v1/systemone` call
+per window with `best_explanation`, `fits_anything`, `explains_all`. Apply the rarity/genericness
+adjustment and the "too-easy" rule. Cache each response so the demo replays offline.
 
 ### Step 4 — System 2 hypothesis checker & evidence chain
 
-Prompt the reasoning model with candidates + evidence windows. Enforce structured JSON output:
-hypothesis, verdict, confidence, rejected alternatives, and an evidence chain of
+Prompt the reasoning model with candidates + evidence windows. Enforce structured JSON: hypothesis,
+verdict, confidence, rejected alternatives, and an evidence chain of
 `{claim, record_id, timestamp}`. Validate that every cited record exists and precedes its claimed
 effect; retry or downgrade confidence when validation fails.
 
 ### Step 5 — Interactive demo UI
 
-One screen, three panels:
-1. the obvious explanation (what a human would guess first),
-2. weak signals surfaced by System 1,
-3. verified root cause and the evidence chain, with citations.
+One screen, three panels: (a) the obvious explanation, (b) weak signals surfaced by System 1,
+(c) verified root cause and the evidence chain with citations. Controls: switch scenario, switch
+**source/domain**, toggle noise and distractor, re-run.
 
-Controls: switch scenario, toggle noise / distractor on and off, re-run.
+### Step 6 — Reproducible run, evaluation and demo evidence
 
-### Step 6 — Reproducible run & demo evidence
+One command per scenario (`python -m order run --scenario tuesday-ssh --noise on`), offline cache,
+and an evaluation script that prints the four scores below. Capture before/after per scenario:
+obvious-only vs. full pipeline.
 
-One documented command to run everything (with mocks when the model endpoint is unavailable),
-setup notes, and a short demo script mapping results to the judging criteria. Capture
-before/after evidence for each scenario: obvious-only vs. full pipeline.
+**Measured, not asserted** (these are the numbers we show the judges):
+
+| Judge weight | Metric |
+|---|---|
+| Accuracy 35% | top-1 / top-3 hit rate of the true cause; distractor ranked below it |
+| Bias & hypotheses 25% | share of windows where the obvious hypothesis is rejected; `explains_all` correctness vs. ground truth |
+| Explainability 20% | % of chain claims whose `record_id` exists and whose timestamp precedes the effect |
+| Prototype 20% | single-command run, offline replay, UI with source/scenario/noise switches |
 
 ---
 
 ## 4. Judging Criteria Alignment
 
-| Criterion | How we demonstrate it |
-|---|---|
-| Detection accuracy | Top-N hit rate for the true root cause; distractor ranked below it across scenarios |
-| Hypothesis testing | System 2 explicitly falsifies the obvious hypothesis and compares alternatives |
-| Explainability | Every conclusion cites concrete records and timestamps; unsupported claims rejected |
-| Prototype | Working end-to-end demo with scenario switching and noise toggle |
+| Criterion | Weight | How we demonstrate it |
+|---|---|---|
+| Hidden-cause accuracy | 35% | top-1/top-3 hit rate across 3 CIC + 1 non-network scenario; distractor always ranked below the truth |
+| Bias & hypotheses | 25% | System 1 flags "too-easy" windows; System 2 explicitly falsifies the obvious hypothesis and compares alternatives |
+| Explainability | 20% | every conclusion cites concrete records and timestamps; unsupported claims rejected and counted |
+| Prototype | 20% | working end-to-end demo, one command, offline replay, switchable sources/scenarios |
 
 ---
 
@@ -190,4 +235,6 @@ before/after evidence for each scenario: obvious-only vs. full pipeline.
 
 - No production-scale streaming ingestion, no real-time alerting.
 - No self-hosted model infrastructure — System 1 is the hosted Jev API.
-- No broad dataset zoo — three solid scenarios beat thirty shaky ones.
+- No broad dataset zoo — four solid scenarios beat thirty shaky ones.
+- No domain logic in the core. If a fix needs to know what a "flow" or a "deploy" is, it belongs in
+  an adapter.
