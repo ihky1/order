@@ -58,8 +58,21 @@ def check_aware_window():
     rejects(lambda d: d["window"].update(end="2017-07-04T15:20:00+03:00"))
 
 
+def check_honest_no_cause_without_truth():
+    data = copy.deepcopy(BASE)
+    data["honest_no_cause"] = True
+    data["candidates"] = [c for c in data["candidates"] if c["role"] != "true"]
+    scenario = parse(data)
+    assert scenario.honest_no_cause is True and scenario.true_candidate is None, scenario
+    marked = parse({**copy.deepcopy(BASE), "honest_no_cause": True})
+    assert marked.true_candidate is not None, "one truth stays legal on a marked window"
+
+    rejects(lambda d: d.update(candidates=[c for c in d["candidates"] if c["role"] != "true"]))
+
+
 if __name__ == "__main__":
     check_accepted()
     check_rejections()
     check_aware_window()
+    check_honest_no_cause_without_truth()
     print("scenario schema: ok")

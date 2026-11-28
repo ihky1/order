@@ -52,9 +52,13 @@ class Scenario:
     honest_no_cause: bool = False
 
     @property
-    def true_candidate(self) -> Candidate:
-        """The one `role: true` candidate; `parse` guarantees exactly one exists."""
-        return next(c for c in self.candidates if c.role == TRUE)
+    def true_candidate(self) -> Candidate | None:
+        """The one `role: true` candidate, or None for an `honest_no_cause` window without one.
+
+        Callers that need the truth for scoring must handle None: an absent truth is the
+        honest shape of a window whose answer is "no confirmed cause" (#68).
+        """
+        return next((c for c in self.candidates if c.role == TRUE), None)
 
     @property
     def distractors(self) -> tuple[Candidate, ...]:
@@ -129,8 +133,16 @@ def parse(data: dict, where: str = "<scenario>") -> Scenario:
         )
     if len({c.id for c in candidates}) != len(candidates):
         raise ScenarioError(f"{where}.candidates: duplicate ids")
-    if sum(c.role == TRUE for c in candidates) != 1:
-        raise ScenarioError(f"{where}.candidates: exactly one 'true' candidate required")
+    honest_no_cause = bool(data.get("honest_no_cause", False))
+    truths = sum(c.role == TRUE for c in candidates)
+    # An `honest_no_cause` window may omit the truth entirely: the whole point is that the
+    # real cause is not among the candidates, so the pipeline can only refuse (#68). Every
+    # other window still needs its one true candidate, because the top-1 floor scores it.
+    if truths != 1 and not (honest_no_cause and truths == 0):
+        raise ScenarioError(
+            f"{where}.candidates: exactly one 'true' candidate required "
+            "(zero allowed when honest_no_cause is true)"
+        )
     if not any(c.role == DISTRACTOR for c in candidates):
         raise ScenarioError(f"{where}.candidates: at least one 'distractor' required")
 
@@ -159,7 +171,7 @@ def parse(data: dict, where: str = "<scenario>") -> Scenario:
         description=str(data.get("description", "")),
         background_kinds=tuple(str(k) for k in (noise.get("background_kinds") or [])),
         illustrative=bool(data.get("illustrative", False)),
-        honest_no_cause=bool(data.get("honest_no_cause", False)),
+        honest_no_cause=honest_no_cause,
     )
     if not scenario.sources:
         raise ScenarioError(f"{where}.sources: at least one adapter name required")

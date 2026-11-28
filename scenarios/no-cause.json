@@ -1,0 +1,52 @@
+{
+  "id": "no-cause",
+  "title": "Payments — no confirmed cause",
+  "description": "A provider rate-limits /charge with 429s; the deploy everyone blames ships eighteen minutes after the first 500 and changes nothing. The real cause is in the timeline but not among the candidates.",
+  "domain": "application",
+  "domain_label": "Application / payments",
+  "sources": [
+    "checkout-api",
+    "payments",
+    "redis-cache",
+    "tickets",
+    "deploy"
+  ],
+  "window": {
+    "start": "2026-11-26T13:50:00",
+    "end": "2026-11-26T14:40:00"
+  },
+  "obvious_explanation": "The v2.0.0 payments deploy broke charge requests: the error rate jumped in the release window.",
+  "candidates": [
+    {
+      "id": "deploy_regression",
+      "role": "distractor",
+      "kinds": [
+        "deploy"
+      ],
+      "description": "The v2.0.0 payments deploy broke charge requests"
+    },
+    {
+      "id": "cache_eviction",
+      "role": "distractor",
+      "kinds": [
+        "cache_evict"
+      ],
+      "description": "Redis evicted most of the cache, so charge lookups failed"
+    }
+  ],
+  "evidence": [
+    "nc-0016",
+    "nc-0018",
+    "nc-0028"
+  ],
+  "illustrative": true,
+  "honest_no_cause": true,
+  "noise": {
+    "duplicates": 0,
+    "skew_seconds": 0,
+    "unrelated_incident": false,
+    "background_kinds": [
+      "http_200"
+    ]
+  }
+}

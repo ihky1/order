@@ -33,6 +33,15 @@
       "description": "Payment errors blamed on the provider after a cache deploy changes the eviction policy.",
       "fixture": "checkout-cache.json",
       "illustrative": true
+    },
+    {
+      "id": "no-cause",
+      "label": "Payments — no confirmed cause",
+      "domain": "application",
+      "domain_label": "Application / payments",
+      "description": "A provider rate-limits /charge; the deploy everyone blames ships eighteen minutes after the first 500 and changes nothing.",
+      "fixture": "no-cause.json",
+      "illustrative": true
     }
   ]
 }

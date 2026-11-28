@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-28T19:43:11Z",
+  "generated_at": "2026-11-28T20:02:02Z",
   "mode": "offline replay",
   "floors_pass": true,
   "scenarios": [
@@ -14,7 +14,7 @@
       "citations_valid": 9,
       "citations_total": 9,
       "tokens": 1864,
-      "runtime_ms": 6,
+      "runtime_ms": 3,
       "floors": []
     },
     {
@@ -27,8 +27,25 @@
       "citations_valid": 5,
       "citations_total": 5,
       "tokens": 2614,
-      "runtime_ms": 11,
+      "runtime_ms": 9,
       "floors": []
+    },
+    {
+      "id": "no-cause",
+      "verdict": "rejected",
+      "top1_id": "deploy_regression",
+      "truth_id": null,
+      "truth_p": null,
+      "score_margin": 5.9622,
+      "citations_valid": 1,
+      "citations_total": 1,
+      "tokens": 1080,
+      "runtime_ms": 1,
+      "floors": [],
+      "honest_no_cause": true,
+      "notes": [
+        "truth: no ground truth found"
+      ]
     },
     {
       "id": "thursday-web",
@@ -40,7 +57,7 @@
       "citations_valid": 5,
       "citations_total": 5,
       "tokens": 2631,
-      "runtime_ms": 2297,
+      "runtime_ms": 1570,
       "floors": []
     },
     {
@@ -53,7 +70,7 @@
       "citations_valid": 3,
       "citations_total": 3,
       "tokens": 2754,
-      "runtime_ms": 11074,
+      "runtime_ms": 3242,
       "floors": []
     },
     {
@@ -66,7 +83,7 @@
       "citations_valid": 3,
       "citations_total": 3,
       "tokens": 2711,
-      "runtime_ms": 22452,
+      "runtime_ms": 8969,
       "floors": []
     }
   ]

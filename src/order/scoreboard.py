@@ -79,7 +79,8 @@ def score_result(result: dict, scenario: Scenario) -> Row:
     """One offline result -> one row; the floors are judged here so no caller can forget them.
 
     The top-1 floor is waived for `honest_no_cause` scenarios: the truth losing its rank is
-    the *expected* shape there (falsification demotes it), only the verdict is floored.
+    the *expected* shape there (falsification demotes it), and the window may carry no truth
+    candidate at all (#68). Only the verdict is floored.
     """
     window = evaluate_result(result, name=scenario.id)
     ranked = rank_candidates(result)
@@ -237,8 +238,11 @@ def write_artifacts(rows: list[Row], *, json_path: Path, md_path: Path) -> None:
         citations = f"{row.citations_valid}/{row.citations_total}" if row.citations_total else "0/0"
         tokens = "-" if row.tokens is None else str(row.tokens)
         runtime = "-" if row.runtime_ms is None else str(round(row.runtime_ms))
+        # `top-1` means "the truth took rank 1"; with no truth candidate (#68) the leader
+        # is just whoever fit least badly, and naming it would read as a verdict.
+        leader = row.top1_id if row.truth_id else None
         lines.append(
-            f"| {row.scenario_id} | {row.verdict} | {row.top1_id or '-'} | {truth_p} "
+            f"| {row.scenario_id} | {row.verdict} | {leader or '-'} | {truth_p} "
             f"| {margin} | {citations} | {tokens} | {runtime} |"
         )
     broken = [row for row in rows if row.floors]
@@ -268,8 +272,10 @@ def print_report(rows: list[Row]) -> None:
         citations = f"{row.citations_valid}/{row.citations_total}"
         tokens = "-" if row.tokens is None else str(row.tokens)
         runtime = "-" if row.runtime_ms is None else f"{round(row.runtime_ms)} ms"
+        # Same rule as the markdown table: no truth candidate, no top-1 to report (#68).
+        leader = row.top1_id if row.truth_id else None
         print(
-            f"{row.scenario_id:<24.24} {row.verdict:<10.10} {(row.top1_id or '-'):<22.22} "
+            f"{row.scenario_id:<24.24} {row.verdict:<10.10} {(leader or '-'):<22.22} "
             f"{truth_p:<8} {margin:<7} {citations:<7} {tokens:<7} {runtime}"
         )
         for note in row.notes:

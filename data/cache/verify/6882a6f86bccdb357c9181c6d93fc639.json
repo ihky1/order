@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"cache_eviction\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.75,\n  \"rejected\": [\n    \"deploy_regression\",\n    \"payment_ok:payments-api\",\n    \"http_200:checkout-edge\"\n  ],\n  \"discriminator\": \"3\",\n  \"chain\": [\n    {\n      \"claim\": \"Redis cache evicted 1,180 keys after a memory spike, causing downstream payment processing failures\",\n      \"record_id\": \"3\",\n      \"effect_at\": \"2026-11-26T13:52:40Z\"\n    }\n  ]\n}"
+}

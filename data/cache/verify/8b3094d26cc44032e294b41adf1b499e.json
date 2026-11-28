@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"deploy_regression\",\n  \"verdict\": \"rejected\",\n  \"confidence\": 0.92,\n  \"rejected\": [\n    \"payment_ok:payments-api\",\n    \"cache_eviction\",\n    \"http_200:checkout-edge\"\n  ],\n  \"discriminator\": null,\n  \"chain\": [\n    {\n      \"claim\": \"Payments API v2.0.0 rollout started at 14:28, after error spikes began at 14:02, so the deploy cannot be the root cause of the observed charge failures.\",\n      \"record_id\": \"27\",\n      \"effect_at\": \"2026-11-26T14:28:12Z\"\n    }\n  ]\n}"
+}

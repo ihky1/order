@@ -52,7 +52,11 @@ def _load_scenario_truths() -> dict[str, str]:
                     scenario = load_scenario(path)
                 except Exception:
                     continue
-                truths[scenario.id] = scenario.true_candidate.description
+                truth = scenario.true_candidate
+                # An honest_no_cause window may carry no truth at all (#68); there is
+                # nothing to record, and `resolve_truth` already reports "no ground truth".
+                if truth is not None:
+                    truths[scenario.id] = truth.description
         _scenario_truths = truths
     return _scenario_truths
 

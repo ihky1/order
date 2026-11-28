@@ -1,0 +1,31 @@
+{"timestamp": "2026-11-26T13:50:05", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.9%, p95 180 ms", "record_id": "nc-0001"}
+{"timestamp": "2026-11-26T13:54:05", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.9%, p95 180 ms", "record_id": "nc-0002"}
+{"timestamp": "2026-11-26T13:58:05", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.9%, p95 180 ms", "record_id": "nc-0003"}
+{"timestamp": "2026-11-26T14:02:05", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.9%, p95 180 ms", "record_id": "nc-0004"}
+{"timestamp": "2026-11-26T14:06:05", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.9%, p95 180 ms", "record_id": "nc-0005"}
+{"timestamp": "2026-11-26T14:10:05", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.9%, p95 180 ms", "record_id": "nc-0006"}
+{"timestamp": "2026-11-26T14:14:05", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.9%, p95 180 ms", "record_id": "nc-0007"}
+{"timestamp": "2026-11-26T14:18:05", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.9%, p95 180 ms", "record_id": "nc-0008"}
+{"timestamp": "2026-11-26T14:22:05", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_200", "message": "checkout 200 rate 99.9%, p95 180 ms", "record_id": "nc-0009"}
+{"timestamp": "2026-11-26T13:51:20", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "charges ok, p95 210 ms, 0 rate limits", "record_id": "nc-0010"}
+{"timestamp": "2026-11-26T13:57:20", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "charges ok, p95 210 ms, 0 rate limits", "record_id": "nc-0011"}
+{"timestamp": "2026-11-26T14:03:20", "source": "payments", "entity": "payments-api", "kind": "payment_ok", "message": "charges ok, p95 210 ms, 0 rate limits", "record_id": "nc-0012"}
+{"timestamp": "2026-11-26T13:52:40", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_evict", "message": "evicted 1,180 keys after a memory spike (maxmemory 512mb)", "record_id": "nc-0013"}
+{"timestamp": "2026-11-26T13:55:40", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_evict", "message": "evicted 1,180 keys after a memory spike (maxmemory 512mb)", "record_id": "nc-0014"}
+{"timestamp": "2026-11-26T13:58:40", "source": "redis-cache", "entity": "redis-cache", "kind": "cache_evict", "message": "evicted 1,180 keys after a memory spike (maxmemory 512mb)", "record_id": "nc-0015"}
+{"timestamp": "2026-11-26T14:02:10", "source": "payments", "entity": "payments-provider", "kind": "provider_429", "message": "charge rejected: HTTP 429 rate limited, retry-after 2s (provider quota)", "record_id": "nc-0016"}
+{"timestamp": "2026-11-26T14:14:10", "source": "payments", "entity": "payments-provider", "kind": "provider_429", "message": "charge rejected: HTTP 429 rate limited, retry-after 2s (provider quota)", "record_id": "nc-0017"}
+{"timestamp": "2026-11-26T14:10:30", "source": "payments", "entity": "payments-api", "kind": "http_500", "message": "POST /charge 500: upstream provider answered 429 after 3 retries", "record_id": "nc-0018"}
+{"timestamp": "2026-11-26T14:12:30", "source": "payments", "entity": "payments-api-canary", "kind": "http_500", "message": "POST /charge 500: upstream provider answered 429 after 3 retries", "record_id": "nc-0019"}
+{"timestamp": "2026-11-26T14:15:30", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_500", "message": "POST /charge 500: upstream provider answered 429 after 3 retries", "record_id": "nc-0020"}
+{"timestamp": "2026-11-26T14:18:30", "source": "payments", "entity": "payments-api", "kind": "http_500", "message": "POST /charge 500: upstream provider answered 429 after 3 retries", "record_id": "nc-0021"}
+{"timestamp": "2026-11-26T14:21:30", "source": "payments", "entity": "payments-api-canary", "kind": "http_500", "message": "POST /charge 500: upstream provider answered 429 after 3 retries", "record_id": "nc-0022"}
+{"timestamp": "2026-11-26T14:23:30", "source": "checkout-api", "entity": "checkout-edge", "kind": "http_500", "message": "POST /charge 500: upstream provider answered 429 after 3 retries", "record_id": "nc-0023"}
+{"timestamp": "2026-11-26T14:25:30", "source": "payments", "entity": "payments-worker", "kind": "http_500", "message": "POST /charge 500: upstream provider answered 429 after 3 retries", "record_id": "nc-0024"}
+{"timestamp": "2026-11-26T14:12:45", "source": "tickets", "entity": "pager", "kind": "note", "message": "error rate on /charge is 8% (baseline 0.3%)", "record_id": "nc-0025"}
+{"timestamp": "2026-11-26T14:16:10", "source": "tickets", "entity": "pager", "kind": "note", "message": "provider status page: elevated rate limiting on our account, no ETA", "record_id": "nc-0026"}
+{"timestamp": "2026-11-26T14:44:05", "source": "tickets", "entity": "pager", "kind": "recovery", "message": "provider rate limits cleared; /charge error rate back to 0.2%", "record_id": "nc-0027"}
+{"timestamp": "2026-11-26T14:28:12", "source": "deploy", "entity": "payments-api", "kind": "deploy", "message": "payments-api v2.0.0 rollout started by alice (release notes: logging + dependency bumps)", "record_id": "nc-0028"}
+{"timestamp": "2026-11-26T14:29:30", "source": "deploy", "entity": "payments-api", "kind": "deploy", "message": "rollout: 3 of 3 payments-api pods on v2.0.0", "record_id": "nc-0029"}
+{"timestamp": "2026-11-26T14:30:15", "source": "deploy", "entity": "payments-api", "kind": "deploy", "message": "v2.0.0 diff: no changes to charge, retry, timeout or provider-quota code", "record_id": "nc-0030"}
+{"timestamp": "2026-11-26T14:31:05", "source": "deploy", "entity": "payments-api", "kind": "deploy", "message": "rollout health: no restarts, /charge error rate 0.2% (unchanged, incident already over)", "record_id": "nc-0031"}

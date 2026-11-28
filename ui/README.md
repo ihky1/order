@@ -142,25 +142,27 @@ back to fixtures silently.
 
 ## Fixtures
 
-Four scenarios: `tuesday-ssh`, `wednesday-slowloris`, `thursday-web` (the three
-CIC-IDS windows in `docs/devpost.md`) and `checkout-cache` (a second domain,
-which is what proves #18).
+Five scenarios: `tuesday-ssh`, `wednesday-slowloris`, `thursday-web` (the three
+CIC-IDS windows in `docs/devpost.md`), `checkout-cache` (a second domain, which
+is what proves #18), and `no-cause` (the window whose recorded answer is "no
+confirmed cause", #68).
 
-The three network fixtures are output of `python -m order run --offline`, so the
-candidate probabilities, verdict and citations match the recorded run and the
-devpost table:
+The three network fixtures and the `no-cause` window are output of
+`python -m order run --offline`, so the candidate probabilities, verdict and
+citations match the recorded run and the devpost table:
 
 ```
 python -m order run --scenario tuesday-ssh      --offline --out ui/fixtures/tuesday-ssh-patator.json
 python -m order run --scenario wednesday-slowloris --offline --out ui/fixtures/wednesday-slowloris.json
 python -m order run --scenario thursday-web     --offline --out ui/fixtures/thursday-web.json
+python -m order run --scenario no-cause         --offline --out ui/fixtures/no-cause.json
 ```
 
 (`--out` writes compact JSON; the files are machine-generated, and whitespace
-doubled their size.) `checkout-cache` is a hand-curated timeline, not a captured
-incident, so it carries `"illustrative": true` and the UI renders an
-**illustrative** badge next to the domain chip. The flag is in the data, not a
-hard-coded exception.
+doubled their size.) `checkout-cache` and `no-cause` are hand-curated timelines,
+not captured incidents, so they carry `"illustrative": true` and the UI renders
+an **illustrative** badge next to the domain chip. The flag is in the data, not
+a hard-coded exception.
 
 Dev flag `break citation` (`&break=1`) appends a citation to a record that does
 not exist, to exercise the #19 error path. It is URL-only by design (spec,

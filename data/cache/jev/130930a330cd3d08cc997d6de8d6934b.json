@@ -1,0 +1,28 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "best_explanation": {
+      "type": "choice",
+      "choice": "deploy_regression",
+      "confidence": 0.45,
+      "probabilities": {
+        "deploy_regression": 0.59,
+        "cache_eviction": 0.19,
+        "http_200:checkout-edge": 0.02,
+        "payment_ok:payments-api": 0.2
+      }
+    },
+    "fits_anything": {
+      "type": "noul",
+      "noul": 0.62
+    },
+    "explains_all": {
+      "type": "noul",
+      "noul": 0.02
+    }
+  },
+  "usage": {
+    "input_tokens": 1914,
+    "output_tokens": 109
+  }
+}

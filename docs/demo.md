@@ -151,6 +151,32 @@ model calls per window.
   invalid chains are rejected and retried by `verify.py`, so validity is
   enforced by code, not trust.
 
+## When the data cannot answer — the refusal window
+
+The board and the scoreboard ship a fifth window, `no-cause` (#68), and it is not
+in the tables above on purpose: its point is the verdict that has no winner. A
+payment provider rate-limits `/charge` from 14:02 (429s, then the 500s that are
+failed retries), the pager reports 8% errors from 14:12, and at 14:28 — eighteen
+minutes after the first 500 — operations roll out `payments-api v2.0.0`. Every
+line about the rollout is exculpatory: the diff touches no charge, retry or
+timeout code, there are no restarts, and the error rate is 0.2% when it lands.
+The candidate pool holds only what the window could support — the deploy, an
+earlier Redis eviction that ended at 13:58, and generated per-kind bursts — so
+the real cause (the provider's quota) is nowhere in the pool. Jev still puts the
+deploy first (p=0.59) and is only 0.62 that any candidate fits the window;
+`explains_all` is 0.02. System 2 falsifies the deploy with a dated citation: the
+rollout started at 14:28, the errors at 14:10, so it cannot be their cause, and
+the other candidates are refuted the same way (`their evidence ends at 13:58,
+before 14:28`). The verdict is `rejected` at 0.92 — "No confirmed cause: The
+v2.0.0 payments deploy broke charge requests was falsified" — the board's panel
+01 keeps the story the humans told first and panel 03 shows the refusal with its
+reasons. The refusal is the correct answer because nothing in the pool produces
+a 429 or a 500; naming any of them would be a guess dressed as a proof. The
+contrast is measured, not asserted: with the provider story added as a candidate
+in a scratch copy, the same window confirms at 0.97 with six cited records.
+`honest_no_cause: true` in `scenarios/no-cause.json` floors that: the scoreboard
+fails the build if this window ever returns `confirmed`.
+
 ## Judging weights (35/25/20/20)
 
 | Claim | Number behind it | Weight |
@@ -193,6 +219,6 @@ python -m order.evaluate docs/demo/artifacts/full
   re-asked.
 - This capture was taken while `TOKEN_BUDGET` was 2500, so it includes an
   over-budget warning for the three CIC windows (~2.6–2.8k tokens). #45 re-based
-  the cap to 3000 on measurement and the warning is silent for all five shipped
-  windows; `order.evaluate` scores identically before and after, because the
+  the cap to 3000 on measurement and the warning is silent for every shipped
+  window; `order.evaluate` scores identically before and after, because the
   budget only sets the flag and never changes the rendered state.
