@@ -1,0 +1,27 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "best_explanation": {
+      "type": "choice",
+      "choice": "slowloris",
+      "confidence": 0.72,
+      "probabilities": {
+        "slowloris": 0.81,
+        "backup_spike": 0.07,
+        "slowhttptest": 0.12
+      }
+    },
+    "fits_anything": {
+      "type": "noul",
+      "noul": 0.4
+    },
+    "explains_all": {
+      "type": "noul",
+      "noul": 0.06
+    }
+  },
+  "usage": {
+    "input_tokens": 4047,
+    "output_tokens": 90
+  }
+}

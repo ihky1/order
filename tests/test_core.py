@@ -220,13 +220,14 @@ def check_refutation_threshold():
         Event(t0, "f", "s", "burst", "burst", "b-0"),
         Event(t0 + timedelta(seconds=1), "f", "s", "silent", "stall", "s-0"),
     ]
-    assert temporal_refutations([burst, stall], events) == {}, "a 1-second gap is not separation"
-    events.append(Event(t0 + timedelta(minutes=5), "f", "s", "silent", "stall", "s-1"))
-    assert temporal_refutations([burst, stall], events) == {}, "burst started before the stall too"
+    assert temporal_refutations([burst, stall], events, anchor="stall") == {}, "1 s is not separation"
     later = [Event(t0, "f", "s", "burst", "burst", "b-0"),
              Event(t0 + timedelta(minutes=5), "f", "s", "silent", "stall", "s-0")]
-    refuted = temporal_refutations([burst, stall], later)
+    refuted = temporal_refutations([burst, stall], later, anchor="stall")
     assert "spike" in refuted and "stall" not in refuted, refuted
+    assert temporal_refutations([burst, stall], later, anchor="spike") == {}, (
+        "the leading story is never refuted, and a later phase does not refute it"
+    )
 
 
 def check_verify(scenario, events):

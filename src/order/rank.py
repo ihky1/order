@@ -36,12 +36,13 @@ def _stats(kinds: tuple[str, ...], counts: dict[str, int], total: int) -> tuple[
 
 
 def temporal_refutations(
-    hypotheses: Sequence[Hypothesis], events: Iterable[Event]
+    hypotheses: Sequence[Hypothesis], events: Iterable[Event], anchor: str
 ) -> dict[str, str]:
-    """Candidates whose evidence is over before another candidate's evidence begins.
+    """Candidates whose evidence is over before the leading explanation's evidence begins.
 
-    Complete temporal separation means the cause cannot produce the later events, whatever the
-    story says. This is the mechanical anti-bias check; it needs no domain knowledge.
+    Anchored on the leading candidate on purpose: with two sequential incidents, the earlier one
+    would otherwise be 'refuted' by the later one even though it explains its own phase. What we
+    reject is a cause that cannot have produced the events the leading story rests on.
     """
     event_list = list(events)
     spans: dict[str, tuple] = {}
@@ -49,17 +50,19 @@ def temporal_refutations(
         stamps = [e.timestamp for e in event_list if e.kind in h.kinds]
         if stamps:
             spans[h.id] = (min(stamps), max(stamps))
+    if anchor not in spans:
+        return {}
+    anchor_start = spans[anchor][0]
 
     refuted: dict[str, str] = {}
     for h_id, (_, h_end) in spans.items():
-        for other_id, (other_start, _) in spans.items():
-            gap = (other_start - h_end).total_seconds()
-            if h_id != other_id and gap >= MIN_REFUTE_GAP_SECONDS:
-                refuted[h_id] = (
-                    f"its evidence ends at {h_end:%H:%M}, before {other_id!r} evidence starts "
-                    f"at {other_start:%H:%M} — it cannot produce those events"
-                )
-                break
+        if h_id == anchor:
+            continue
+        if (anchor_start - h_end).total_seconds() >= MIN_REFUTE_GAP_SECONDS:
+            refuted[h_id] = (
+                f"its evidence ends at {h_end:%H:%M}, before the leading explanation's evidence "
+                f"starts at {anchor_start:%H:%M} — it cannot produce those events"
+            )
     return refuted
 
 
@@ -77,19 +80,28 @@ def rank(
         counts[e.kind] = counts.get(e.kind, 0) + 1
         total += 1
 
-    refuted = temporal_refutations(hypotheses, event_list)
-    ranked = []
-    for h in hypotheses:
+    def score_for(h: Hypothesis, reason: str | None) -> float:
         p = max(float(probabilities.get(h.id, 0.0)), P_FLOOR)
         rarity, genericness = _stats(h.kinds, counts, total)
+        return log(p) + lam * rarity - mu * genericness - (REFUTE_PENALTY if reason else 0.0)
+
+    # Two passes: the leading story is the best base score, then refutations are judged against it.
+    base = sorted(hypotheses, key=lambda h: (-score_for(h, None), h.id))
+    if not base:
+        return []
+    refuted = temporal_refutations(hypotheses, event_list, anchor=base[0].id)
+
+    ranked = []
+    for h in hypotheses:
         reason = refuted.get(h.id)
+        rarity, genericness = _stats(h.kinds, counts, total)
         ranked.append(
             Ranked(
                 id=h.id,
-                p=p,
+                p=max(float(probabilities.get(h.id, 0.0)), P_FLOOR),
                 rarity=rarity,
                 genericness=genericness,
-                score=log(p) + lam * rarity - mu * genericness - (REFUTE_PENALTY if reason else 0.0),
+                score=score_for(h, reason),
                 kinds=h.kinds,
                 refuted=reason,
             )

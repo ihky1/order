@@ -1,0 +1,27 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "best_explanation": {
+      "type": "choice",
+      "choice": "ssh_patator",
+      "confidence": 0.94,
+      "probabilities": {
+        "ssh_patator": 0.96,
+        "user_typo": 0.04,
+        "backup_transfer": 0.0
+      }
+    },
+    "fits_anything": {
+      "type": "noul",
+      "noul": 0.42
+    },
+    "explains_all": {
+      "type": "noul",
+      "noul": 0.02
+    }
+  },
+  "usage": {
+    "input_tokens": 4759,
+    "output_tokens": 86
+  }
+}
