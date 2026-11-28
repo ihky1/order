@@ -57,6 +57,7 @@ LINE_NUMBER = re.compile(r"^\[(\d+)\]")
 
 
 def load_dotenv() -> None:
+    """Fill os.environ from `.env`; a value already in the process always wins (setdefault)."""
     env_path = ROOT / ".env"
     if not env_path.exists():
         return
@@ -68,6 +69,7 @@ def load_dotenv() -> None:
 
 
 def load_events(scenario: scenario.Scenario) -> list:
+    """The whole source file, not just the scenario window: window filtering happens later, in state.render."""
     if scenario.id in DAY_FILES:
         path = ROOT / "data" / "raw" / DAY_FILES[scenario.id]
         if not path.exists():
@@ -85,6 +87,7 @@ def seed_hypotheses(scn: scenario.Scenario):
 
 
 def event_payload(events: list, keep_ids) -> tuple[dict, list]:
+    """Contract-shaped events map plus a time-ordered list for the kept ids; unknown ids drop, duplicates keep the first."""
     index = by_record(events)
     chosen = []
     seen: set[str] = set()
@@ -109,6 +112,7 @@ def event_payload(events: list, keep_ids) -> tuple[dict, list]:
 
 
 def rendered_record_ids(rendered: dict) -> list[str]:
+    """Record ids actually shown in the rendered state, parsed back from the numbered lines via id_map."""
     ids = []
     for line in rendered["state"]["events"]:
         match = LINE_NUMBER.match(line)
@@ -118,11 +122,8 @@ def rendered_record_ids(rendered: dict) -> list[str]:
 
 
 def obvious_only_result(scn: scenario.Scenario, events: list) -> dict:
+    """Blind acceptance, no model calls: the distractor story wins at p=1.0, everyone else gets 0.0 with score = log(P_FLOOR) so order.evaluate can rank without shape warnings -- the baseline's belief, not a measurement."""
     started = time.perf_counter()
-    # Blind acceptance: the obvious story wins, everything else gets nothing.
-    # The score is the log of the floored belief, so order.evaluate can rank
-    # without shape warnings - it encodes the baseline's belief, not a
-    # measurement.
     distractors = [c for c in scn.candidates if c.role == scenario.DISTRACTOR]
     rest = [c for c in scn.candidates if c.role != scenario.DISTRACTOR]
     ordered = distractors + rest
@@ -165,6 +166,7 @@ def obvious_only_result(scn: scenario.Scenario, events: list) -> dict:
 
 
 def full_result(scn: scenario.Scenario, events: list, offline: bool) -> tuple[dict, list[str]]:
+    """Cached Jev -> anti-bias rank -> System 2 with guard-validated overrides; returns (artifact, warnings). A VerificationError never kills the run: the mechanical leader stands with scenario-evidence citations."""
     warnings: list[str] = []
     started = time.perf_counter()
 
@@ -266,6 +268,7 @@ def full_result(scn: scenario.Scenario, events: list, offline: bool) -> tuple[di
 
 
 def score(mode_dir: Path) -> str:
+    """Re-score a captured dir with order.evaluate via subprocess (PYTHONPATH=src); stdout+stderr verbatim."""
     env = dict(os.environ, PYTHONPATH=str(ROOT / "src"))
     proc = subprocess.run(
         [sys.executable, "-m", "order.evaluate", str(mode_dir)],
@@ -279,6 +282,7 @@ def score(mode_dir: Path) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run scenarios x modes, write artifacts, print the evaluate tables; returns 0 even when System 2 fell back -- failures travel as WARNING lines, the artifact is the deliverable."""
     parser = argparse.ArgumentParser(description="Demo driver: obvious-only vs full pipeline")
     parser.add_argument("--scenario", action="append", help="scenario id (repeatable); default: all four")
     parser.add_argument("--mode", choices=["obvious-only", "full", "both"], default="both")
