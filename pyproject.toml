@@ -1,0 +1,14 @@
+[project]
+name = "order"
+version = "0.1.0"
+description = "Dual-process root-cause discovery for noisy multi-source event timelines"
+readme = "README.md"
+authors = [
+    { name = "Hlib Kyba", email = "hlib.kyba@student.tuke.sk" }
+]
+requires-python = ">=3.13"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.12.23,<0.13.0"]
+build-backend = "uv_build"
