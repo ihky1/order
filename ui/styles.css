@@ -657,6 +657,20 @@ main {
   margin-left: 8px;
 }
 
+/* #66: the reason the box is disabled lives next to the hint, on the summary itself,
+   so it stays readable while the details is collapsed. */
+.upload__reason {
+  color: #f7d79b;
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+
+.upload--offline .upload__form {
+  opacity: 0.55;
+}
+
 .upload__form {
   border-top: 1px solid var(--line);
   display: flex;

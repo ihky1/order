@@ -54,6 +54,7 @@
         <summary class="upload__summary">
           Bring your own incident
           <span class="upload__hint">your event file (.csv / .jsonl) + one line: what did humans blame first?</span>
+          <span class="upload__reason" id="upload-reason" role="note" hidden></span>
         </summary>
         <form class="upload__form" id="upload-form">
           <label class="field">
@@ -92,6 +93,7 @@
       <div class="banner banner--error" id="run-error" role="alert" hidden></div>
       <div class="banner banner--warn" id="contract-warning" role="status" hidden></div>
       <div class="banner banner--error" id="citation-warning" role="alert" hidden></div>
+      <div class="banner banner--warn" id="upload-gone" role="status" hidden></div>
 
       <section class="board" id="board" aria-label="Diagnostic board">
         <article class="panel panel--obvious">

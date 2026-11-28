@@ -27,6 +27,15 @@ Selection lives in the URL (`?scenario=…&source=…&noise=0&distractor=0`), so
 demo state is a shareable link and switching never reloads the page; the
 **Copy link** button next to *Run* just advertises it (#51).
 
+Permalink honesty (#65): an uploaded incident cannot travel in a URL — its
+events are not re-fetchable, so while one is on screen the Scenario picker shows
+a disabled **uploaded incident — `<file>`** option instead of a scenario id the
+board is not displaying, and Copy link refuses out loud ("This run cannot be
+shared — an uploaded incident lives only in this tab") instead of copying a link
+that would silently show the last *picked* scenario. Reloading lands on that
+picked scenario with a one-time note that the uploaded board is gone. Encoding
+the upload itself (sessionStorage + URL marker) is a Phase 2 idea.
+
 ## Bring your own incident (#50)
 
 **Bring your own incident** above the board takes any `.csv`/`.jsonl`
@@ -41,16 +50,27 @@ citations) runs unchanged. No truth is invented; the result is labeled
 
 Uploads need the **live** pipeline (`python ui/serve.py --live`, board with
 `?api=1`) because user data has no recorded caches to replay; an offline server
-refuses `/api/upload` with that reason. The box is hidden entirely in mock mode
-and after an offline replay — it would only tease a refusal. A broken row fails
-the upload with its line number — a silently partial analysis is worse than a
-named error. Uploads are **redacted by default** (#67): addresses, tokens, long
-ids and the candidate ids built from them leave the machine as `<kind:n>`
-placeholders, and the real ids are restored from the answer before the board
-renders — measured on the five shipped windows in `docs/redaction.md`. The shipped
-`sample-incident.csv` (93 rows: a deploy everyone
-blames, a redis eviction burst nobody noticed) is one click away via
+<<<<<<< HEAD
+refuses `/api/upload` with that reason. Mock mode hides the box entirely, as the
+states table says; the offline replay lane keeps it **visible but disabled** with
+the reason on the box where the hint lives (#66) — a headline feature must look
+unavailable, not absent. A broken row fails the upload with its line number — a
+silently partial analysis is worse than a named error. Uploads are **redacted by
+default** (#67): addresses, tokens, long ids and the candidate ids built from
+them leave the machine as `<kind:n>` placeholders, and the real ids are restored
+from the answer before the board renders — measured on the five shipped windows
+in `docs/redaction.md`. The shipped `sample-incident.csv` (93 rows: a deploy
+everyone blames, a redis eviction burst nobody noticed) is one click away via
 **Use sample file**.
+=======
+refuses `/api/upload` with that reason. Mock mode hides the box entirely, as the
+states table says; the offline replay lane keeps it **visible but disabled** with
+the reason on the box where the hint lives (#66) — a headline feature must look
+unavailable, not absent. A broken row fails the upload with its line number — a
+silently partial analysis is worse than a named error. The shipped
+`sample-incident.csv` (93 rows: a deploy everyone blames, a redis eviction burst
+nobody noticed) is one click away via **Use sample file**.
+>>>>>>> b3f82d3 (Upload-box honesty in replay lanes (#66), permalink honesty for uploads (#65))
 
 ### Alert intake (#69)
 

@@ -43,6 +43,7 @@ const ui = {
   windowCount: $("#window-count"),
   statusbar: $("#statusbar"),
   uploadBox: $("#upload-box"),
+  uploadGone: $("#upload-gone"),
 };
 
 let state = readState(window.location.search);
@@ -80,7 +81,7 @@ const setBusy = (busy) => {
  * The board state already lives in the URL (#51); the button only advertises it.
  * `syncUrl` runs on every run, so `location.href` is always the current selection.
  */
-const copyLink = async (button) => {
+const copyLink = async (button, unshareable = false) => {
   const original = "Copy link";
   const flash = (text) => {
     button.textContent = text;
@@ -88,6 +89,17 @@ const copyLink = async (button) => {
       button.textContent = original;
     }, 1600);
   };
+  // #65, option (b): an uploaded incident lives only in this tab — its events are not
+  // re-fetchable, so a URL would silently send whoever opens it back to the last
+  // *picked* scenario. The button refuses out loud instead of copying a lie.
+  if (unshareable) {
+    showBanner(
+      ui.uploadGone,
+      el("strong", {}, "This run cannot be shared — an uploaded incident lives only in this tab"),
+    );
+    flash("can't be shared");
+    return;
+  }
   try {
     await navigator.clipboard.writeText(window.location.href);
     flash("Copied ✓");
@@ -109,7 +121,7 @@ const copyLink = async (button) => {
 };
 
 const hideBanners = () => {
-  [ui.runError, ui.contractWarning, ui.citationWarning].forEach((banner) => {
+  [ui.runError, ui.contractWarning, ui.citationWarning, ui.uploadGone].forEach((banner) => {
     banner.hidden = true;
     clear(banner);
   });
@@ -141,9 +153,26 @@ const renderStatus = (result) => {
   chips[0].classList.add("status__item--strong");
   clear(ui.statusbar);
   ui.statusbar.append(...chips);
-  // Spec, states table: an upload is a live-pipeline feature — in mock mode or after an
-  // offline replay the box would only tease a refusal, so it stays out of the way.
-  ui.uploadBox.hidden = adapter.mode !== "http" || result.meta.offline;
+  // Spec, states table: upload is live-only. Mock never shows the box (it could only
+  // refuse); the replay lane keeps it visible but disabled with the reason next to the
+  // hint (#66) — a headline feature must look unavailable, not absent.
+  const offline = adapter.mode === "http" && result.meta.offline;
+  ui.uploadBox.hidden = adapter.mode !== "http";
+  setUploadOffline(offline);
+};
+
+const UPLOAD_CONTROLS = ["#upload-file", "#upload-blame", "#upload-run", "#upload-sample"];
+
+const setUploadOffline = (offline) => {
+  ui.uploadBox.classList.toggle("upload--offline", offline);
+  UPLOAD_CONTROLS.forEach((selector) => {
+    $(selector).disabled = offline;
+  });
+  const reason = $("#upload-reason");
+  reason.hidden = !offline;
+  if (offline) {
+    reason.textContent = "this lane replays recorded caches — start `python ui/serve.py --live` to run your own incident";
+  }
 };
 
 const renderBanners = (result) => {
@@ -261,6 +290,8 @@ const run = async () => {
 
 const update = (patch) => {
   state = { ...state, ...patch };
+  clearUploadMarker();
+  sessionStorage.removeItem(UPLOAD_GONE_KEY);
   syncControls();
   run();
 };
@@ -286,6 +317,16 @@ const boot = async () => {
   ui.scenario.append(...scenarios.map((scenario) => el("option", { value: scenario.id }, scenario.label)));
   syncControls();
   await run();
+  // #65: after a reload the uploaded board is gone (it never left this tab); say so
+  // instead of letting the picked scenario look like a silent swap.
+  if (sessionStorage.getItem(UPLOAD_GONE_KEY)) {
+    sessionStorage.removeItem(UPLOAD_GONE_KEY);
+    showBanner(
+      ui.uploadGone,
+      el("strong", {}, "Your uploaded incident is gone from this tab"),
+      el("span", { class: "banner__detail" }, "uploaded events live only in the tab that ran them — the board shows the last picked scenario."),
+    );
+  }
 };
 
 ui.scenario.addEventListener("change", (event) => update({ scenario: event.target.value, source: "all" }));
@@ -298,7 +339,7 @@ $("#controls").addEventListener("submit", (event) => {
   run();
 });
 
-$("#copy-link").addEventListener("click", (event) => copyLink(event.currentTarget));
+$("#copy-link").addEventListener("click", (event) => copyLink(event.currentTarget, uploadActive));
 
 /**
  * Bring your own incident (#50). The upload bypasses the scenario picker: the server
@@ -314,7 +355,33 @@ const readUpload = (file) =>
     reader.readAsText(file);
   });
 
+/**
+ * Permalink honesty (#65): an uploaded incident is not re-fetchable, so while it is on
+ * screen the picker shows a disabled "uploaded incident" option instead of a scenario id
+ * the board is not displaying, and Copy link refuses. The marker lives only in this tab;
+ * `sessionStorage` remembers it so a reload lands on the picked scenario with a note.
+ */
+let uploadActive = false;
+const UPLOAD_GONE_KEY = "order.upload.gone";
+
+const markUploadOption = (label) => {
+  let option = ui.scenario.querySelector("option[value='__upload']");
+  if (!option) {
+    option = el("option", { value: "__upload", disabled: true });
+    ui.scenario.append(option);
+  }
+  option.textContent = label;
+  ui.scenario.value = "__upload";
+};
+
+const clearUploadMarker = () => {
+  ui.scenario.querySelector("option[value='__upload']")?.remove();
+  uploadActive = false;
+};
+
 const runUpload = async () => {
+  // #66: disabled controls mean no request — the guard also blocks Enter-to-submit.
+  if (ui.uploadBox.classList.contains("upload--offline")) return;
   const file = $("#upload-file").files[0];
   const blame = $("#upload-blame").value;
   const service = $("#upload-service").value.trim();
@@ -328,15 +395,21 @@ const runUpload = async () => {
   const token = ++runToken;
   setBusy(true);
   hideBanners();
+  markUploadOption(`uploading ${file.name}…`);
   try {
     const events = await readUpload(file);
     const raw = await adapter.upload({ name: file.name, blame, events, service, window_start, window_end });
     if (token !== runToken) return;
     setBusy(false);
+    uploadActive = true;
+    markUploadOption(`uploaded incident — ${file.name}`);
+    sessionStorage.setItem(UPLOAD_GONE_KEY, file.name);
     render(normalizeResult(raw));
   } catch (error) {
     if (token !== runToken) return;
     setBusy(false);
+    clearUploadMarker();
+    syncControls();
     renderFailure(toAdapterError(error));
   }
 };
