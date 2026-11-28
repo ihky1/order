@@ -108,7 +108,7 @@ Measured on the real files:
 |---|---|---|
 | Tuesday | 445,909 | BENIGN 432,074 · FTP-Patator 7,938 · SSH-Patator 5,897 |
 | Wednesday | 692,703 | BENIGN 440,031 · DoS Hulk 231,073 · GoldenEye 10,293 · slowloris 5,796 · Slowhttptest 5,499 · Heartbleed 11 |
-| Thursday AM | 170,366 valid | Brute Force 1,507 · XSS 652 · SQLi 21 (+288,602 all-NaN junk rows) |
+| Thursday AM | 170,366 valid | Brute Force 1,507 · XSS 652 · SQLi 21 (+288,602 empty padding rows) |
 | Thursday PM | 288,602 | BENIGN 288,566 · Infiltration 36 |
 
 Timestamps are real datetimes at minute resolution (`4/7/2017 8:54`).
@@ -117,9 +117,10 @@ Timestamps are real datetimes at minute resolution (`4/7/2017 8:54`).
 
 1. **12-hour clock without AM/PM.** `2:09` means 14:09. Hours 1–7 must be mapped to PM and every
    window cross-checked against the published attack times, or the attack "happens at 3 AM".
-2. **`latin-1` encoding** in the Thursday files (`0x96` en-dash inside `Web Attack – XSS`): a UTF-8
-   read crashes.
-3. **All-NaN padding rows** in Thursday AM (288,602 of 458,968) — drop rows without a label.
+2. **`latin-1` encoding** in the Thursday files (`0x96` inside `Web Attack – XSS`): a UTF-8
+   read crashes, plain `grep -c "XSS"` prints `0` because the file looks binary, and `awk`/`sort`
+   need `LC_ALL=C`. Match bytes, never a typographic dash.
+3. **Empty padding rows** in Thursday AM (288,602 of 458,968, every field blank) — drop rows without a label.
 4. **Rare classes are tiny**: Infiltration 36 rows, Heartbleed 11, SQLi 21. Fine as the "rare hidden
    signal" story; never as an accuracy claim.
 5. **`Inf`/`NaN` in `Flow Bytes/s`** (63 Tuesday, 189 Thursday PM); duplicate rows (4 / 142).

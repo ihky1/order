@@ -33,7 +33,7 @@ A candidate is **refuted** when its evidence ends before the leading explanation
 
 ## Challenges we ran into
 
-**The dataset fought back.** Hour-stripped timestamps (157k of 322k rows out of order), a 12-hour clock without AM/PM, `latin-1` where `0x96` is a control character — a lookup written with a real dash silently drops all 2,180 attack rows — and 288,602 all-NaN padding rows.
+**The dataset fought back.** Hour-stripped timestamps (157k of 322k rows out of order), a 12-hour clock without AM/PM, `latin-1` where `0x96` is a control character — a lookup written with a real dash silently drops all 2,180 attack rows — and 288,602 empty padding rows.
 
 **The model was the bias.** Prompt wording did nothing; a computed contradiction did.
 
