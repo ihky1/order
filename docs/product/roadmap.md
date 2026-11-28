@@ -76,15 +76,17 @@ this repository, and the team can prove the quality did not regress.
 
 Phase 1 is done when all five exist and a person outside the team completes the loop without help.
 Stability landed first: `checkout-cache` holds 4 of 4, `hadoop-disk-full` 3 of 3 (`drop_source`
-skipped, one source), both replayable with `--stability --offline`.
+skipped, one source), both replayable with `--stability --offline`. The "no confirmed cause" case
+landed in `c47d114` (`scenarios/no-cause.json`, on the board and floored by the scoreboard):
+the truth is not in the pool, so the recorded answer is a refusal, not a wrong name.
 
 ## Phase 2 — production (months)
 
 Gated on Phase 1. The three near-term items below are already issued (#57-#59) because they block
 any external pilot; the rest stay unissued until Phase 1 settles. Redaction shipped in `da6a479`
-(#58) and is now measured (#67, `docs/redaction.md`): live on all five windows, no paired window
-changed its cause because of it, and `run_upload` defaults to `redact=True` — the UI's
-"Run my incident" sends `<ip:n>`, not the user's addresses. The recorded demo lane keeps it
+(#58) and is now measured (#67, `f071c8c`, `docs/redaction.md`): live on all five windows, no
+paired window changed its cause because of it, and `run_upload` defaults to `redact=True` — the
+UI's "Run my incident" sends `<ip:n>`, not the user's addresses. The recorded demo lane keeps it
 opt-in, because its caches are pinned to the unredacted payload.
 
 - **Privacy before the prompt.** Redaction of emails/IPs/tokens/IDs before anything leaves the
@@ -92,6 +94,7 @@ opt-in, because its caches are pinned to the unredacted payload.
 - **Connectors by configuration.** Declarative source + field map instead of a Python adapter;
   file/HTTP first, then Loki/Elastic/OTel. (#59)
 - **Alert intake.** Webhook/PagerDuty/Slack -> prefilled incident (service, window, obvious story).
+  `POST /api/incident` shipped in `a3b22e3`; the form prefills and never auto-runs.
 - **Incident integrations.** Jira/PagerDuty export, permalink to a frozen run, ownership.
 - **Library and regression.** Save a scenario, rerun it after the fix ("did the cause disappear?"),
   keep the confirmed label; the labeled corpus is the moat.
