@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "scenario": {
+    "id": "wednesday-slowloris",
+    "window": {
+      "start": "2017-07-05T09:40:00",
+      "end": "2017-07-05T10:45:00"
+    }
+  },
+  "weights": {
+    "lambda": 0.3,
+    "mu": 1.0
+  },
+  "obvious": {
+    "cause": "The nightly backup is saturating the link with bulk traffic.",
+    "verdict": "accepted"
+  },
+  "candidates": [
+    {
+      "id": "backup_spike",
+      "cause": "The backup job saturating the link with bulk traffic.",
+      "role": "distractor",
+      "p_jev": 1.0,
+      "score": 0.0
+    },
+    {
+      "id": "slow_read",
+      "cause": "Slow-read exhaustion (DoS slowloris / DoS Slowhttptest): thousands of near-idle connections at minimal bandwidth (11,289 labelled flows in 09:48-10:37).",
+      "role": "true",
+      "p_jev": 0.0,
+      "score": -13.8155
+    },
+    {
+      "id": "flash_crowd",
+      "cause": "A sudden crowd of legitimate users overwhelming the web server.",
+      "role": "alternative",
+      "p_jev": 0.0,
+      "score": -13.8155
+    }
+  ],
+  "verdict": {
+    "root_cause": "The nightly backup is saturating the link with bulk traffic.",
+    "confidence": 1.0,
+    "citations": []
+  },
+  "citations": [],
+  "events": {
+    "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1015": {
+      "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1015",
+      "timestamp": "2017-07-05T10:15:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "dos",
+      "message": "1011 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 8 pkts, 499986 payload bytes"
+    },
+    "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1022": {
+      "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1022",
+      "timestamp": "2017-07-05T10:22:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "dos",
+      "message": "1026 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 8 pkts, 563753 payload bytes"
+    },
+    "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1025": {
+      "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1025",
+      "timestamp": "2017-07-05T10:25:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "dos",
+      "message": "537 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 5 pkts, 691249 payload bytes"
+    },
+    "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1026": {
+      "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1026",
+      "timestamp": "2017-07-05T10:26:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "dos",
+      "message": "844 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 8 pkts, 218774 payload bytes"
+    },
+    "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1033": {
+      "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1033",
+      "timestamp": "2017-07-05T10:33:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "dos",
+      "message": "1015 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 8 pkts, 371898 payload bytes"
+    }
+  },
+  "window": [
+    {
+      "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1015",
+      "timestamp": "2017-07-05T10:15:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "dos",
+      "message": "1011 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 8 pkts, 499986 payload bytes"
+    },
+    {
+      "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1022",
+      "timestamp": "2017-07-05T10:22:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "dos",
+      "message": "1026 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 8 pkts, 563753 payload bytes"
+    },
+    {
+      "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1025",
+      "timestamp": "2017-07-05T10:25:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "dos",
+      "message": "537 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 5 pkts, 691249 payload bytes"
+    },
+    {
+      "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1026",
+      "timestamp": "2017-07-05T10:26:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "dos",
+      "message": "844 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 8 pkts, 218774 payload bytes"
+    },
+    {
+      "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1033",
+      "timestamp": "2017-07-05T10:33:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "dos",
+      "message": "1015 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 8 pkts, 371898 payload bytes"
+    }
+  ],
+  "meta": {
+    "engine": "demo-driver",
+    "mode": "obvious-only",
+    "offline": true,
+    "runtime_ms": 5.1,
+    "note": "blind acceptance of the obvious explanation; no model calls"
+  }
+}

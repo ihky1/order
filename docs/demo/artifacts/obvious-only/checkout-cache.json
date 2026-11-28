@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "scenario": {
+    "id": "checkout-cache",
+    "window": {
+      "start": "2026-11-27T10:00:00",
+      "end": "2026-11-27T11:20:00"
+    }
+  },
+  "weights": {
+    "lambda": 0.3,
+    "mu": 1.0
+  },
+  "obvious": {
+    "cause": "The payment provider is having an outage.",
+    "verdict": "accepted"
+  },
+  "candidates": [
+    {
+      "id": "provider_outage",
+      "cause": "The payment provider is degraded and rejecting charges.",
+      "role": "distractor",
+      "p_jev": 1.0,
+      "score": 0.0
+    },
+    {
+      "id": "cache_eviction",
+      "cause": "Deploy v1.9.2 (40 min before the incident) switched redis to volatile-ttl; mass evictions collapsed the hit ratio and cache misses flooded the payments API into rate limiting.",
+      "role": "true",
+      "p_jev": 0.0,
+      "score": -13.8155
+    },
+    {
+      "id": "traffic_spike",
+      "cause": "A marketing campaign sent a traffic surge that overloaded checkout.",
+      "role": "alternative",
+      "p_jev": 0.0,
+      "score": -13.8155
+    }
+  ],
+  "verdict": {
+    "root_cause": "The payment provider is having an outage.",
+    "confidence": 1.0,
+    "citations": []
+  },
+  "citations": [],
+  "events": {
+    "chk-0001": {
+      "record_id": "chk-0001",
+      "timestamp": "2026-11-27T10:00:00",
+      "source": "deploy",
+      "entity": "checkout-api",
+      "kind": "deploy",
+      "message": "checkout-api v1.9.2 released by alice; redis config change: maxmemory-policy allkeys-lru -> volatile-ttl, maxmemory 512mb"
+    },
+    "chk-0116": {
+      "record_id": "chk-0116",
+      "timestamp": "2026-11-27T10:40:00",
+      "source": "redis-cache",
+      "entity": "redis-cache",
+      "kind": "eviction",
+      "message": "12,904 keys expired within 60 s (volatile-ttl reached steady state)"
+    },
+    "chk-0117": {
+      "record_id": "chk-0117",
+      "timestamp": "2026-11-27T10:40:05",
+      "source": "redis-cache",
+      "entity": "redis-cache",
+      "kind": "cache_miss",
+      "message": "hit ratio collapsed to 62%; 3,900 lookups missed cache in 60 s"
+    },
+    "chk-0118": {
+      "record_id": "chk-0118",
+      "timestamp": "2026-11-27T10:40:15",
+      "source": "payments",
+      "entity": "payments-api",
+      "kind": "payment_error",
+      "message": "provider returned 429 rate-limit on 30/118 charges, p95 latency 4.1 s"
+    },
+    "chk-0190": {
+      "record_id": "chk-0190",
+      "timestamp": "2026-11-27T10:55:00",
+      "source": "checkout-api",
+      "entity": "oncall",
+      "kind": "oncall_note",
+      "message": "redis evicted_keys counter spiked at 10:40; v1.9.2 diff shows maxmemory-policy allkeys-lru -> volatile-ttl"
+    },
+    "chk-0191": {
+      "record_id": "chk-0191",
+      "timestamp": "2026-11-27T11:00:00",
+      "source": "deploy",
+      "entity": "checkout-api",
+      "kind": "deploy",
+      "message": "checkout-api v1.9.3 released by alice; rollback: maxmemory-policy restored to allkeys-lru"
+    },
+    "chk-0198": {
+      "record_id": "chk-0198",
+      "timestamp": "2026-11-27T11:02:00",
+      "source": "payments",
+      "entity": "payments-api",
+      "kind": "payment_ok",
+      "message": "rate limits cleared: 0 of 121 charges rejected, p95 back to 220 ms"
+    },
+    "chk-0199": {
+      "record_id": "chk-0199",
+      "timestamp": "2026-11-27T11:10:25",
+      "source": "checkout-api",
+      "entity": "checkout-edge",
+      "kind": "http_200",
+      "message": "checkout 5xx rate 0.2% - back to baseline"
+    }
+  },
+  "window": [
+    {
+      "record_id": "chk-0001",
+      "timestamp": "2026-11-27T10:00:00",
+      "source": "deploy",
+      "entity": "checkout-api",
+      "kind": "deploy",
+      "message": "checkout-api v1.9.2 released by alice; redis config change: maxmemory-policy allkeys-lru -> volatile-ttl, maxmemory 512mb"
+    },
+    {
+      "record_id": "chk-0116",
+      "timestamp": "2026-11-27T10:40:00",
+      "source": "redis-cache",
+      "entity": "redis-cache",
+      "kind": "eviction",
+      "message": "12,904 keys expired within 60 s (volatile-ttl reached steady state)"
+    },
+    {
+      "record_id": "chk-0117",
+      "timestamp": "2026-11-27T10:40:05",
+      "source": "redis-cache",
+      "entity": "redis-cache",
+      "kind": "cache_miss",
+      "message": "hit ratio collapsed to 62%; 3,900 lookups missed cache in 60 s"
+    },
+    {
+      "record_id": "chk-0118",
+      "timestamp": "2026-11-27T10:40:15",
+      "source": "payments",
+      "entity": "payments-api",
+      "kind": "payment_error",
+      "message": "provider returned 429 rate-limit on 30/118 charges, p95 latency 4.1 s"
+    },
+    {
+      "record_id": "chk-0190",
+      "timestamp": "2026-11-27T10:55:00",
+      "source": "checkout-api",
+      "entity": "oncall",
+      "kind": "oncall_note",
+      "message": "redis evicted_keys counter spiked at 10:40; v1.9.2 diff shows maxmemory-policy allkeys-lru -> volatile-ttl"
+    },
+    {
+      "record_id": "chk-0191",
+      "timestamp": "2026-11-27T11:00:00",
+      "source": "deploy",
+      "entity": "checkout-api",
+      "kind": "deploy",
+      "message": "checkout-api v1.9.3 released by alice; rollback: maxmemory-policy restored to allkeys-lru"
+    },
+    {
+      "record_id": "chk-0198",
+      "timestamp": "2026-11-27T11:02:00",
+      "source": "payments",
+      "entity": "payments-api",
+      "kind": "payment_ok",
+      "message": "rate limits cleared: 0 of 121 charges rejected, p95 back to 220 ms"
+    },
+    {
+      "record_id": "chk-0199",
+      "timestamp": "2026-11-27T11:10:25",
+      "source": "checkout-api",
+      "entity": "checkout-edge",
+      "kind": "http_200",
+      "message": "checkout 5xx rate 0.2% - back to baseline"
+    }
+  ],
+  "meta": {
+    "engine": "demo-driver",
+    "mode": "obvious-only",
+    "offline": true,
+    "runtime_ms": 0.1,
+    "note": "blind acceptance of the obvious explanation; no model calls"
+  }
+}

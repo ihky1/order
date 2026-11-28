@@ -1,0 +1,1086 @@
+{
+  "schema_version": 1,
+  "scenario": {
+    "id": "thursday-web",
+    "window": {
+      "start": "2017-07-06T10:10:00",
+      "end": "2017-07-06T10:40:00"
+    }
+  },
+  "weights": {
+    "lambda": 0.3,
+    "mu": 1.0
+  },
+  "obvious": {
+    "cause": "A flaky deploy or an expiring certificate broke the web server."
+  },
+  "candidates": [
+    {
+      "id": "xss_attack",
+      "cause": "Low-and-slow cross-site scripting probe against the web app (652 labelled flows, 10:15-10:35).",
+      "role": "true",
+      "p_jev": 0.12,
+      "rarity": 4.347,
+      "genericness": 0.0129,
+      "score": -0.8291,
+      "refuted": null
+    },
+    {
+      "id": "flaky_deploy",
+      "cause": "A bad deploy or certificate expiry destabilizing the web server.",
+      "role": "distractor",
+      "p_jev": 0.82,
+      "rarity": 0.013,
+      "genericness": 0.9871,
+      "score": -1.1816,
+      "refuted": null
+    },
+    {
+      "id": "sql_injection",
+      "cause": "A SQL injection probe (21 labelled flows at 10:40-10:42, just outside the window).",
+      "role": "alternative",
+      "p_jev": 0.06,
+      "rarity": 4.347,
+      "genericness": 0.0129,
+      "score": -1.5222,
+      "refuted": null
+    }
+  ],
+  "verdict": {
+    "root_cause": "Low-and-slow cross-site scripting probe against the web app (652 labelled flows, 10:15-10:35).",
+    "confidence": 0.12,
+    "citations": [
+      {
+        "claim": "Scenario evidence supporting xss_attack",
+        "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1024",
+        "effect_at": null
+      },
+      {
+        "claim": "Scenario evidence supporting xss_attack",
+        "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1022",
+        "effect_at": null
+      },
+      {
+        "claim": "Scenario evidence supporting xss_attack",
+        "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1020",
+        "effect_at": null
+      },
+      {
+        "claim": "Scenario evidence supporting xss_attack",
+        "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1021",
+        "effect_at": null
+      },
+      {
+        "claim": "Scenario evidence supporting xss_attack",
+        "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1027",
+        "effect_at": null
+      }
+    ]
+  },
+  "citations": [
+    {
+      "claim": "Scenario evidence supporting xss_attack",
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1024",
+      "effect_at": null
+    },
+    {
+      "claim": "Scenario evidence supporting xss_attack",
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1022",
+      "effect_at": null
+    },
+    {
+      "claim": "Scenario evidence supporting xss_attack",
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1020",
+      "effect_at": null
+    },
+    {
+      "claim": "Scenario evidence supporting xss_attack",
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1021",
+      "effect_at": null
+    },
+    {
+      "claim": "Scenario evidence supporting xss_attack",
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1027",
+      "effect_at": null
+    }
+  ],
+  "events": {
+    "104.88.75.116-49803-192.168.10.25-benign-20170706T1010": {
+      "record_id": "104.88.75.116-49803-192.168.10.25-benign-20170706T1010",
+      "timestamp": "2017-07-06T10:10:00",
+      "source": "cicids",
+      "entity": "192.168.10.25:49803",
+      "kind": "flow",
+      "message": "1 flows from 104.88.75.116 to 192.168.10.25:49803 in 60 s, mean 3 pkts, 43 payload bytes"
+    },
+    "192.168.10.5-443-172.217.6.142-benign-20170706T1010": {
+      "record_id": "192.168.10.5-443-172.217.6.142-benign-20170706T1010",
+      "timestamp": "2017-07-06T10:10:00",
+      "source": "cicids",
+      "entity": "172.217.6.142:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.5 to 172.217.6.142:443 in 60 s, mean 6 pkts, 181 payload bytes"
+    },
+    "192.168.10.14-80-104.88.70.167-benign-20170706T1011": {
+      "record_id": "192.168.10.14-80-104.88.70.167-benign-20170706T1011",
+      "timestamp": "2017-07-06T10:11:00",
+      "source": "cicids",
+      "entity": "104.88.70.167:80",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.14 to 104.88.70.167:80 in 60 s, mean 2 pkts, 12 payload bytes"
+    },
+    "192.168.10.19-443-52.54.141.1-benign-20170706T1011": {
+      "record_id": "192.168.10.19-443-52.54.141.1-benign-20170706T1011",
+      "timestamp": "2017-07-06T10:11:00",
+      "source": "cicids",
+      "entity": "52.54.141.1:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.19 to 52.54.141.1:443 in 60 s, mean 6 pkts, 170 payload bytes"
+    },
+    "192.168.10.9-80-172.217.10.226-benign-20170706T1011": {
+      "record_id": "192.168.10.9-80-172.217.10.226-benign-20170706T1011",
+      "timestamp": "2017-07-06T10:11:00",
+      "source": "cicids",
+      "entity": "172.217.10.226:80",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.9 to 172.217.10.226:80 in 60 s, mean 4 pkts, 12 payload bytes"
+    },
+    "192.168.10.15-443-151.101.45.179-benign-20170706T1012": {
+      "record_id": "192.168.10.15-443-151.101.45.179-benign-20170706T1012",
+      "timestamp": "2017-07-06T10:12:00",
+      "source": "cicids",
+      "entity": "151.101.45.179:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.15 to 151.101.45.179:443 in 60 s, mean 20 pkts, 7628 payload bytes"
+    },
+    "151.101.20.207-50464-192.168.10.16-benign-20170706T1013": {
+      "record_id": "151.101.20.207-50464-192.168.10.16-benign-20170706T1013",
+      "timestamp": "2017-07-06T10:13:00",
+      "source": "cicids",
+      "entity": "192.168.10.16:50464",
+      "kind": "flow",
+      "message": "1 flows from 151.101.20.207 to 192.168.10.16:50464 in 60 s, mean 2 pkts, 31 payload bytes"
+    },
+    "23.208.217.51-42536-192.168.10.16-benign-20170706T1013": {
+      "record_id": "23.208.217.51-42536-192.168.10.16-benign-20170706T1013",
+      "timestamp": "2017-07-06T10:13:00",
+      "source": "cicids",
+      "entity": "192.168.10.16:42536",
+      "kind": "flow",
+      "message": "1 flows from 23.208.217.51 to 192.168.10.16:42536 in 60 s, mean 3 pkts, 37 payload bytes"
+    },
+    "192.168.10.9-80-104.28.30.110-benign-20170706T1014": {
+      "record_id": "192.168.10.9-80-104.28.30.110-benign-20170706T1014",
+      "timestamp": "2017-07-06T10:14:00",
+      "source": "cicids",
+      "entity": "104.28.30.110:80",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.9 to 104.28.30.110:80 in 60 s, mean 201 pkts, 185830 payload bytes"
+    },
+    "192.168.10.14-443-216.201.82.87-benign-20170706T1015": {
+      "record_id": "192.168.10.14-443-216.201.82.87-benign-20170706T1015",
+      "timestamp": "2017-07-06T10:15:00",
+      "source": "cicids",
+      "entity": "216.201.82.87:443",
+      "kind": "flow",
+      "message": "2 flows from 192.168.10.14 to 216.201.82.87:443 in 60 s, mean 2 pkts, 24 payload bytes"
+    },
+    "52.84.26.35-53258-192.168.10.15-benign-20170706T1015": {
+      "record_id": "52.84.26.35-53258-192.168.10.15-benign-20170706T1015",
+      "timestamp": "2017-07-06T10:15:00",
+      "source": "cicids",
+      "entity": "192.168.10.15:53258",
+      "kind": "flow",
+      "message": "1 flows from 52.84.26.35 to 192.168.10.15:53258 in 60 s, mean 2 pkts, 12 payload bytes"
+    },
+    "192.168.10.9-443-104.28.30.110-benign-20170706T1016": {
+      "record_id": "192.168.10.9-443-104.28.30.110-benign-20170706T1016",
+      "timestamp": "2017-07-06T10:16:00",
+      "source": "cicids",
+      "entity": "104.28.30.110:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.9 to 104.28.30.110:443 in 60 s, mean 9 pkts, 279 payload bytes"
+    },
+    "192.168.10.9-443-50.16.197.102-benign-20170706T1017": {
+      "record_id": "192.168.10.9-443-50.16.197.102-benign-20170706T1017",
+      "timestamp": "2017-07-06T10:17:00",
+      "source": "cicids",
+      "entity": "50.16.197.102:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.9 to 50.16.197.102:443 in 60 s, mean 12 pkts, 97 payload bytes"
+    },
+    "192.168.10.12-80-23.60.139.27-benign-20170706T1018": {
+      "record_id": "192.168.10.12-80-23.60.139.27-benign-20170706T1018",
+      "timestamp": "2017-07-06T10:18:00",
+      "source": "cicids",
+      "entity": "23.60.139.27:80",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.12 to 23.60.139.27:80 in 60 s, mean 43 pkts, 9588 payload bytes"
+    },
+    "192.168.10.25-80-172.217.10.2-benign-20170706T1018": {
+      "record_id": "192.168.10.25-80-172.217.10.2-benign-20170706T1018",
+      "timestamp": "2017-07-06T10:18:00",
+      "source": "cicids",
+      "entity": "172.217.10.2:80",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.25 to 172.217.10.2:80 in 60 s, mean 8 pkts, 1302 payload bytes"
+    },
+    "72.21.91.29-35202-192.168.10.16-benign-20170706T1018": {
+      "record_id": "72.21.91.29-35202-192.168.10.16-benign-20170706T1018",
+      "timestamp": "2017-07-06T10:18:00",
+      "source": "cicids",
+      "entity": "192.168.10.16:35202",
+      "kind": "flow",
+      "message": "1 flows from 72.21.91.29 to 192.168.10.16:35202 in 60 s, mean 2 pkts, 0 payload bytes"
+    },
+    "192.168.10.17-123-91.189.89.199-benign-20170706T1019": {
+      "record_id": "192.168.10.17-123-91.189.89.199-benign-20170706T1019",
+      "timestamp": "2017-07-06T10:19:00",
+      "source": "cicids",
+      "entity": "91.189.89.199:123",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.17 to 91.189.89.199:123 in 60 s, mean 2 pkts, 96 payload bytes"
+    },
+    "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1020": {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1020",
+      "timestamp": "2017-07-06T10:20:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "34 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 4 pkts, 0 payload bytes"
+    },
+    "172.217.10.2-49900-192.168.10.25-benign-20170706T1020": {
+      "record_id": "172.217.10.2-49900-192.168.10.25-benign-20170706T1020",
+      "timestamp": "2017-07-06T10:20:00",
+      "source": "cicids",
+      "entity": "192.168.10.25:49900",
+      "kind": "flow",
+      "message": "1 flows from 172.217.10.2 to 192.168.10.25:49900 in 60 s, mean 2 pkts, 0 payload bytes"
+    },
+    "192.168.10.14-80-93.184.216.180-benign-20170706T1020": {
+      "record_id": "192.168.10.14-80-93.184.216.180-benign-20170706T1020",
+      "timestamp": "2017-07-06T10:20:00",
+      "source": "cicids",
+      "entity": "93.184.216.180:80",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.14 to 93.184.216.180:80 in 60 s, mean 33 pkts, 4365 payload bytes"
+    },
+    "96.43.146.17-42856-192.168.10.12-benign-20170706T1020": {
+      "record_id": "96.43.146.17-42856-192.168.10.12-benign-20170706T1020",
+      "timestamp": "2017-07-06T10:20:00",
+      "source": "cicids",
+      "entity": "192.168.10.12:42856",
+      "kind": "flow",
+      "message": "1 flows from 96.43.146.17 to 192.168.10.12:42856 in 60 s, mean 5 pkts, 37 payload bytes"
+    },
+    "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1021": {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1021",
+      "timestamp": "2017-07-06T10:21:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "34 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 13 pkts, 232674 payload bytes"
+    },
+    "192.168.10.9-443-172.217.12.136-benign-20170706T1021": {
+      "record_id": "192.168.10.9-443-172.217.12.136-benign-20170706T1021",
+      "timestamp": "2017-07-06T10:21:00",
+      "source": "cicids",
+      "entity": "172.217.12.136:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.9 to 172.217.12.136:443 in 60 s, mean 6 pkts, 181 payload bytes"
+    },
+    "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1022": {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1022",
+      "timestamp": "2017-07-06T10:22:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "35 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 13 pkts, 232389 payload bytes"
+    },
+    "192.168.10.19-123-167.114.204.238-benign-20170706T1022": {
+      "record_id": "192.168.10.19-123-167.114.204.238-benign-20170706T1022",
+      "timestamp": "2017-07-06T10:22:00",
+      "source": "cicids",
+      "entity": "167.114.204.238:123",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.19 to 167.114.204.238:123 in 60 s, mean 2 pkts, 96 payload bytes"
+    },
+    "192.168.10.50-60698-192.168.10.14-benign-20170706T1022": {
+      "record_id": "192.168.10.50-60698-192.168.10.14-benign-20170706T1022",
+      "timestamp": "2017-07-06T10:22:00",
+      "source": "cicids",
+      "entity": "192.168.10.14:60698",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.50 to 192.168.10.14:60698 in 60 s, mean 4 pkts, 24 payload bytes"
+    },
+    "192.168.10.15-53-192.168.10.3-benign-20170706T1023": {
+      "record_id": "192.168.10.15-53-192.168.10.3-benign-20170706T1023",
+      "timestamp": "2017-07-06T10:23:00",
+      "source": "cicids",
+      "entity": "192.168.10.3:53",
+      "kind": "flow",
+      "message": "4 flows from 192.168.10.15 to 192.168.10.3:53 in 60 s, mean 4 pkts, 1154 payload bytes"
+    },
+    "192.168.10.51-443-172.217.10.2-benign-20170706T1023": {
+      "record_id": "192.168.10.51-443-172.217.10.2-benign-20170706T1023",
+      "timestamp": "2017-07-06T10:23:00",
+      "source": "cicids",
+      "entity": "172.217.10.2:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.51 to 172.217.10.2:443 in 60 s, mean 38 pkts, 3240 payload bytes"
+    },
+    "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1024": {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1024",
+      "timestamp": "2017-07-06T10:24:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "37 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 12 pkts, 232369 payload bytes"
+    },
+    "192.168.10.50-57644-172.16.0.1-benign-20170706T1024": {
+      "record_id": "192.168.10.50-57644-172.16.0.1-benign-20170706T1024",
+      "timestamp": "2017-07-06T10:24:00",
+      "source": "cicids",
+      "entity": "172.16.0.1:57644",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.50 to 172.16.0.1:57644 in 60 s, mean 2 pkts, 0 payload bytes"
+    },
+    "192.168.10.15-443-172.217.3.102-benign-20170706T1025": {
+      "record_id": "192.168.10.15-443-172.217.3.102-benign-20170706T1025",
+      "timestamp": "2017-07-06T10:25:00",
+      "source": "cicids",
+      "entity": "172.217.3.102:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.15 to 172.217.3.102:443 in 60 s, mean 6 pkts, 181 payload bytes"
+    },
+    "192.168.10.9-443-50.19.51.56-benign-20170706T1025": {
+      "record_id": "192.168.10.9-443-50.19.51.56-benign-20170706T1025",
+      "timestamp": "2017-07-06T10:25:00",
+      "source": "cicids",
+      "entity": "50.19.51.56:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.9 to 50.19.51.56:443 in 60 s, mean 27 pkts, 6025 payload bytes"
+    },
+    "192.168.10.14-443-172.217.12.131-benign-20170706T1026": {
+      "record_id": "192.168.10.14-443-172.217.12.131-benign-20170706T1026",
+      "timestamp": "2017-07-06T10:26:00",
+      "source": "cicids",
+      "entity": "172.217.12.131:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.14 to 172.217.12.131:443 in 60 s, mean 20 pkts, 5093 payload bytes"
+    },
+    "23.50.75.27-60831-192.168.10.14-benign-20170706T1026": {
+      "record_id": "23.50.75.27-60831-192.168.10.14-benign-20170706T1026",
+      "timestamp": "2017-07-06T10:26:00",
+      "source": "cicids",
+      "entity": "192.168.10.14:60831",
+      "kind": "flow",
+      "message": "1 flows from 23.50.75.27 to 192.168.10.14:60831 in 60 s, mean 2 pkts, 12 payload bytes"
+    },
+    "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1027": {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1027",
+      "timestamp": "2017-07-06T10:27:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "34 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 13 pkts, 232186 payload bytes"
+    },
+    "192.168.10.25-443-172.217.11.3-benign-20170706T1027": {
+      "record_id": "192.168.10.25-443-172.217.11.3-benign-20170706T1027",
+      "timestamp": "2017-07-06T10:27:00",
+      "source": "cicids",
+      "entity": "172.217.11.3:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.25 to 172.217.11.3:443 in 60 s, mean 15 pkts, 1874 payload bytes"
+    },
+    "72.247.71.166-2611-192.168.10.9-benign-20170706T1027": {
+      "record_id": "72.247.71.166-2611-192.168.10.9-benign-20170706T1027",
+      "timestamp": "2017-07-06T10:27:00",
+      "source": "cicids",
+      "entity": "192.168.10.9:2611",
+      "kind": "flow",
+      "message": "1 flows from 72.247.71.166 to 192.168.10.9:2611 in 60 s, mean 4 pkts, 49 payload bytes"
+    },
+    "192.168.10.15-80-23.60.139.27-benign-20170706T1028": {
+      "record_id": "192.168.10.15-80-23.60.139.27-benign-20170706T1028",
+      "timestamp": "2017-07-06T10:28:00",
+      "source": "cicids",
+      "entity": "23.60.139.27:80",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.15 to 23.60.139.27:80 in 60 s, mean 32 pkts, 2295 payload bytes"
+    },
+    "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1029": {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1029",
+      "timestamp": "2017-07-06T10:29:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "32 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 13 pkts, 232375 payload bytes"
+    },
+    "192.168.10.5-53-192.168.10.3-benign-20170706T1029": {
+      "record_id": "192.168.10.5-53-192.168.10.3-benign-20170706T1029",
+      "timestamp": "2017-07-06T10:29:00",
+      "source": "cicids",
+      "entity": "192.168.10.3:53",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.5 to 192.168.10.3:53 in 60 s, mean 4 pkts, 196 payload bytes"
+    },
+    "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1030": {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1030",
+      "timestamp": "2017-07-06T10:30:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "34 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 13 pkts, 232685 payload bytes"
+    },
+    "192.168.10.19-53-192.168.10.3-benign-20170706T1030": {
+      "record_id": "192.168.10.19-53-192.168.10.3-benign-20170706T1030",
+      "timestamp": "2017-07-06T10:30:00",
+      "source": "cicids",
+      "entity": "192.168.10.3:53",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.19 to 192.168.10.3:53 in 60 s, mean 4 pkts, 290 payload bytes"
+    },
+    "192.168.10.12-443-172.98.66.60-benign-20170706T1031": {
+      "record_id": "192.168.10.12-443-172.98.66.60-benign-20170706T1031",
+      "timestamp": "2017-07-06T10:31:00",
+      "source": "cicids",
+      "entity": "172.98.66.60:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.12 to 172.98.66.60:443 in 60 s, mean 7 pkts, 169 payload bytes"
+    },
+    "192.168.10.17-123-198.50.139.209-benign-20170706T1031": {
+      "record_id": "192.168.10.17-123-198.50.139.209-benign-20170706T1031",
+      "timestamp": "2017-07-06T10:31:00",
+      "source": "cicids",
+      "entity": "198.50.139.209:123",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.17 to 198.50.139.209:123 in 60 s, mean 2 pkts, 96 payload bytes"
+    },
+    "192.168.10.9-443-52.197.158.114-benign-20170706T1031": {
+      "record_id": "192.168.10.9-443-52.197.158.114-benign-20170706T1031",
+      "timestamp": "2017-07-06T10:31:00",
+      "source": "cicids",
+      "entity": "52.197.158.114:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.9 to 52.197.158.114:443 in 60 s, mean 15 pkts, 5419 payload bytes"
+    },
+    "192.168.10.14-53-192.168.10.3-benign-20170706T1032": {
+      "record_id": "192.168.10.14-53-192.168.10.3-benign-20170706T1032",
+      "timestamp": "2017-07-06T10:32:00",
+      "source": "cicids",
+      "entity": "192.168.10.3:53",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.14 to 192.168.10.3:53 in 60 s, mean 6 pkts, 478 payload bytes"
+    },
+    "192.168.10.50-123-192.168.10.3-benign-20170706T1032": {
+      "record_id": "192.168.10.50-123-192.168.10.3-benign-20170706T1032",
+      "timestamp": "2017-07-06T10:32:00",
+      "source": "cicids",
+      "entity": "192.168.10.3:123",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.50 to 192.168.10.3:123 in 60 s, mean 4 pkts, 192 payload bytes"
+    },
+    "104.97.113.126-53881-192.168.10.17-benign-20170706T1033": {
+      "record_id": "104.97.113.126-53881-192.168.10.17-benign-20170706T1033",
+      "timestamp": "2017-07-06T10:33:00",
+      "source": "cicids",
+      "entity": "192.168.10.17:53881",
+      "kind": "flow",
+      "message": "1 flows from 104.97.113.126 to 192.168.10.17:53881 in 60 s, mean 3 pkts, 37 payload bytes"
+    },
+    "192.168.10.50-44724-192.168.10.17-benign-20170706T1033": {
+      "record_id": "192.168.10.50-44724-192.168.10.17-benign-20170706T1033",
+      "timestamp": "2017-07-06T10:33:00",
+      "source": "cicids",
+      "entity": "192.168.10.17:44724",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.50 to 192.168.10.17:44724 in 60 s, mean 3 pkts, 0 payload bytes"
+    },
+    "107.23.208.43-61029-192.168.10.14-benign-20170706T1035": {
+      "record_id": "107.23.208.43-61029-192.168.10.14-benign-20170706T1035",
+      "timestamp": "2017-07-06T10:35:00",
+      "source": "cicids",
+      "entity": "192.168.10.14:61029",
+      "kind": "flow",
+      "message": "1 flows from 107.23.208.43 to 192.168.10.14:61029 in 60 s, mean 2 pkts, 37 payload bytes"
+    },
+    "192.168.10.14-80-69.166.1.14-benign-20170706T1035": {
+      "record_id": "192.168.10.14-80-69.166.1.14-benign-20170706T1035",
+      "timestamp": "2017-07-06T10:35:00",
+      "source": "cicids",
+      "entity": "69.166.1.14:80",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.14 to 69.166.1.14:80 in 60 s, mean 13 pkts, 5624 payload bytes"
+    },
+    "192.168.10.14-53-192.168.10.3-benign-20170706T1036": {
+      "record_id": "192.168.10.14-53-192.168.10.3-benign-20170706T1036",
+      "timestamp": "2017-07-06T10:36:00",
+      "source": "cicids",
+      "entity": "192.168.10.3:53",
+      "kind": "flow",
+      "message": "13 flows from 192.168.10.14 to 192.168.10.3:53 in 60 s, mean 4 pkts, 4760 payload bytes"
+    },
+    "192.168.10.17-53-192.168.10.3-benign-20170706T1036": {
+      "record_id": "192.168.10.17-53-192.168.10.3-benign-20170706T1036",
+      "timestamp": "2017-07-06T10:36:00",
+      "source": "cicids",
+      "entity": "192.168.10.3:53",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.17 to 192.168.10.3:53 in 60 s, mean 4 pkts, 318 payload bytes"
+    },
+    "192.168.10.14-53-192.168.10.3-benign-20170706T1037": {
+      "record_id": "192.168.10.14-53-192.168.10.3-benign-20170706T1037",
+      "timestamp": "2017-07-06T10:37:00",
+      "source": "cicids",
+      "entity": "192.168.10.3:53",
+      "kind": "flow",
+      "message": "10 flows from 192.168.10.14 to 192.168.10.3:53 in 60 s, mean 5 pkts, 3264 payload bytes"
+    },
+    "104.88.102.215-2850-192.168.10.9-benign-20170706T1038": {
+      "record_id": "104.88.102.215-2850-192.168.10.9-benign-20170706T1038",
+      "timestamp": "2017-07-06T10:38:00",
+      "source": "cicids",
+      "entity": "192.168.10.9:2850",
+      "kind": "flow",
+      "message": "1 flows from 104.88.102.215 to 192.168.10.9:2850 in 60 s, mean 2 pkts, 37 payload bytes"
+    },
+    "192.168.10.5-53-192.168.10.3-benign-20170706T1038": {
+      "record_id": "192.168.10.5-53-192.168.10.3-benign-20170706T1038",
+      "timestamp": "2017-07-06T10:38:00",
+      "source": "cicids",
+      "entity": "192.168.10.3:53",
+      "kind": "flow",
+      "message": "12 flows from 192.168.10.5 to 192.168.10.3:53 in 60 s, mean 4 pkts, 4036 payload bytes"
+    },
+    "192.168.10.12-443-74.208.255.170-benign-20170706T1039": {
+      "record_id": "192.168.10.12-443-74.208.255.170-benign-20170706T1039",
+      "timestamp": "2017-07-06T10:39:00",
+      "source": "cicids",
+      "entity": "74.208.255.170:443",
+      "kind": "flow",
+      "message": "3 flows from 192.168.10.12 to 74.208.255.170:443 in 60 s, mean 51 pkts, 125772 payload bytes"
+    },
+    "74.208.255.169-58600-192.168.10.12-benign-20170706T1039": {
+      "record_id": "74.208.255.169-58600-192.168.10.12-benign-20170706T1039",
+      "timestamp": "2017-07-06T10:39:00",
+      "source": "cicids",
+      "entity": "192.168.10.12:58600",
+      "kind": "flow",
+      "message": "1 flows from 74.208.255.169 to 192.168.10.12:58600 in 60 s, mean 2 pkts, 0 payload bytes"
+    },
+    "192.168.10.14-80-178.255.83.1-benign-20170706T1040": {
+      "record_id": "192.168.10.14-80-178.255.83.1-benign-20170706T1040",
+      "timestamp": "2017-07-06T10:40:00",
+      "source": "cicids",
+      "entity": "178.255.83.1:80",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.14 to 178.255.83.1:80 in 60 s, mean 7 pkts, 1307 payload bytes"
+    },
+    "192.168.10.19-443-74.117.200.68-benign-20170706T1040": {
+      "record_id": "192.168.10.19-443-74.117.200.68-benign-20170706T1040",
+      "timestamp": "2017-07-06T10:40:00",
+      "source": "cicids",
+      "entity": "74.117.200.68:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.19 to 74.117.200.68:443 in 60 s, mean 16 pkts, 1448 payload bytes"
+    }
+  },
+  "window": [
+    {
+      "record_id": "104.88.75.116-49803-192.168.10.25-benign-20170706T1010",
+      "timestamp": "2017-07-06T10:10:00",
+      "source": "cicids",
+      "entity": "192.168.10.25:49803",
+      "kind": "flow",
+      "message": "1 flows from 104.88.75.116 to 192.168.10.25:49803 in 60 s, mean 3 pkts, 43 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.5-443-172.217.6.142-benign-20170706T1010",
+      "timestamp": "2017-07-06T10:10:00",
+      "source": "cicids",
+      "entity": "172.217.6.142:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.5 to 172.217.6.142:443 in 60 s, mean 6 pkts, 181 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.14-80-104.88.70.167-benign-20170706T1011",
+      "timestamp": "2017-07-06T10:11:00",
+      "source": "cicids",
+      "entity": "104.88.70.167:80",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.14 to 104.88.70.167:80 in 60 s, mean 2 pkts, 12 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.19-443-52.54.141.1-benign-20170706T1011",
+      "timestamp": "2017-07-06T10:11:00",
+      "source": "cicids",
+      "entity": "52.54.141.1:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.19 to 52.54.141.1:443 in 60 s, mean 6 pkts, 170 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.9-80-172.217.10.226-benign-20170706T1011",
+      "timestamp": "2017-07-06T10:11:00",
+      "source": "cicids",
+      "entity": "172.217.10.226:80",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.9 to 172.217.10.226:80 in 60 s, mean 4 pkts, 12 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.15-443-151.101.45.179-benign-20170706T1012",
+      "timestamp": "2017-07-06T10:12:00",
+      "source": "cicids",
+      "entity": "151.101.45.179:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.15 to 151.101.45.179:443 in 60 s, mean 20 pkts, 7628 payload bytes"
+    },
+    {
+      "record_id": "151.101.20.207-50464-192.168.10.16-benign-20170706T1013",
+      "timestamp": "2017-07-06T10:13:00",
+      "source": "cicids",
+      "entity": "192.168.10.16:50464",
+      "kind": "flow",
+      "message": "1 flows from 151.101.20.207 to 192.168.10.16:50464 in 60 s, mean 2 pkts, 31 payload bytes"
+    },
+    {
+      "record_id": "23.208.217.51-42536-192.168.10.16-benign-20170706T1013",
+      "timestamp": "2017-07-06T10:13:00",
+      "source": "cicids",
+      "entity": "192.168.10.16:42536",
+      "kind": "flow",
+      "message": "1 flows from 23.208.217.51 to 192.168.10.16:42536 in 60 s, mean 3 pkts, 37 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.9-80-104.28.30.110-benign-20170706T1014",
+      "timestamp": "2017-07-06T10:14:00",
+      "source": "cicids",
+      "entity": "104.28.30.110:80",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.9 to 104.28.30.110:80 in 60 s, mean 201 pkts, 185830 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.14-443-216.201.82.87-benign-20170706T1015",
+      "timestamp": "2017-07-06T10:15:00",
+      "source": "cicids",
+      "entity": "216.201.82.87:443",
+      "kind": "flow",
+      "message": "2 flows from 192.168.10.14 to 216.201.82.87:443 in 60 s, mean 2 pkts, 24 payload bytes"
+    },
+    {
+      "record_id": "52.84.26.35-53258-192.168.10.15-benign-20170706T1015",
+      "timestamp": "2017-07-06T10:15:00",
+      "source": "cicids",
+      "entity": "192.168.10.15:53258",
+      "kind": "flow",
+      "message": "1 flows from 52.84.26.35 to 192.168.10.15:53258 in 60 s, mean 2 pkts, 12 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.9-443-104.28.30.110-benign-20170706T1016",
+      "timestamp": "2017-07-06T10:16:00",
+      "source": "cicids",
+      "entity": "104.28.30.110:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.9 to 104.28.30.110:443 in 60 s, mean 9 pkts, 279 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.9-443-50.16.197.102-benign-20170706T1017",
+      "timestamp": "2017-07-06T10:17:00",
+      "source": "cicids",
+      "entity": "50.16.197.102:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.9 to 50.16.197.102:443 in 60 s, mean 12 pkts, 97 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.12-80-23.60.139.27-benign-20170706T1018",
+      "timestamp": "2017-07-06T10:18:00",
+      "source": "cicids",
+      "entity": "23.60.139.27:80",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.12 to 23.60.139.27:80 in 60 s, mean 43 pkts, 9588 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.25-80-172.217.10.2-benign-20170706T1018",
+      "timestamp": "2017-07-06T10:18:00",
+      "source": "cicids",
+      "entity": "172.217.10.2:80",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.25 to 172.217.10.2:80 in 60 s, mean 8 pkts, 1302 payload bytes"
+    },
+    {
+      "record_id": "72.21.91.29-35202-192.168.10.16-benign-20170706T1018",
+      "timestamp": "2017-07-06T10:18:00",
+      "source": "cicids",
+      "entity": "192.168.10.16:35202",
+      "kind": "flow",
+      "message": "1 flows from 72.21.91.29 to 192.168.10.16:35202 in 60 s, mean 2 pkts, 0 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.17-123-91.189.89.199-benign-20170706T1019",
+      "timestamp": "2017-07-06T10:19:00",
+      "source": "cicids",
+      "entity": "91.189.89.199:123",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.17 to 91.189.89.199:123 in 60 s, mean 2 pkts, 96 payload bytes"
+    },
+    {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1020",
+      "timestamp": "2017-07-06T10:20:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "34 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 4 pkts, 0 payload bytes"
+    },
+    {
+      "record_id": "172.217.10.2-49900-192.168.10.25-benign-20170706T1020",
+      "timestamp": "2017-07-06T10:20:00",
+      "source": "cicids",
+      "entity": "192.168.10.25:49900",
+      "kind": "flow",
+      "message": "1 flows from 172.217.10.2 to 192.168.10.25:49900 in 60 s, mean 2 pkts, 0 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.14-80-93.184.216.180-benign-20170706T1020",
+      "timestamp": "2017-07-06T10:20:00",
+      "source": "cicids",
+      "entity": "93.184.216.180:80",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.14 to 93.184.216.180:80 in 60 s, mean 33 pkts, 4365 payload bytes"
+    },
+    {
+      "record_id": "96.43.146.17-42856-192.168.10.12-benign-20170706T1020",
+      "timestamp": "2017-07-06T10:20:00",
+      "source": "cicids",
+      "entity": "192.168.10.12:42856",
+      "kind": "flow",
+      "message": "1 flows from 96.43.146.17 to 192.168.10.12:42856 in 60 s, mean 5 pkts, 37 payload bytes"
+    },
+    {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1021",
+      "timestamp": "2017-07-06T10:21:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "34 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 13 pkts, 232674 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.9-443-172.217.12.136-benign-20170706T1021",
+      "timestamp": "2017-07-06T10:21:00",
+      "source": "cicids",
+      "entity": "172.217.12.136:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.9 to 172.217.12.136:443 in 60 s, mean 6 pkts, 181 payload bytes"
+    },
+    {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1022",
+      "timestamp": "2017-07-06T10:22:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "35 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 13 pkts, 232389 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.19-123-167.114.204.238-benign-20170706T1022",
+      "timestamp": "2017-07-06T10:22:00",
+      "source": "cicids",
+      "entity": "167.114.204.238:123",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.19 to 167.114.204.238:123 in 60 s, mean 2 pkts, 96 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.50-60698-192.168.10.14-benign-20170706T1022",
+      "timestamp": "2017-07-06T10:22:00",
+      "source": "cicids",
+      "entity": "192.168.10.14:60698",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.50 to 192.168.10.14:60698 in 60 s, mean 4 pkts, 24 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.15-53-192.168.10.3-benign-20170706T1023",
+      "timestamp": "2017-07-06T10:23:00",
+      "source": "cicids",
+      "entity": "192.168.10.3:53",
+      "kind": "flow",
+      "message": "4 flows from 192.168.10.15 to 192.168.10.3:53 in 60 s, mean 4 pkts, 1154 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.51-443-172.217.10.2-benign-20170706T1023",
+      "timestamp": "2017-07-06T10:23:00",
+      "source": "cicids",
+      "entity": "172.217.10.2:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.51 to 172.217.10.2:443 in 60 s, mean 38 pkts, 3240 payload bytes"
+    },
+    {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1024",
+      "timestamp": "2017-07-06T10:24:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "37 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 12 pkts, 232369 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.50-57644-172.16.0.1-benign-20170706T1024",
+      "timestamp": "2017-07-06T10:24:00",
+      "source": "cicids",
+      "entity": "172.16.0.1:57644",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.50 to 172.16.0.1:57644 in 60 s, mean 2 pkts, 0 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.15-443-172.217.3.102-benign-20170706T1025",
+      "timestamp": "2017-07-06T10:25:00",
+      "source": "cicids",
+      "entity": "172.217.3.102:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.15 to 172.217.3.102:443 in 60 s, mean 6 pkts, 181 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.9-443-50.19.51.56-benign-20170706T1025",
+      "timestamp": "2017-07-06T10:25:00",
+      "source": "cicids",
+      "entity": "50.19.51.56:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.9 to 50.19.51.56:443 in 60 s, mean 27 pkts, 6025 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.14-443-172.217.12.131-benign-20170706T1026",
+      "timestamp": "2017-07-06T10:26:00",
+      "source": "cicids",
+      "entity": "172.217.12.131:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.14 to 172.217.12.131:443 in 60 s, mean 20 pkts, 5093 payload bytes"
+    },
+    {
+      "record_id": "23.50.75.27-60831-192.168.10.14-benign-20170706T1026",
+      "timestamp": "2017-07-06T10:26:00",
+      "source": "cicids",
+      "entity": "192.168.10.14:60831",
+      "kind": "flow",
+      "message": "1 flows from 23.50.75.27 to 192.168.10.14:60831 in 60 s, mean 2 pkts, 12 payload bytes"
+    },
+    {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1027",
+      "timestamp": "2017-07-06T10:27:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "34 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 13 pkts, 232186 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.25-443-172.217.11.3-benign-20170706T1027",
+      "timestamp": "2017-07-06T10:27:00",
+      "source": "cicids",
+      "entity": "172.217.11.3:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.25 to 172.217.11.3:443 in 60 s, mean 15 pkts, 1874 payload bytes"
+    },
+    {
+      "record_id": "72.247.71.166-2611-192.168.10.9-benign-20170706T1027",
+      "timestamp": "2017-07-06T10:27:00",
+      "source": "cicids",
+      "entity": "192.168.10.9:2611",
+      "kind": "flow",
+      "message": "1 flows from 72.247.71.166 to 192.168.10.9:2611 in 60 s, mean 4 pkts, 49 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.15-80-23.60.139.27-benign-20170706T1028",
+      "timestamp": "2017-07-06T10:28:00",
+      "source": "cicids",
+      "entity": "23.60.139.27:80",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.15 to 23.60.139.27:80 in 60 s, mean 32 pkts, 2295 payload bytes"
+    },
+    {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1029",
+      "timestamp": "2017-07-06T10:29:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "32 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 13 pkts, 232375 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.5-53-192.168.10.3-benign-20170706T1029",
+      "timestamp": "2017-07-06T10:29:00",
+      "source": "cicids",
+      "entity": "192.168.10.3:53",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.5 to 192.168.10.3:53 in 60 s, mean 4 pkts, 196 payload bytes"
+    },
+    {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1030",
+      "timestamp": "2017-07-06T10:30:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "34 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 13 pkts, 232685 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.19-53-192.168.10.3-benign-20170706T1030",
+      "timestamp": "2017-07-06T10:30:00",
+      "source": "cicids",
+      "entity": "192.168.10.3:53",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.19 to 192.168.10.3:53 in 60 s, mean 4 pkts, 290 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.12-443-172.98.66.60-benign-20170706T1031",
+      "timestamp": "2017-07-06T10:31:00",
+      "source": "cicids",
+      "entity": "172.98.66.60:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.12 to 172.98.66.60:443 in 60 s, mean 7 pkts, 169 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.17-123-198.50.139.209-benign-20170706T1031",
+      "timestamp": "2017-07-06T10:31:00",
+      "source": "cicids",
+      "entity": "198.50.139.209:123",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.17 to 198.50.139.209:123 in 60 s, mean 2 pkts, 96 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.9-443-52.197.158.114-benign-20170706T1031",
+      "timestamp": "2017-07-06T10:31:00",
+      "source": "cicids",
+      "entity": "52.197.158.114:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.9 to 52.197.158.114:443 in 60 s, mean 15 pkts, 5419 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.14-53-192.168.10.3-benign-20170706T1032",
+      "timestamp": "2017-07-06T10:32:00",
+      "source": "cicids",
+      "entity": "192.168.10.3:53",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.14 to 192.168.10.3:53 in 60 s, mean 6 pkts, 478 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.50-123-192.168.10.3-benign-20170706T1032",
+      "timestamp": "2017-07-06T10:32:00",
+      "source": "cicids",
+      "entity": "192.168.10.3:123",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.50 to 192.168.10.3:123 in 60 s, mean 4 pkts, 192 payload bytes"
+    },
+    {
+      "record_id": "104.97.113.126-53881-192.168.10.17-benign-20170706T1033",
+      "timestamp": "2017-07-06T10:33:00",
+      "source": "cicids",
+      "entity": "192.168.10.17:53881",
+      "kind": "flow",
+      "message": "1 flows from 104.97.113.126 to 192.168.10.17:53881 in 60 s, mean 3 pkts, 37 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.50-44724-192.168.10.17-benign-20170706T1033",
+      "timestamp": "2017-07-06T10:33:00",
+      "source": "cicids",
+      "entity": "192.168.10.17:44724",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.50 to 192.168.10.17:44724 in 60 s, mean 3 pkts, 0 payload bytes"
+    },
+    {
+      "record_id": "107.23.208.43-61029-192.168.10.14-benign-20170706T1035",
+      "timestamp": "2017-07-06T10:35:00",
+      "source": "cicids",
+      "entity": "192.168.10.14:61029",
+      "kind": "flow",
+      "message": "1 flows from 107.23.208.43 to 192.168.10.14:61029 in 60 s, mean 2 pkts, 37 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.14-80-69.166.1.14-benign-20170706T1035",
+      "timestamp": "2017-07-06T10:35:00",
+      "source": "cicids",
+      "entity": "69.166.1.14:80",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.14 to 69.166.1.14:80 in 60 s, mean 13 pkts, 5624 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.14-53-192.168.10.3-benign-20170706T1036",
+      "timestamp": "2017-07-06T10:36:00",
+      "source": "cicids",
+      "entity": "192.168.10.3:53",
+      "kind": "flow",
+      "message": "13 flows from 192.168.10.14 to 192.168.10.3:53 in 60 s, mean 4 pkts, 4760 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.17-53-192.168.10.3-benign-20170706T1036",
+      "timestamp": "2017-07-06T10:36:00",
+      "source": "cicids",
+      "entity": "192.168.10.3:53",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.17 to 192.168.10.3:53 in 60 s, mean 4 pkts, 318 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.14-53-192.168.10.3-benign-20170706T1037",
+      "timestamp": "2017-07-06T10:37:00",
+      "source": "cicids",
+      "entity": "192.168.10.3:53",
+      "kind": "flow",
+      "message": "10 flows from 192.168.10.14 to 192.168.10.3:53 in 60 s, mean 5 pkts, 3264 payload bytes"
+    },
+    {
+      "record_id": "104.88.102.215-2850-192.168.10.9-benign-20170706T1038",
+      "timestamp": "2017-07-06T10:38:00",
+      "source": "cicids",
+      "entity": "192.168.10.9:2850",
+      "kind": "flow",
+      "message": "1 flows from 104.88.102.215 to 192.168.10.9:2850 in 60 s, mean 2 pkts, 37 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.5-53-192.168.10.3-benign-20170706T1038",
+      "timestamp": "2017-07-06T10:38:00",
+      "source": "cicids",
+      "entity": "192.168.10.3:53",
+      "kind": "flow",
+      "message": "12 flows from 192.168.10.5 to 192.168.10.3:53 in 60 s, mean 4 pkts, 4036 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.12-443-74.208.255.170-benign-20170706T1039",
+      "timestamp": "2017-07-06T10:39:00",
+      "source": "cicids",
+      "entity": "74.208.255.170:443",
+      "kind": "flow",
+      "message": "3 flows from 192.168.10.12 to 74.208.255.170:443 in 60 s, mean 51 pkts, 125772 payload bytes"
+    },
+    {
+      "record_id": "74.208.255.169-58600-192.168.10.12-benign-20170706T1039",
+      "timestamp": "2017-07-06T10:39:00",
+      "source": "cicids",
+      "entity": "192.168.10.12:58600",
+      "kind": "flow",
+      "message": "1 flows from 74.208.255.169 to 192.168.10.12:58600 in 60 s, mean 2 pkts, 0 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.14-80-178.255.83.1-benign-20170706T1040",
+      "timestamp": "2017-07-06T10:40:00",
+      "source": "cicids",
+      "entity": "178.255.83.1:80",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.14 to 178.255.83.1:80 in 60 s, mean 7 pkts, 1307 payload bytes"
+    },
+    {
+      "record_id": "192.168.10.19-443-74.117.200.68-benign-20170706T1040",
+      "timestamp": "2017-07-06T10:40:00",
+      "source": "cicids",
+      "entity": "74.117.200.68:443",
+      "kind": "flow",
+      "message": "1 flows from 192.168.10.19 to 74.117.200.68:443 in 60 s, mean 16 pkts, 1448 payload bytes"
+    }
+  ],
+  "meta": {
+    "engine": "demo-driver",
+    "mode": "full",
+    "offline": false,
+    "runtime_ms": 4863.2,
+    "jev": {
+      "model": "jev-1.14.0",
+      "fits_anything": 0.32,
+      "explains_all": 0.04,
+      "shown_events": 60,
+      "total_events": 711,
+      "estimated_tokens": 2738
+    },
+    "system2": "fallback"
+  }
+}

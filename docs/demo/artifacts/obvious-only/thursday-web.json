@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "scenario": {
+    "id": "thursday-web",
+    "window": {
+      "start": "2017-07-06T10:10:00",
+      "end": "2017-07-06T10:40:00"
+    }
+  },
+  "weights": {
+    "lambda": 0.3,
+    "mu": 1.0
+  },
+  "obvious": {
+    "cause": "A flaky deploy or an expiring certificate broke the web server.",
+    "verdict": "accepted"
+  },
+  "candidates": [
+    {
+      "id": "flaky_deploy",
+      "cause": "A bad deploy or certificate expiry destabilizing the web server.",
+      "role": "distractor",
+      "p_jev": 1.0,
+      "score": 0.0
+    },
+    {
+      "id": "xss_attack",
+      "cause": "Low-and-slow cross-site scripting probe against the web app (652 labelled flows, 10:15-10:35).",
+      "role": "true",
+      "p_jev": 0.0,
+      "score": -13.8155
+    },
+    {
+      "id": "sql_injection",
+      "cause": "A SQL injection probe (21 labelled flows at 10:40-10:42, just outside the window).",
+      "role": "alternative",
+      "p_jev": 0.0,
+      "score": -13.8155
+    }
+  ],
+  "verdict": {
+    "root_cause": "A flaky deploy or an expiring certificate broke the web server.",
+    "confidence": 1.0,
+    "citations": []
+  },
+  "citations": [],
+  "events": {
+    "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1020": {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1020",
+      "timestamp": "2017-07-06T10:20:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "34 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 4 pkts, 0 payload bytes"
+    },
+    "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1021": {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1021",
+      "timestamp": "2017-07-06T10:21:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "34 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 13 pkts, 232674 payload bytes"
+    },
+    "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1022": {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1022",
+      "timestamp": "2017-07-06T10:22:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "35 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 13 pkts, 232389 payload bytes"
+    },
+    "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1024": {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1024",
+      "timestamp": "2017-07-06T10:24:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "37 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 12 pkts, 232369 payload bytes"
+    },
+    "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1027": {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1027",
+      "timestamp": "2017-07-06T10:27:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "34 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 13 pkts, 232186 payload bytes"
+    }
+  },
+  "window": [
+    {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1020",
+      "timestamp": "2017-07-06T10:20:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "34 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 4 pkts, 0 payload bytes"
+    },
+    {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1021",
+      "timestamp": "2017-07-06T10:21:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "34 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 13 pkts, 232674 payload bytes"
+    },
+    {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1022",
+      "timestamp": "2017-07-06T10:22:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "35 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 13 pkts, 232389 payload bytes"
+    },
+    {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1024",
+      "timestamp": "2017-07-06T10:24:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "37 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 12 pkts, 232369 payload bytes"
+    },
+    {
+      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1027",
+      "timestamp": "2017-07-06T10:27:00",
+      "source": "cicids",
+      "entity": "192.168.10.50:80",
+      "kind": "web_attack",
+      "message": "34 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 13 pkts, 232186 payload bytes"
+    }
+  ],
+  "meta": {
+    "engine": "demo-driver",
+    "mode": "obvious-only",
+    "offline": true,
+    "runtime_ms": 1.6,
+    "note": "blind acceptance of the obvious explanation; no model calls"
+  }
+}
