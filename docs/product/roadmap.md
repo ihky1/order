@@ -54,8 +54,8 @@ Do not add scope here. These make the existing story land:
 |---|---|---|
 | #43 third demo lane: raw Jev | WalkerIvan | open |
 | #44 Jev's window-level answers on the board | WhatTheMeg | closed |
-| #45 token budget is violated by every network window | ihky1 | open |
-| #46 Windows loopback flake in `check_transports` | ihky1 | open |
+| #45 token budget is violated by every network window | ihky1 | closed `da6a479` |
+| #46 Windows loopback flake in `check_transports` | ihky1 | closed `da6a479` |
 | #48 guided first run | WhatTheMeg | closed |
 | #49 plain-language tooltips | WhatTheMeg | closed |
 | #50 bring your own incident | WhatTheMeg | closed |
@@ -72,14 +72,17 @@ this repository, and the team can prove the quality did not regress.
 | Evidence explorer | see the exact 60-line window the model scored, every citation highlighted | WhatTheMeg | #53 |
 | Verdict report | one-click Markdown artifact for the ticket/postmortem, incl. the no-cause case | WhatTheMeg | #54 |
 | Quality scoreboard | one command: top-1, citation validity, rejection rate, cost, over all labeled windows | WalkerIvan | #55 |
-| Stability run | the verdict re-tested under duplicates, skew, a dropped source and no distractor | ihky1 | #56 |
+| Stability run | the verdict re-tested under duplicates, skew, a dropped source and no distractor | ihky1 | #56 closed `da6a479` |
 
 Phase 1 is done when all five exist and a person outside the team completes the loop without help.
+Stability landed first: `checkout-cache` holds 4 of 4, `hadoop-disk-full` 3 of 3 (`drop_source`
+skipped, one source), both replayable with `--stability --offline`.
 
 ## Phase 2 — production (months)
 
 Gated on Phase 1. The three near-term items below are already issued (#57-#59) because they block
-any external pilot; the rest stay unissued until Phase 1 settles.
+any external pilot; the rest stay unissued until Phase 1 settles. Redaction shipped in `da6a479`
+(#58) - opt-in, measured on `tuesday-ssh`, still off for the demo lane until its effect is known.
 
 - **Privacy before the prompt.** Redaction of emails/IPs/tokens/IDs before anything leaves the
   machine, and a self-hosted model option. Hard blocker for any external pilot. (#58)
