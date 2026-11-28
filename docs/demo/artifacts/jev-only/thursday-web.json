@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "scenario": {
+    "id": "thursday-web",
+    "window": {
+      "start": "2017-07-06T10:10:00",
+      "end": "2017-07-06T10:40:00"
+    }
+  },
+  "weights": {
+    "lambda": 0.0,
+    "mu": 0.0
+  },
+  "obvious": {
+    "cause": "A flaky deploy or an expiring certificate broke the web server."
+  },
+  "noul": {
+    "fits_anything": 0.19,
+    "explains_all": 0.02
+  },
+  "candidates": [
+    {
+      "id": "xss_attack",
+      "cause": "Low-and-slow cross-site scripting probe against the web app (652 labelled flows, 10:15-10:35).",
+      "role": "true",
+      "p_jev": 0.95,
+      "score": -0.0513
+    },
+    {
+      "id": "flaky_deploy",
+      "cause": "A bad deploy or certificate expiry destabilizing the web server.",
+      "role": "distractor",
+      "p_jev": 0.04,
+      "score": -3.2189
+    },
+    {
+      "id": "sql_injection",
+      "cause": "A SQL injection probe (21 labelled flows at 10:40-10:42, just outside the window).",
+      "role": "alternative",
+      "p_jev": 0.01,
+      "score": -4.6052
+    },
+    {
+      "id": "unrelated:unrelated-service",
+      "cause": "unrelated affecting unrelated-service",
+      "role": "candidate",
+      "p_jev": 0.0,
+      "score": -13.8155
+    }
+  ],
+  "verdict": {
+    "root_cause": "Low-and-slow cross-site scripting probe against the web app (652 labelled flows, 10:15-10:35).",
+    "confidence": 0.95,
+    "citations": []
+  },
+  "citations": [],
+  "events": {},
+  "window": [],
+  "meta": {
+    "engine": "demo-driver (jev-only)",
+    "mode": "jev-only",
+    "offline": true,
+    "runtime_ms": 30.8,
+    "note": "raw System 1: argmax of best_explanation.probabilities; no ranking, no System 2"
+  }
+}

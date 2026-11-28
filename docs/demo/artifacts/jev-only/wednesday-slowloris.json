@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "scenario": {
+    "id": "wednesday-slowloris",
+    "window": {
+      "start": "2017-07-05T09:40:00",
+      "end": "2017-07-05T10:45:00"
+    }
+  },
+  "weights": {
+    "lambda": 0.0,
+    "mu": 0.0
+  },
+  "obvious": {
+    "cause": "The nightly backup is saturating the link with bulk traffic."
+  },
+  "noul": {
+    "fits_anything": 0.4,
+    "explains_all": 0.06
+  },
+  "candidates": [
+    {
+      "id": "slow_read",
+      "cause": "Slow-read exhaustion (DoS slowloris / DoS Slowhttptest): thousands of near-idle connections at minimal bandwidth (11,289 labelled flows in 09:48-10:37).",
+      "role": "true",
+      "p_jev": 0.81,
+      "score": -0.2107
+    },
+    {
+      "id": "flash_crowd",
+      "cause": "A sudden crowd of legitimate users overwhelming the web server.",
+      "role": "alternative",
+      "p_jev": 0.12,
+      "score": -2.1203
+    },
+    {
+      "id": "backup_spike",
+      "cause": "The backup job saturating the link with bulk traffic.",
+      "role": "distractor",
+      "p_jev": 0.07,
+      "score": -2.6593
+    }
+  ],
+  "verdict": {
+    "root_cause": "Slow-read exhaustion (DoS slowloris / DoS Slowhttptest): thousands of near-idle connections at minimal bandwidth (11,289 labelled flows in 09:48-10:37).",
+    "confidence": 0.81,
+    "citations": []
+  },
+  "citations": [],
+  "events": {},
+  "window": [],
+  "meta": {
+    "engine": "demo-driver (jev-only)",
+    "mode": "jev-only",
+    "offline": true,
+    "runtime_ms": 115.8,
+    "note": "raw System 1: argmax of best_explanation.probabilities; no ranking, no System 2"
+  }
+}

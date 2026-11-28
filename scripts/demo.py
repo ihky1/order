@@ -22,6 +22,15 @@ Modes
                 scenario's evidence belongs to the true cause, not to whatever
                 leads the ranking, so decorating the verdict with it would be
                 the exact mis-citation #37 removed.
+  jev-only      raw System 1 (#43): the argmax of best_explanation.probabilities,
+                score = log p, no anti-bias ranking, no too-easy promotion, no
+                verification, citations []. Ships Jev's raw window-level
+                answers too (`noul`, #44) - the doubt signals the lane exists
+                to expose. The middle column that makes the pipeline's own
+                contribution measurable: if raw Jev already picks the truth,
+                the honest story is confidence + audit, not accuracy. It
+                replays the full lane's cache entry -- the questions payload
+                is byte-identical, so no model calls, no new cache files.
 
 Artifacts land in docs/demo/artifacts/<mode>/<scenario>.json (the
 ui/adapters/contract.js shape) and are scored with
@@ -148,9 +157,8 @@ def full_result(scn: scenario.Scenario, events: list, offline: bool) -> tuple[di
         return mechanical_result(scn, events, offline), [warning]
 
 
-def mechanical_result(scn: scenario.Scenario, events: list, offline: bool) -> dict:
-    """The runner's exact steps minus System 2, so candidate sets and cache keys still cannot diverge (#37)."""
-    started = time.perf_counter()
+def pipeline_answers(scn: scenario.Scenario, events: list, offline: bool) -> tuple[list, list, dict]:
+    """The runner's exact prelude - prepare -> pool -> render -> questions -> cached System 1 - shared by every degraded lane, so their questions payload is byte-identical to the full lane's and hits the same cache entry (#37, #43)."""
     window = runner.prepare_events(scn, events, noise=True)
     hypotheses = candidates.pool(scn, window, candidates.generate(window))
     rendered = state_render(scn, window, scn.evidence)
@@ -159,6 +167,13 @@ def mechanical_result(scn: scenario.Scenario, events: list, offline: bool) -> di
         rendered["state"], questions
     )
     answers = body.get("answers", body)
+    return window, hypotheses, answers
+
+
+def mechanical_result(scn: scenario.Scenario, events: list, offline: bool) -> dict:
+    """The runner's exact steps minus System 2, so candidate sets and cache keys still cannot diverge (#37)."""
+    started = time.perf_counter()
+    window, hypotheses, answers = pipeline_answers(scn, events, offline)
     probabilities = rank.probabilities_from_choice(answers["best_explanation"])
     explains_all = float(answers["explains_all"]["noul"])
     ranked = rank.rank(hypotheses, probabilities, window, explains_all=explains_all)
@@ -197,6 +212,53 @@ def mechanical_result(scn: scenario.Scenario, events: list, offline: bool) -> di
     }
 
 
+def jev_only_result(scn: scenario.Scenario, events: list, offline: bool) -> dict:
+    """Raw System 1 (#43): the argmax of best_explanation.probabilities; score = log p with no lambda/mu, no too-easy promotion, no verification. Replays the full lane's cache entry, so it costs no model calls."""
+    started = time.perf_counter()
+    _, hypotheses, answers = pipeline_answers(scn, events, offline)
+    probabilities = rank.probabilities_from_choice(answers["best_explanation"])
+    missing = [h.id for h in hypotheses if h.id not in probabilities]
+    if missing:
+        raise ValueError(f"Jev did not score candidate(s): {', '.join(missing)}")
+    roles = {c.id: c.role for c in scn.candidates}
+    descriptions = {h.id: h.description for h in hypotheses}
+    rows = sorted(((h.id, float(probabilities[h.id])) for h in hypotheses), key=lambda item: (-item[1], item[0]))
+    leader_id, leader_p = rows[0]
+    return {
+        "schema_version": 1,
+        "scenario": {"id": scn.id, "window": {"start": scn.start.isoformat(), "end": scn.end.isoformat()}},
+        "weights": {"lambda": 0.0, "mu": 0.0},
+        "obvious": {"cause": scn.obvious_explanation},
+        # Jev's own window-level answers, read exactly like the runner's `_noul`
+        # (#44): the raw doubt signals the lane exists to expose.
+        "noul": {
+            "fits_anything": round(runner._noul(answers, "fits_anything"), 6),
+            "explains_all": round(runner._noul(answers, "explains_all"), 6),
+        },
+        "candidates": [
+            {
+                "id": h_id,
+                "cause": descriptions[h_id],
+                "role": roles.get(h_id, "candidate"),
+                "p_jev": round(p, 6),
+                "score": round(log(max(p, rank.P_FLOOR)), 4),
+            }
+            for h_id, p in rows
+        ],
+        "verdict": {"root_cause": descriptions[leader_id], "confidence": round(leader_p, 6), "citations": []},
+        "citations": [],
+        "events": {},
+        "window": [],
+        "meta": {
+            "engine": "demo-driver (jev-only)",
+            "mode": "jev-only",
+            "offline": offline,
+            "runtime_ms": round((time.perf_counter() - started) * 1000, 1),
+            "note": "raw System 1: argmax of best_explanation.probabilities; no ranking, no System 2",
+        },
+    }
+
+
 def score(mode_dir: Path) -> str:
     """Re-score a captured dir with order.evaluate via subprocess (PYTHONPATH=src); stdout+stderr verbatim."""
     env = dict(os.environ, PYTHONPATH=str(ROOT / "src"))
@@ -213,16 +275,21 @@ def score(mode_dir: Path) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     """Run scenarios x modes, write artifacts, print the evaluate tables; returns 0 even when System 2 fell back -- failures travel as WARNING lines, the artifact is the deliverable."""
-    parser = argparse.ArgumentParser(description="Demo driver: obvious-only vs full pipeline")
+    parser = argparse.ArgumentParser(description="Demo driver: obvious-only vs jev-only vs the full pipeline")
     parser.add_argument("--scenario", action="append", help="scenario id (repeatable); default: all four")
-    parser.add_argument("--mode", choices=["obvious-only", "full", "both"], default="both")
+    parser.add_argument(
+        "--mode",
+        choices=["obvious-only", "jev-only", "full", "all"],
+        default="all",
+        help="one lane or all three (default)",
+    )
     parser.add_argument("--out", type=Path, default=ARTIFACTS)
     parser.add_argument("--offline", action="store_true", help="fail instead of calling the API on a cache miss")
     args = parser.parse_args(argv)
 
     load_dotenv()
     ids = args.scenario or ["tuesday-ssh", "wednesday-slowloris", "thursday-web", "checkout-cache"]
-    modes = ["obvious-only", "full"] if args.mode == "both" else [args.mode]
+    modes = ["obvious-only", "jev-only", "full"] if args.mode == "all" else [args.mode]
 
     for scenario_id in ids:
         scn = runner.load(scenario_id, root=ROOT)
@@ -233,6 +300,9 @@ def main(argv: list[str] | None = None) -> int:
             out_dir.mkdir(parents=True, exist_ok=True)
             if mode == "obvious-only":
                 result = obvious_only_result(scn, events)
+                warnings: list[str] = []
+            elif mode == "jev-only":
+                result = jev_only_result(scn, events, offline=args.offline)
                 warnings: list[str] = []
             else:
                 result, warnings = full_result(scn, events, offline=args.offline)

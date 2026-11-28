@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "scenario": {
+    "id": "tuesday-ssh",
+    "window": {
+      "start": "2017-07-04T14:00:00",
+      "end": "2017-07-04T15:20:00"
+    }
+  },
+  "weights": {
+    "lambda": 0.0,
+    "mu": 0.0
+  },
+  "obvious": {
+    "cause": "A user keeps mistyping their password."
+  },
+  "noul": {
+    "fits_anything": 0.42,
+    "explains_all": 0.02
+  },
+  "candidates": [
+    {
+      "id": "ssh_patator",
+      "cause": "Coordinated SSH brute force from one external host against 192.168.10.50:22 (5,897 labelled flows, 14:09-15:11).",
+      "role": "true",
+      "p_jev": 0.96,
+      "score": -0.0408
+    },
+    {
+      "id": "user_typo",
+      "cause": "One user repeatedly failing their own password.",
+      "role": "distractor",
+      "p_jev": 0.04,
+      "score": -3.2189
+    },
+    {
+      "id": "expired_key",
+      "cause": "An expired client key rejecting logins.",
+      "role": "alternative",
+      "p_jev": 0.0,
+      "score": -13.8155
+    }
+  ],
+  "verdict": {
+    "root_cause": "Coordinated SSH brute force from one external host against 192.168.10.50:22 (5,897 labelled flows, 14:09-15:11).",
+    "confidence": 0.96,
+    "citations": []
+  },
+  "citations": [],
+  "events": {},
+  "window": [],
+  "meta": {
+    "engine": "demo-driver (jev-only)",
+    "mode": "jev-only",
+    "offline": true,
+    "runtime_ms": 90.7,
+    "note": "raw System 1: argmax of best_explanation.probabilities; no ranking, no System 2"
+  }
+}

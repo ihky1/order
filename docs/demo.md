@@ -1,9 +1,11 @@
-# Demo: obvious-only vs the full pipeline
+# Demo: obvious-only vs raw Jev vs the full pipeline
 
-Captured 2026-11-28 with **one producer per story** (#37): the `full` mode is
-`order.runner.run_scenario` itself — the same scenario load, event adapters,
-candidate pool and model caches as `python -m order run` and the UI fixtures.
-Every number below is the output of
+Captured 2026-11-28 with **one producer per story** (#37) and **three lanes**
+(#43): the `full` mode is `order.runner.run_scenario` itself — the same
+scenario load, event adapters, candidate pool and model caches as
+`python -m order run` and the UI fixtures; the `jev-only` mode replays the
+full lane's System 1 cache entry, so it costs zero model calls. Every number
+below is the output of
 `python -m order.evaluate docs/demo/artifacts/<mode>` over the committed
 artifacts — nothing is quoted from memory. Regenerate with
 `py scripts/demo.py` (see [Reproduce](#reproduce)).
@@ -27,16 +29,20 @@ before anything is shown.
 
 **1:00 — the numbers.** Four windows: three real CIC-IDS-2017 attack windows
 plus one non-network checkout outage. First the baseline — accept the obvious
-explanation and stop. Then the full pipeline.
+explanation and stop. Then the same windows with nothing but raw System 1 —
+no ranking, no verification (#43) — to show how much of the work was already
+done. Then the full pipeline.
 
-**2:15 — what the numbers say.** See the reading below the tables: System 2
-falsified the obvious story in all four windows, and every window's final
-answer is the true cause.
+**2:15 — what the numbers say.** See the reading below the tables: raw
+System 1 already ranks the truth first everywhere on these recorded answers,
+System 2 falsified the obvious story in all four windows, and every window's
+final answer is the true cause. The pipeline's contribution here is not
+accuracy — it is the falsification, the guard and the auditable chain.
 
-**2:45 — close.** One command produced these artifacts; the evaluator that
-scored them is the same one CI can run on a clean checkout, and the candidate
-ids are identical to `ui/fixtures` — one recorded run per scenario, no forked
-canon.
+**2:45 — close.** One command produced these artifact sets; the evaluator
+that scored them is the same one CI can run on a clean checkout, and the
+candidate ids are identical to `ui/fixtures` — one recorded run per scenario,
+no forked canon.
 
 ## Baseline: obvious-only (accept the obvious story)
 
@@ -54,14 +60,19 @@ The baseline never ranks the true cause first, never puts the distractor below
 it, and never rejects the obvious story. In every window the truth gets
 probability 0.00 — it is not even in the story.
 
-## Full pipeline
+## Middle lane: raw Jev (no ranking, no System 2)
 
-| Window | top-1 | top-3 | distractor below | obvious rejected | citations | truth p (Jev) | confidence |
-|---|---|---|---|---|---|---:|---:|
-| tuesday-ssh | yes | yes | yes | yes | 3/3 | 0.96 | 0.96 |
-| wednesday-slowloris | yes | yes | yes | yes | 3/3 | 0.81 | 0.85 |
-| thursday-web | yes | yes | yes | yes | 5/5 | 0.95 | 0.92 |
-| checkout-cache | yes | yes | yes | yes | 3/3 | 0.93 | 0.90 |
+The argmax of `best_explanation.probabilities`, `score = log p`, no
+anti-bias correction, no too-easy rule, no verification, no citations. It
+replays the full lane's cache entry — the questions payload is byte-identical,
+so this column costs zero model calls (#43).
+
+| Window | raw winner | raw p | runner-up | raw p | margin |
+|---|---|---:|---|---:|---:|
+| tuesday-ssh | ssh_patator | 0.96 | user_typo | 0.04 | 0.92 |
+| wednesday-slowloris | slow_read | 0.81 | flash_crowd | 0.12 | 0.69 |
+| thursday-web | xss_attack | 0.95 | flaky_deploy | 0.04 | 0.91 |
+| checkout-cache | cache_eviction | 0.98 | provider_outage | 0.02 | 0.96 |
 
 ```
 aggregate over 4 window(s):
@@ -69,8 +80,39 @@ aggregate over 4 window(s):
   top-3 hit rate                4/4 = 1.00
   distractor-below-truth rate   4/4 = 1.00
   obvious-hypothesis rejection  4/4 = 1.00
-  citation validity             14/14 = 1.00
-  runtime (mean)                70 ms
+  citation validity             n/a
+  runtime (mean)                60 ms
+```
+
+The honest reading: **on the recorded answers, raw System 1 already picks the
+truth everywhere.** The pipeline's contribution on this capture is therefore
+not accuracy — it is the falsification-backed rejection of the obvious story,
+the calibrated confidence, and the auditable citation chain that raw Jev does
+not produce. The middle lane exists so that the day raw Jev wavers shows up
+as a number instead of a claim: today the closest margin is wednesday's 0.81
+vs `flash_crowd` 0.12. Jev's own window-level answers (`noul`, shipped raw in
+these artifacts) agree from inside the model: `explains_all` — the obvious
+story alone accounting for every event — sits at 0.02–0.06 per window, and
+`fits_anything` ranges from 0.19 (thursday, where even the pipeline's own
+doubt caveat fires in the UI) to 0.64 (checkout).
+
+## Full pipeline
+
+| Window | top-1 | top-3 | distractor below | obvious rejected | citations | truth p (Jev) | confidence |
+|---|---|---|---|---|---|---:|---:|
+| tuesday-ssh | yes | yes | yes | yes | 3/3 | 0.96 | 0.96 |
+| wednesday-slowloris | yes | yes | yes | yes | 3/3 | 0.81 | 0.85 |
+| thursday-web | yes | yes | yes | yes | 5/5 | 0.95 | 0.92 |
+| checkout-cache | yes | yes | yes | yes | 9/9 | 0.98 | 0.97 |
+
+```
+aggregate over 4 window(s):
+  top-1 hit rate                4/4 = 1.00
+  top-3 hit rate                4/4 = 1.00
+  distractor-below-truth rate   4/4 = 1.00
+  obvious-hypothesis rejection  4/4 = 1.00
+  citation validity             20/20 = 1.00
+  runtime (mean)                54 ms
 ```
 
 The offline replay runs in milliseconds; a live run is dominated by the two
@@ -89,16 +131,22 @@ model calls per window.
 - **thursday — confirmed at 0.92.** The flaky-deploy story was rejected and
   the low-and-slow XSS probe won with five validated citations. `explains_all`
   0.02.
-- **checkout — confirmed at 0.90, and the honest lowlight of the previous
-  capture is gone.** On the seeds-only pool of the earlier capture, System 2
-  overrode the correct ranking with a structurally valid but causally wrong
-  discriminator and re-asserted the obvious provider story. On the runner's
-  pool (authored candidates plus generated bursts) Jev returns a different
-  answer set, and System 2 confirms the true deploy/redis story, rejecting
-  `provider_outage` after falsification. The override is a property of the
-  weaker prompt, not of the pipeline — the guard, the too-easy rule and the
-  per-kind pools together closed it. `explains_all` 0.03.
-- **citations.** All 14 cited records resolve in their windows, and every
+- **checkout — confirmed at 0.97 with a nine-claim chain.** System 2
+  rejected `provider_outage`, `ticket:user_b`, `payment_ok:payments-api` and
+  `traffic_spike` after falsification, and every one of the nine cited
+  records resolves in the window. `explains_all` 0.04. The history of this
+  window is the demo's honest lowlight turned three ways: on the seeds-only
+  pool, System 2 overrode the correct ranking with a causally wrong
+  discriminator; the runner's pool (authored candidates plus generated bursts)
+  closed that override (#37); and #26's windowing change then moved the
+  recorded Jev answer from 0.93 to 0.98 and grew the chain from 3 claims to 9.
+  Each step is a committed cache entry — `data/cache/jev` keeps all of them.
+- **the middle lane's verdict on all of this.** Raw Jev already scores the
+  obvious story at 0.02–0.07 and ranks the truth first in all four windows.
+  What the full pipeline adds is visible by comparing the columns: rejected
+  alternatives with named falsifications, a guard-validated verdict, and 20
+  citations where the middle lane offers none.
+- **citations.** All 20 cited records resolve in their windows, and every
   chain passed the timestamp-precedes-effect check before being accepted —
   invalid chains are rejected and retried by `verify.py`, so validity is
   enforced by code, not trust.
@@ -107,10 +155,10 @@ model calls per window.
 
 | Claim | Number behind it | Weight |
 |---|---|---|
-| Hidden-cause accuracy | top-1 4/4 (baseline 0/4); top-3 4/4; distractor below truth 4/4 (baseline 0/4) | 35% |
-| Bias & hypotheses | obvious rejected 4/4 (baseline 0/4), each by explicit falsification, not by score alone; `explains_all` 0.02–0.06 — the obvious story accounts for almost nothing, computed per window | 25% |
-| Explainability | citation validity 14/14 = 100%; chains validated in `verify.py` before display; only rendered lines are citable (#34) | 20% |
-| Prototype | one command (`py scripts/demo.py`) produced both artifact sets and scored them; both model layers replay from the committed caches (`--offline`), from any working directory | 20% |
+| Hidden-cause accuracy | top-1 4/4 (baseline 0/4, raw Jev also 4/4); top-3 4/4; distractor below truth 4/4 (baseline 0/4) | 35% |
+| Bias & hypotheses | obvious rejected 4/4 (baseline 0/4), each by explicit falsification, not by score alone; raw Jev's own `noul.explains_all` puts the obvious story at 0.02–0.06 per window — it accounts for almost nothing | 25% |
+| Explainability | citation validity 20/20 = 100%; chains validated in `verify.py` before display; only rendered lines are citable (#34) | 20% |
+| Prototype | one command (`py scripts/demo.py`) produced all three artifact sets and scored them; both model layers replay from the committed caches (`--offline`) from any working directory; the middle lane adds zero model calls (byte-identical payload, same cache entry) | 20% |
 
 Claims with no number behind them were deleted: there is no "user study", no
 "interpretability score", no UI claim in this table beyond what runs.
@@ -119,9 +167,10 @@ Claims with no number behind them were deleted: there is no "user study", no
 
 ```
 python -m order fetch --day tuesday          # once, for the CIC windows
-py scripts/demo.py                           # both modes, all four scenarios, scored
-python -m order.evaluate docs/demo/artifacts/full      # re-score the captured artifacts
+py scripts/demo.py                           # all three lanes, all four scenarios, scored
 python -m order.evaluate docs/demo/artifacts/obvious-only
+python -m order.evaluate docs/demo/artifacts/jev-only
+python -m order.evaluate docs/demo/artifacts/full
 ```
 
 - Both model layers replay from the committed caches (`data/cache/jev`,
@@ -129,17 +178,20 @@ python -m order.evaluate docs/demo/artifacts/obvious-only
   without network access, from any working directory — the cache resolves
   against the repo root, never the CWD (#37).
 - The `full` artifacts are the runner lane: their candidate ids and verdicts
-  match `ui/fixtures/checkout-cache.json` and friends record for record. The
-  `obvious-only` mode is the one custom producer left — the baseline needs no
-  model calls by definition.
-- Jev probabilities on this capture (0.96 / 0.81 / 0.95 / 0.93) differ from
-  the devpost table only on checkout (0.96 → 0.93): the pool now includes
-  generated per-kind bursts, so Jev answers a slightly different question.
-  Wednesday has been the contested window across every historical capture
-  (0.81 → 0.71 → 0.58 → 0.53 → 0.41 → 0.33 → 0.04 on the seeds-only pool;
-  history in `data/cache/jev`) — the variance of identical prompts is real,
-  which is why the caches are committed and replayed, not re-asked.
+  match `ui/fixtures/*.json` record for record (checkout was re-synced after
+  #26's windowing change moved the recorded answer). The `obvious-only` and
+  `jev-only` modes are the two custom producers; neither needs a model call
+  the full lane did not already make.
+- Jev probabilities on this capture (0.96 / 0.81 / 0.95 / 0.98) differ from
+  the devpost table only on checkout (0.96 → 0.98, via 0.93 in the #37
+  capture): the pool now includes generated per-kind bursts and #26's
+  windowing change altered the rendered state, so Jev answered a slightly
+  different question. Wednesday has been the contested window across every
+  historical capture (0.81 → 0.71 → 0.58 → 0.53 → 0.41 → 0.33 → 0.04 on the
+  seeds-only pool; history in `data/cache/jev`) — the variance of identical
+  prompts is real, which is why the caches are committed and replayed, not
+  re-asked.
 - The runner prints an over-budget warning for the three CIC windows (~2.6–2.8k
-  tokens against the 2500 budget, #26's upstream problem); the capture still
-  resolves every citation, so the warning is recorded here rather than
-  silently dropped.
+  tokens against the 2500 budget, #45's subject); the capture still resolves
+  every citation, so the warning is recorded here rather than silently
+  dropped.

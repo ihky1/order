@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "scenario": {
+    "id": "checkout-cache",
+    "window": {
+      "start": "2026-11-27T10:00:00",
+      "end": "2026-11-27T11:20:00"
+    }
+  },
+  "weights": {
+    "lambda": 0.0,
+    "mu": 0.0
+  },
+  "obvious": {
+    "cause": "The payment provider is having an outage."
+  },
+  "noul": {
+    "fits_anything": 0.64,
+    "explains_all": 0.04
+  },
+  "candidates": [
+    {
+      "id": "cache_eviction",
+      "cause": "Deploy v1.9.2 (40 min before the incident) switched redis to volatile-ttl; mass evictions collapsed the hit ratio and cache misses flooded the payments API into rate limiting.",
+      "role": "true",
+      "p_jev": 0.98,
+      "score": -0.0202
+    },
+    {
+      "id": "provider_outage",
+      "cause": "The payment provider is degraded and rejecting charges.",
+      "role": "distractor",
+      "p_jev": 0.02,
+      "score": -3.912
+    },
+    {
+      "id": "cache_hit:redis-cache",
+      "cause": "cache hit affecting redis-cache",
+      "role": "candidate",
+      "p_jev": 0.0,
+      "score": -13.8155
+    },
+    {
+      "id": "payment_ok:payments-api",
+      "cause": "payment ok affecting payments-api",
+      "role": "candidate",
+      "p_jev": 0.0,
+      "score": -13.8155
+    },
+    {
+      "id": "ticket:user_b",
+      "cause": "ticket affecting user_b",
+      "role": "candidate",
+      "p_jev": 0.0,
+      "score": -13.8155
+    },
+    {
+      "id": "traffic_spike",
+      "cause": "A marketing campaign sent a traffic surge that overloaded checkout.",
+      "role": "alternative",
+      "p_jev": 0.0,
+      "score": -13.8155
+    },
+    {
+      "id": "unrelated:unrelated-service",
+      "cause": "unrelated affecting unrelated-service",
+      "role": "candidate",
+      "p_jev": 0.0,
+      "score": -13.8155
+    }
+  ],
+  "verdict": {
+    "root_cause": "Deploy v1.9.2 (40 min before the incident) switched redis to volatile-ttl; mass evictions collapsed the hit ratio and cache misses flooded the payments API into rate limiting.",
+    "confidence": 0.98,
+    "citations": []
+  },
+  "citations": [],
+  "events": {},
+  "window": [],
+  "meta": {
+    "engine": "demo-driver (jev-only)",
+    "mode": "jev-only",
+    "offline": true,
+    "runtime_ms": 3.0,
+    "note": "raw System 1: argmax of best_explanation.probabilities; no ranking, no System 2"
+  }
+}
