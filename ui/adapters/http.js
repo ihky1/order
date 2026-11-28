@@ -67,11 +67,11 @@ export const createHttpAdapter = ({ baseUrl = "", fetchImpl = fetch } = {}) => {
       });
     },
     // #50: user data has no recorded caches, so this only works against a `--live` server.
-    async upload({ name, blame, events }) {
+    async upload({ name, blame, events, service, window_start, window_end }) {
       return request(fetchImpl, `${root}/api/upload`, {
         method: "POST",
         headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ name, blame, events }),
+        body: JSON.stringify({ name, blame, events, service, window_start, window_end }),
       });
     },
   };

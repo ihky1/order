@@ -48,6 +48,24 @@ named error. The shipped `sample-incident.csv` (93 rows: a deploy everyone
 blames, a redis eviction burst nobody noticed) is one click away via
 **Use sample file**.
 
+### Alert intake (#69)
+
+An alert can prefill the form instead of a human retyping it:
+
+```bash
+curl -X POST localhost:8765/api/incident -d '{"service":"checkout","window_start":"2026-11-28T14:00","window_end":"2026-11-28T14:30","blame":"provider outage"}'
+# -> {"incident": {...}, "url": "/?api=1&service=checkout&from=2026-11-28T14%3A00%3A00&to=..."}
+```
+
+The answer is a link; opening it fills **Service**, **From**, **To** and the blame
+line from `?service=&from=&to=&blame=`, and nothing runs until the human chooses
+the file and presses **Run my incident** — the events are not in the URL, so the
+link can never analyze a file the person did not pick. A bad field answers 400
+with `"field": "window_start"` and the form stays untouched; timestamps are naive
+local ISO-8601 (an offset is rejected, not silently shifted). `from`/`to` trim
+the file to the alert's window — an export often covers more than the incident.
+The prefill mapping is `ui/lib/prefill.js`, checked with `node --test ui/tests/`.
+
 ## The seam: one adapter, one contract
 
 `app.js` never touches fixtures. It calls:
@@ -111,7 +129,9 @@ GET  /api/scenarios   -> { scenarios: [{id, label, domain, domain_label}] }
 POST /api/run         -> result shape above
      body: { scenario, source, noise, distractor, breakCitation }
 POST /api/upload      -> the same result shape, for a user's own file (#50)
-     body: { name, blame, events (file text) }   — --live only
+     body: { name, blame, events (file text), service?, window_start?, window_end? }   — --live only
+POST /api/incident    -> { incident, url } — an alert's fields become a prefilled form link (#69)
+     body: { service, window_start, window_end, blame? }   — never runs a file
 ```
 
 Both call `order.runner`, the same code as `python -m order run`. The server

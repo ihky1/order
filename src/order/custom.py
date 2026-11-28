@@ -14,7 +14,10 @@ from __future__ import annotations
 import re
 import tempfile
 import uuid
+from datetime import datetime
 from pathlib import Path
+from typing import Any
+from urllib.parse import urlencode
 
 from .adapters import logfile
 from .events import Event, timeline
@@ -24,7 +27,85 @@ from .scenario import DISTRACTOR, Candidate, Scenario
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_UPLOAD_ROWS = 5000
 MAX_BLAME_CHARS = 300
+MAX_SERVICE_CHARS = 80
 ALLOWED_SUFFIXES = (".csv", ".jsonl", ".json")
+
+
+class IncidentError(RunError):
+    """A bad alert field: `field` names the one the sender must fix, and only that one."""
+
+    def __init__(self, field: str, message: str) -> None:
+        super().__init__(message)
+        self.field = field
+
+
+def _stamp(raw: Any, field: str) -> datetime:
+    """One ISO-8601 value -> a naive local timestamp; the bad field is named, never guessed.
+
+    The core's events are naive wall time, so an offset is rejected rather than
+    silently shifted into a zone the caller never chose.
+    """
+    if not isinstance(raw, str) or not raw.strip():
+        raise IncidentError(field, f"`{field}` is required (ISO-8601, e.g. 2026-11-28T14:00)")
+    try:
+        value = datetime.fromisoformat(raw.strip())
+    except ValueError:
+        raise IncidentError(field, f"`{field}` must be an ISO-8601 timestamp, got {raw!r}") from None
+    if value.tzinfo is not None:
+        raise IncidentError(field, f"`{field}` must be local wall time without an offset, got {raw!r}")
+    return value
+
+
+def parse_incident(payload: dict) -> dict:
+    """An alert body -> the upload-form prefill; every bad field raises with its own name.
+
+    `blame` is optional because a webhook often knows the window but not the human
+    story; the form still requires it before a run, so nothing is guessed.
+    """
+    if not isinstance(payload, dict):
+        raise IncidentError("body", "the alert body must be a JSON object")
+    service = payload.get("service")
+    if not isinstance(service, str) or not service.strip():
+        raise IncidentError("service", "`service` is required (a non-empty string)")
+    service = service.strip()
+    if len(service) > MAX_SERVICE_CHARS:
+        raise IncidentError("service", f"`service` is {len(service)} characters; keep it under {MAX_SERVICE_CHARS}")
+    start = _stamp(payload.get("window_start"), "window_start")
+    end = _stamp(payload.get("window_end"), "window_end")
+    if end <= start:
+        raise IncidentError(
+            "window_end",
+            f"`window_end` must be after `window_start` (got {start.isoformat()} -> {end.isoformat()})",
+        )
+    blame = payload.get("blame") or ""
+    if not isinstance(blame, str):
+        raise IncidentError("blame", "`blame` must be a string (what did humans blame first?)")
+    blame = blame.strip()
+    if len(blame) > MAX_BLAME_CHARS:
+        raise IncidentError("blame", f"`blame` is {len(blame)} characters; keep it under {MAX_BLAME_CHARS}")
+    return {
+        "service": service,
+        "window_start": start.isoformat(),
+        "window_end": end.isoformat(),
+        "blame": blame,
+    }
+
+
+def incident_url(incident: dict) -> str:
+    """A prefilled board URL for an alert; `api=1` pins the request to the HTTP adapter.
+
+    The window travels as `from`/`to` because the UI's names are short; the API's
+    `window_start`/`window_end` would leak into the address bar.
+    """
+    return "/?" + urlencode(
+        {
+            "api": "1",
+            "service": incident["service"],
+            "from": incident["window_start"],
+            "to": incident["window_end"],
+            "blame": incident["blame"],
+        }
+    )
 
 
 def _slug(name: str) -> str:
@@ -66,20 +147,22 @@ def parse_events(name: str, text: str) -> tuple[Event, ...]:
         raise RunError(f"{name}: {e}") from None
 
 
-def build_scenario(events: tuple[Event, ...], blame: str, name: str) -> Scenario:
+def build_scenario(events: tuple[Event, ...], blame: str, name: str, service: str | None = None) -> Scenario:
     """Events + the user's blame line -> an in-memory scenario; no truth is invented.
 
     The blame candidate carries `kinds=()` on purpose: it keeps the pool's kind-cover
     filter from suppressing the generated bursts, and it is the honest shape for a story
     that claims the window as a whole (`rank._stats` returns 0/0 for it). `parse` would
     reject this shape (it demands one `true` candidate), and that is correct - this
-    scenario is built for a live run, not for scoring.
+    scenario is built for a live run, not for scoring. An alert's `service` labels the
+    board; it never becomes a candidate, because a service name claims nothing.
     """
     stamps = [e.timestamp for e in events]
     sources = tuple(sorted({e.source for e in events}))
+    label = f"Your incident — {service}" if service else f"Your incident — {Path(name).name}"
     return Scenario(
         id=f"upload-{_slug(name)}-{uuid.uuid4().hex[:6]}",
-        title=f"Your incident — {Path(name).name}",
+        title=label,
         sources=sources,
         start=min(stamps),
         end=max(stamps),
@@ -101,6 +184,9 @@ def run_upload(
     jev_transport=None,
     llm_transport=None,
     redact: bool = False,
+    service: str | None = None,
+    window_start: str | None = None,
+    window_end: str | None = None,
 ) -> dict:
     """One upload -> one contract-valid result, run live; offline replay never applies to user data.
 
@@ -108,6 +194,9 @@ def run_upload(
     is not a flag here: an offline server must refuse the upload endpoint instead.
     `redact` stays opt-in until its effect on the verdict is measured (#58): turning it on
     rewrites the prompt, so an unmeasured default could break a live demo.
+    `window_start`/`window_end` trim the file to an alert's window: an export often covers
+    more than the incident, and a burst outside it was never part of the claim. An empty
+    window fails with its bounds named instead of analyzing nothing.
     The transports are injection points for tests (and mirror `run_scenario`'s).
     """
     blame = (blame or "").strip()
@@ -116,7 +205,21 @@ def run_upload(
     if len(blame) > MAX_BLAME_CHARS:
         raise RunError(f"the blame line is {len(blame)} characters; keep it under {MAX_BLAME_CHARS}")
     events = parse_events(name, text)
-    scenario = build_scenario(events, blame, name)
+    if window_start or window_end:
+        start = _stamp(window_start, "window_start") if window_start else None
+        end = _stamp(window_end, "window_end") if window_end else None
+        if start and end and end <= start:
+            raise IncidentError(
+                "window_end",
+                f"`window_end` must be after `window_start` (got {start.isoformat()} -> {end.isoformat()})",
+            )
+        events = timeline(events, start, end)
+        if not events:
+            raise IncidentError(
+                "window_start",
+                f"no events between {window_start or 'the file start'} and {window_end or 'the file end'}",
+            )
+    scenario = build_scenario(events, blame, name, service=(service or "").strip() or None)
     return run_scenario(
         scenario,
         events=events,

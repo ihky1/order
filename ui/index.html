@@ -60,6 +60,18 @@
             <span class="field__label">Event file</span>
             <input type="file" id="upload-file" accept=".csv,.jsonl,.json" />
           </label>
+          <label class="field">
+            <span class="field__label">Service</span>
+            <input type="text" id="upload-service" maxlength="80" placeholder="e.g. checkout" />
+          </label>
+          <label class="field">
+            <span class="field__label">From</span>
+            <input type="datetime-local" id="upload-from" />
+          </label>
+          <label class="field">
+            <span class="field__label">To</span>
+            <input type="datetime-local" id="upload-to" />
+          </label>
           <label class="field field--grow">
             <span class="field__label">What did humans blame first?</span>
             <input type="text" id="upload-blame" maxlength="300" placeholder="e.g. the v2.4.1 deploy broke checkout" />
@@ -68,7 +80,8 @@
           <button type="submit" class="btn btn--run" id="upload-run">Run my incident</button>
           <p class="upload__status" id="upload-status" role="status" hidden></p>
           <p class="upload__note">
-            Needs the live pipeline — <code>python ui/serve.py --live</code> + <code>?api=1</code>. Columns:
+            Needs the live pipeline — <code>python ui/serve.py --live</code> + <code>?api=1</code>.
+            Optional from/to trims the file to an alert's window. Columns:
             <code>timestamp, source, entity, kind, message, record_id</code> (<a href="./sample-incident.csv" download>sample</a>).
           </p>
         </form>

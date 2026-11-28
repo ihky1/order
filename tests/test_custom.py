@@ -1,8 +1,17 @@
-"""Self-checks for the bring-your-own-incident lane (#50). Run: python tests/test_custom.py"""
+"""Self-checks for the bring-your-own-incident lane (#50, #69). Run: python tests/test_custom.py"""
 import tempfile
 from pathlib import Path
+from urllib.parse import parse_qsl, urlsplit
 
-from order.custom import RunError, build_scenario, parse_events, run_upload
+from order.custom import (
+    IncidentError,
+    RunError,
+    build_scenario,
+    incident_url,
+    parse_events,
+    parse_incident,
+    run_upload,
+)
 from order.runner import validate_result
 
 CSV = (
@@ -150,10 +159,94 @@ def check_blame_required():
         raise AssertionError("an empty blame line must fail before any model call")
 
 
+def check_parse_incident():
+    incident = parse_incident(
+        {
+            "service": "checkout",
+            "window_start": "2026-11-28T14:00",
+            "window_end": "2026-11-28T14:30",
+            "blame": "provider outage",
+        }
+    )
+    assert incident == {
+        "service": "checkout",
+        "window_start": "2026-11-28T14:00:00",
+        "window_end": "2026-11-28T14:30:00",
+        "blame": "provider outage",
+    }, incident
+
+    query = dict(parse_qsl(urlsplit(incident_url(incident)).query))
+    assert query == {
+        "api": "1",
+        "service": "checkout",
+        "from": "2026-11-28T14:00:00",
+        "to": "2026-11-28T14:30:00",
+        "blame": "provider outage",
+    }, query
+
+    optional = parse_incident(
+        {"service": "checkout", "window_start": "2026-11-28T14:00", "window_end": "2026-11-28T14:30"}
+    )
+    assert optional["blame"] == "", "a webhook may know the window but not the human story"
+
+    cases = [
+        ({"window_start": "2026-11-28T14:00", "window_end": "2026-11-28T14:30"}, "service"),
+        ({"service": " ", "window_start": "2026-11-28T14:00", "window_end": "2026-11-28T14:30"}, "service"),
+        ({"service": "checkout", "window_start": "yesterday", "window_end": "2026-11-28T14:30"}, "window_start"),
+        ({"service": "checkout", "window_start": "2026-11-28T14:00", "window_end": "2026-11-28T13:00"}, "window_end"),
+        ({"service": "checkout", "window_start": "2026-11-28T14:00+02:00", "window_end": "2026-11-28T14:30"}, "window_start"),
+    ]
+    for payload, field in cases:
+        try:
+            parse_incident(payload)
+        except IncidentError as e:
+            assert e.field == field, (payload, e.field, str(e))
+        else:
+            raise AssertionError(f"{payload} must be rejected on {field}, not silently accepted")
+
+
+def check_upload_window():
+    with tempfile.TemporaryDirectory() as raw:
+        result = run_upload(
+            "incident.csv", CSV, BLAME,
+            cache_dir=Path(raw), jev_transport=stub_jev, llm_transport=stub_llm,
+            service="checkout",
+            window_start="2026-01-01T10:02:00",
+            window_end="2026-01-01T10:03:30",
+        )
+    assert sorted(row["record_id"] for row in result["window"]) == ["u-3", "u-4", "u-5", "u-6"], result["window"]
+    assert result["scenario"]["label"] == "Your incident — checkout", result["scenario"]
+    assert result["verdict"]["root_cause"] == "timeout affecting db-1", result["verdict"]
+
+    try:
+        run_upload(
+            "incident.csv", CSV, BLAME,
+            window_start="2026-01-01T09:00", window_end="2026-01-01T09:30",
+            jev_transport=stub_jev, llm_transport=stub_llm,
+        )
+    except IncidentError as e:
+        assert e.field == "window_start" and "no events" in str(e), (e.field, str(e))
+    else:
+        raise AssertionError("a window with no events must fail, not analyze emptiness")
+
+    try:
+        run_upload(
+            "incident.csv", CSV, BLAME,
+            window_start="2026-01-01T10:03:00", window_end="2026-01-01T10:02:00",
+            jev_transport=stub_jev, llm_transport=stub_llm,
+        )
+    except IncidentError as e:
+        assert e.field == "window_end", e.field
+    else:
+        raise AssertionError("a reversed upload window must be named, not run")
+
+
 if __name__ == "__main__":
     check_parse_ok()
     check_parse_errors()
     check_build_scenario()
     check_run_upload()
     check_blame_required()
+    check_parse_incident()
+    check_upload_window()
     print("custom: ok")

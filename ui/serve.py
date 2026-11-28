@@ -129,12 +129,36 @@ class DemoRequestHandler(SimpleHTTPRequestHandler):
             return
         self._json(200, result)
 
+    def _incident(self) -> None:
+        """POST /api/incident: an alert -> a prefilled board URL; nothing runs here (#69).
+
+        A bad field answers 400 with `field` set, so the sender fixes that one field and
+        the form never half-fills; the human still presses Run on the returned URL.
+        """
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length > 64 * 1024:
+                self._json(400, {"error": "alert body is too large", "code": "too_large"})
+                return
+            payload = json.loads(self.rfile.read(length) or b"{}")
+        except (ValueError, TypeError):
+            self._json(400, {"error": "request body must be a JSON object", "code": "bad_json"})
+            return
+        try:
+            incident = custom.parse_incident(payload)
+        except custom.IncidentError as e:
+            self._json(400, {"error": str(e), "code": "bad_field", "field": e.field})
+            return
+        self._json(200, {"incident": incident, "url": custom.incident_url(incident)})
+
     def _upload(self) -> None:
         """POST /api/upload: a user's event file + one blame line -> the full pipeline (#50).
 
         User data has no recorded caches, so this endpoint exists only in `--live` mode;
         offline it refuses with the reason instead of failing mid-run. Uploads stay
         ephemeral: parsed from memory into a temp file, nothing is written under `data/`.
+        An alert's `service`/`window_start`/`window_end` are optional; the window trims
+        the file and a bad value is a named 400, not a 500 from inside the pipeline.
         """
         if self.offline:
             self._json(400, {
@@ -157,8 +181,25 @@ class DemoRequestHandler(SimpleHTTPRequestHandler):
         if not name or not isinstance(text, str) or not isinstance(blame, str):
             self._json(400, {"error": "`name`, `events` (file text) and `blame` are required", "code": "bad_request"})
             return
+        service = payload.get("service")
+        window_start = payload.get("window_start") or None
+        window_end = payload.get("window_end") or None
+        if service is not None and not isinstance(service, str):
+            self._json(400, {"error": "`service` must be a string", "code": "bad_field", "field": "service"})
+            return
         try:
-            result = custom.run_upload(name, text, blame, cache_dir=PROJECT_ROOT / "data/cache")
+            result = custom.run_upload(
+                name,
+                text,
+                blame,
+                cache_dir=PROJECT_ROOT / "data/cache",
+                service=service,
+                window_start=window_start,
+                window_end=window_end,
+            )
+        except custom.IncidentError as e:
+            self._json(400, {"error": str(e), "code": "bad_field", "field": e.field})
+            return
         except Exception as e:  # the board must show the reason, never an empty board
             self._json(500, {"error": str(e), "code": "upload_failed"})
             return
@@ -181,6 +222,12 @@ class DemoRequestHandler(SimpleHTTPRequestHandler):
                 self._json(405, {"error": "use POST", "code": "method"})
             else:
                 self._upload()
+            return
+        if path == "/api/incident":
+            if self.command != "POST":
+                self._json(405, {"error": "use POST", "code": "method"})
+            else:
+                self._incident()
             return
         self._json(404, {"error": f"unknown API path {path}", "code": "not_found"})
 

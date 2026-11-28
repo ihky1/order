@@ -7,6 +7,7 @@ import { createAdapter } from "./adapters/index.js";
 import { validateResult } from "./adapters/contract.js";
 import { toAdapterError, AdapterError } from "./adapters/errors.js";
 import { readState, syncUrl } from "./state.js";
+import { uploadPrefill, hasPrefill } from "./lib/prefill.js";
 import { el, clear } from "./lib/dom.js";
 import { fmtMs, plural } from "./lib/format.js";
 import { createRecordDrawer } from "./components/record-drawer.js";
@@ -316,6 +317,10 @@ const readUpload = (file) =>
 const runUpload = async () => {
   const file = $("#upload-file").files[0];
   const blame = $("#upload-blame").value;
+  const service = $("#upload-service").value.trim();
+  // `datetime-local` yields a naive ISO minute string or ""; the server treats null as "whole file".
+  const window_start = $("#upload-from").value || null;
+  const window_end = $("#upload-to").value || null;
   if (!file) {
     showBanner(ui.runError, el("strong", {}, "Choose an event file first"), el("span", { class: "banner__detail" }, "or press “Use sample file”"));
     return;
@@ -325,7 +330,7 @@ const runUpload = async () => {
   hideBanners();
   try {
     const events = await readUpload(file);
-    const raw = await adapter.upload({ name: file.name, blame, events });
+    const raw = await adapter.upload({ name: file.name, blame, events, service, window_start, window_end });
     if (token !== runToken) return;
     setBusy(false);
     render(normalizeResult(raw));
@@ -334,6 +339,23 @@ const runUpload = async () => {
     setBusy(false);
     renderFailure(toAdapterError(error));
   }
+};
+
+/**
+ * An alert link (#69) prefills the form; it never runs a file the human has not
+ * chosen, because the events are not in the URL — only the window and the blame line.
+ */
+const applyAlertPrefill = () => {
+  const prefill = uploadPrefill(window.location.search);
+  if (!hasPrefill(prefill)) return;
+  $("#upload-service").value = prefill.service;
+  $("#upload-from").value = prefill.from;
+  $("#upload-to").value = prefill.to;
+  $("#upload-blame").value = prefill.blame;
+  ui.uploadBox.open = true;
+  const status = $("#upload-status");
+  status.hidden = false;
+  status.textContent = "Alert prefill — choose the event file, check the window, then press “Run my incident”.";
 };
 
 $("#upload-form").addEventListener("submit", (event) => {
@@ -367,4 +389,5 @@ initGuide($("#guide"), $("#how"), {
   "panel-verified": ui.panelVerified.closest(".panel"),
 });
 
+applyAlertPrefill();
 boot();
