@@ -12,7 +12,7 @@ if it is not in here, the core does not see it.
   "obvious_explanation": "A user keeps mistyping the password.",
   "candidates": [
     { "id": "ssh_patator", "role": "true", "kinds": ["auth_failure"],
-      "description": "Coordinated SSH brute force from many source IPs." },
+      "description": "Automated SSH password guessing from one host at machine rate." },
     { "id": "user_typo", "role": "distractor", "kinds": ["flow"],
       "description": "One user repeatedly failing their own password." },
     { "id": "expired_key", "role": "alternative", "kinds": ["tls_error"],

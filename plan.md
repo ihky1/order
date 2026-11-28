@@ -41,7 +41,8 @@ local inference, no model server: one HTTPS call per failure window.
     in the window? An easy "yes" is the anti-bias alarm.
 - **State design:** named fields (`window`, `events[]` with `timestamp`, `source`, `entity`,
   `message`, plus `obvious_explanation`), only what a person would need to judge the window.
-  ~1.5k tokens per window; long-context requests need the `TypeSafe-Danger-Zone-Long-Context`
+  ~2.5k tokens of state per window (measured: 60 events from a real CIC window cost 4,759 input
+  tokens including the questions); long-context requests need the `TypeSafe-Danger-Zone-Long-Context`
   header, so we stay small instead.
 - **Who generates candidates:** our code, from generic signals — event-type templates, entity and
   time proximity, burst/rarity of an event class — never from domain-specific rules. Jev judges a
@@ -155,8 +156,10 @@ Each scenario is a JSON file: window bounds, sources, candidate causes (each wit
 dataset labels + window bounds, never from generated text.
 
 CIC scenarios (the domain demo):
-1. **Tuesday SSH-Patator** — obvious: "a user keeps mistyping the password"; hidden: coordinated
-   brute force from many source IPs.
+1. **Tuesday SSH-Patator** — obvious: "a user keeps mistyping the password"; hidden: automated
+   password guessing. Measured: 5,897 attempts in 63 minutes (mean 94/min, max 110) from the single
+   host `172.16.0.1` against one target `192.168.10.50:22`. The rate, not a crowd of source IPs, is
+   what makes the "mistyping" story impossible — no person types 94 passwords a minute for an hour.
 2. **Wednesday DoS slowloris / Slowhttptest** — obvious: "traffic spike, it's the nightly backup";
    hidden: slow-read exhaustion with almost no bandwidth change.
 3. **Thursday XSS / Brute Force** — obvious: "certificate expiry / a flaky deploy"; hidden: the

@@ -10,7 +10,7 @@ from .scenario import Scenario
 
 MAX_EVENTS = 60
 MAX_MESSAGE = 160
-TOKEN_BUDGET = 1500
+TOKEN_BUDGET = 2500
 
 
 def _line(n: int, e: Event) -> str:
@@ -52,7 +52,8 @@ def render(
         "events": [_line(i + 1, window[i]) for i in chosen],
         "obvious_explanation": scenario.obvious_explanation,
     }
-    tokens = len(json.dumps(state, ensure_ascii=False)) // 4
+    # 3 chars/token, not 4: timestamps, IPs and counts tokenize denser than prose.
+    tokens = len(json.dumps(state, ensure_ascii=False)) // 3
     return {
         "state": state,
         "id_map": id_map,

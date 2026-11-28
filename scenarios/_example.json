@@ -16,7 +16,7 @@
       "kinds": [
         "auth_failure"
       ],
-      "description": "Coordinated SSH brute force from many source IPs."
+      "description": "Automated SSH password guessing from one host at machine rate."
     },
     {
       "id": "user_typo",
