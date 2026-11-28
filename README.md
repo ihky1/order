@@ -63,8 +63,9 @@ Configuration: put `TYPESAFE_API_KEY` (System 1) and `ORDER_LLM_API_KEY`
 
 Demo dataset: **CIC-IDS-2017** network flows, from the verified
 [`GeneratedLabelledFlows` mirror](https://huggingface.co/datasets/Mireu-Lab/CIC-IDS) of the
-[original dataset](https://www.unb.ca/cic/datasets/ids-2017.html). A committed non-network scenario
-proves the core is source-agnostic. See
+[original dataset](https://www.unb.ca/cic/datasets/ids-2017.html). A second public dataset —
+**LogHub Hadoop** (MapReduce logs, a labelled disk-full window) — and a curated checkout timeline
+prove the core is source-agnostic. See
 [plan.md](plan.md#2-data-ground-truth--adapters) for sources, adapters, scenarios and the data
 traps we hit.
 
@@ -72,6 +73,10 @@ traps we hit.
 
 See [plan.md](plan.md) for the architecture, dataset and ground-truth setup, the step-by-step
 build plan, and how the demo maps to the judging criteria.
+
+Post-hackathon direction lives in [docs/product/roadmap.md](docs/product/roadmap.md) (phases,
+personas, issue map) and [docs/product/ui-ux.md](docs/product/ui-ux.md) (screens, states,
+accessibility).
 
 ## Agent workflow
 
