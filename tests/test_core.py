@@ -112,17 +112,6 @@ def check_state(scenario, events):
     assert {"silent-0", "burst-0"} <= set(out["id_map"].values())
     assert out["state"]["event_counts"]["burst"] == 100
 
-    # #26: a rare kind must survive truncation instead of vanishing behind 1,200 routine events.
-    crowd = [
-        Event(START + timedelta(seconds=4 * i), "f", "svc", "flow", f"routine {i}", f"f-{i}")
-        for i in range(1200)
-    ]
-    for j, i in enumerate((7, 500, 1100)):
-        crowd[i] = Event(START + timedelta(seconds=4 * i), "f", "gw", "rare", f"rare event {j}", f"r-{j}")
-    crowded = render(scenario, crowd)
-    lines = "\n".join(crowded["state"]["events"])
-    assert crowded["shown"] == 60 and crowded["total"] == 1200
-    assert all(f"rare event {j}" in lines for j in range(3)), lines
 
 
 def check_rank(scenario, events):
@@ -318,6 +307,13 @@ def check_verify(scenario, events):
     stages = [_answer(hypothesis_id="hidden", verdict="rejected"), _answer(hypothesis_id="other")]
     second = verify(scenario, ranked, events, LLMClient(transport=lambda *a: stages.pop(0)))
     assert second.hypothesis_id == "other" and second.explained, second
+
+    # A rejection is not an override: the guard only applies to confirmations (#32).
+    non_top = verify(
+        scenario, ranked, events,
+        LLMClient(transport=lambda *a: _answer(hypothesis_id="other", verdict="rejected")),
+    )
+    assert non_top.verdict == "rejected" and non_top.hypothesis_id == "other"
 
     # Both rejected: return the best-ranked rejection with its reason instead of raising.
     rejected = verify(

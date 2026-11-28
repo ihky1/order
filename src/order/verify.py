@@ -251,6 +251,8 @@ def _check_override(verification: Verification, ranked: Sequence[Ranked], events
     "Explains" is the candidate's declared `kinds`: a discriminator must be an event whose kind the
     pick covers and the top-ranked candidate does not. The reasoner cannot just assert separation.
     """
+    if verification.verdict != "confirmed":
+        return  # rejecting a candidate is never an override: nothing is being asserted as the cause
     if not ranked or verification.hypothesis_id == ranked[0].id:
         return
     top = ranked[0]
@@ -278,7 +280,9 @@ def _check_override(verification: Verification, ranked: Sequence[Ranked], events
 
 
 def _check_refuted(verification: Verification, ranked: Sequence[Ranked]) -> None:
-    """Reject a pick whose own evidence is temporally impossible in this window."""
+    """Refuse to confirm a pick whose own evidence is temporally impossible in this window."""
+    if verification.verdict != "confirmed":
+        return
     pick = next((r for r in ranked if r.id == verification.hypothesis_id), None)
     if pick is not None and pick.refuted:
         raise VerificationError(
