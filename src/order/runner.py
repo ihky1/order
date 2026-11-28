@@ -69,6 +69,7 @@ class RunError(RuntimeError):
 
 
 def scenario_path(name_or_path: str | Path, root: Path = Path(".")) -> Path:
+    """Scenario id -> `scenarios/<id>.json`, or the path as given (a `.json` suffix or a file)."""
     candidate = Path(name_or_path)
     if candidate.suffix == ".json" or candidate.is_file():
         return candidate
@@ -76,6 +77,7 @@ def scenario_path(name_or_path: str | Path, root: Path = Path(".")) -> Path:
 
 
 def load(name_or_path: str | Path, root: Path = Path(".")) -> Scenario:
+    """Load a scenario by id or path; a missing file lists the ids that do exist."""
     path = scenario_path(name_or_path, root)
     if not path.is_file():
         known = sorted(p.stem for p in (root / SCENARIOS_DIR).glob("*.json") if not p.stem.startswith("_"))
@@ -87,6 +89,7 @@ def load(name_or_path: str | Path, root: Path = Path(".")) -> Scenario:
 
 
 def _domain(scenario: Scenario) -> tuple[str, str]:
+    """Domain id + display label; falls back to `cicids` => network, anything else => application."""
     if scenario.domain:
         label = scenario.domain_label or DOMAIN_META.get(scenario.domain, ("", scenario.domain))[1]
         return scenario.domain, label
@@ -95,6 +98,7 @@ def _domain(scenario: Scenario) -> tuple[str, str]:
 
 
 def scenario_card(scenario: Scenario) -> dict[str, str]:
+    """The fields the UI's scenario picker needs, and nothing else."""
     domain, domain_label = _domain(scenario)
     return {
         "id": scenario.id,
@@ -109,6 +113,7 @@ DEMO_ORDER = ("tuesday-ssh", "wednesday-slowloris", "thursday-web", "checkout-ca
 
 
 def list_scenarios(root: Path = Path(".")) -> list[dict[str, str]]:
+    """Demo scenarios in `DEMO_ORDER`, then any others by id; templates (`_*.json`) are skipped."""
     cards = []
     for path in sorted((root / SCENARIOS_DIR).glob("*.json")):
         if path.stem.startswith("_"):  # templates like `_example.json` are not demo cases
@@ -170,6 +175,7 @@ def load_events(
 
 
 def _load_any(path: Path, scenario: Scenario) -> tuple[Event, ...]:
+    """Read a .jsonl/.csv file through the generic log adapter; no events is an error, not a run."""
     if not path.is_file():
         raise RunError(f"event file not found: {path}")
     if path.suffix.lower() in (".jsonl", ".json", ".csv"):
@@ -188,6 +194,7 @@ def prepare_events(
     noise: bool,
     seed: int = DEFAULT_SEED,
 ) -> tuple[Event, ...]:
+    """Optional noise, then cut to the scenario window; an empty window fails loudly."""
     injected = (
         make_noisy(
             events,
@@ -209,6 +216,7 @@ def prepare_events(
 
 
 def is_noise(event: Event, scenario: Scenario) -> bool:
+    """True for injected duplicates, the unrelated incident, and the scenario's declared background kinds."""
     return (
         "~dup" in event.record_id
         or event.source == "unrelated"
@@ -221,10 +229,12 @@ def is_noise(event: Event, scenario: Scenario) -> bool:
 
 
 def _iso(value: datetime) -> str:
+    """Second-precision UTC with a `Z` suffix: the format `ui/adapters/contract.js` expects."""
     return value.replace(microsecond=0).isoformat() + "Z"
 
 
 def _noul(answers: Mapping[str, Any], key: str) -> float:
+    """Read one of Jev's `noul` answers; missing or non-finite is a RunError, never a silent 0."""
     node = answers.get(key)
     value = node.get("noul") if isinstance(node, Mapping) else None
     try:
@@ -237,6 +247,7 @@ def _noul(answers: Mapping[str, Any], key: str) -> float:
 
 
 def _probabilities(answers: Mapping[str, Any], hypotheses: Sequence[Hypothesis]) -> dict[str, float]:
+    """`best_explanation` -> {id: p}; a candidate Jev failed to score stops the run (#27)."""
     node = answers.get("best_explanation")
     if not isinstance(node, Mapping):
         raise RunError("Jev answer has no `best_explanation`")
@@ -257,6 +268,7 @@ def _citations(
     break_citation: bool,
     fallback_at: datetime,
 ) -> list[dict[str, str]]:
+    """Verified claims -> UI rows; `break_citation` appends a bogus id so the UI can show a failure."""
     index = by_record(window)
     out: list[dict[str, str]] = []
     for claim in verification.claims:
@@ -284,6 +296,7 @@ def _citations(
 
 
 def _support(hypothesis: Hypothesis, window: Sequence[Event], limit: int = 5) -> list[str]:
+    """Up to `limit` evidence ids; an authored candidate gets none rather than random same-kind events."""
     if hypothesis.support:
         return list(hypothesis.support[:limit])
     if hypothesis.seed:
@@ -303,6 +316,7 @@ def _ranked_candidates(
     explains_all: float,
     include_distractor: bool,
 ) -> list[dict[str, Any]]:
+    """Ranked rows in final order with roles and the too-easy inputs; the distractor can be hidden."""
     by_id = {h.id: h for h in hypotheses}
     roles = {c.id: c.role for c in scenario.candidates}
     # Keep the incoming order: `rank()` sorts by score and `promote()` may lift a rare
@@ -337,6 +351,7 @@ def _obvious(
     ranked: Sequence[Ranked],
     verification: Verification,
 ) -> dict[str, Any] | None:
+    """The rejected obvious explanation with the strongest reason the run can defend."""
     distractor = next((c for c in scenario.candidates if c.role == "distractor"), None)
     if distractor is None:
         return None
@@ -366,6 +381,7 @@ def _alternatives(
     verification: Verification,
     window: Sequence[Event],
 ) -> list[dict[str, Any]]:
+    """Everyone who lost, each with the reason the run can defend."""
     by_id = {h.id: h for h in hypotheses}
     picked = verification.hypothesis_id
     out = []
@@ -402,6 +418,7 @@ def build_result(
     offline: bool,
     runtime_ms: int,
 ) -> dict[str, Any]:
+    """Assemble the one object every lane shares, and fail here if it breaks the UI contract."""
     fits_anything = _noul(answers, "fits_anything")
     explains_all = _noul(answers, "explains_all")
     promoted = too_easy(explains_all, ranked)
@@ -516,6 +533,7 @@ def build_result(
 
 
 def _event_row(event: Event, scenario: Scenario) -> dict[str, Any]:
+    """One event in the UI's shape: ISO timestamp plus the noise flag."""
     return {
         "record_id": event.record_id,
         "timestamp": _iso(event.timestamp),
@@ -530,6 +548,7 @@ def _event_row(event: Event, scenario: Scenario) -> dict[str, Any]:
 def validate_result(result: Mapping[str, Any]) -> list[str]:
     """Mirror of `ui/adapters/contract.js`; keep the two in sync in one commit."""
     def is_object(value: object) -> bool:
+        """Local alias used by the contract checks below."""
         return isinstance(value, Mapping)
 
     checks: list[tuple[str, bool, str]] = [
@@ -597,6 +616,7 @@ def run_scenario(
     llm_transport=None,
     seed: int = DEFAULT_SEED,
 ) -> dict[str, Any]:
+    """The whole pipeline for one scenario: load -> window -> Jev -> rank -> verify -> result."""
     started = time.perf_counter()
     options = dict(options or {})
     scenario = load(name_or_path, root)

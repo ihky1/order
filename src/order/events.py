@@ -17,6 +17,7 @@ class Event:
     record_id: str
 
     def __post_init__(self) -> None:
+        """Reject empty identity fields at construction, where the bad adapter row is created."""
         for name in ("source", "entity", "kind", "message", "record_id"):
             if not str(getattr(self, name)).strip():
                 raise ValueError(f"Event.{name} must not be empty")
@@ -41,6 +42,7 @@ def timeline(
 
 
 def by_record(events: Iterable[Event]) -> dict[str, Event]:
+    """record_id -> first event; ids are expected unique, so a duplicate is a data bug."""
     index: dict[str, Event] = {}
     for e in events:
         index.setdefault(e.record_id, e)

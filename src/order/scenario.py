@@ -50,20 +50,24 @@ class Scenario:
 
     @property
     def true_candidate(self) -> Candidate:
+        """The one `role: true` candidate; `parse` guarantees exactly one exists."""
         return next(c for c in self.candidates if c.role == TRUE)
 
     @property
     def distractors(self) -> tuple[Candidate, ...]:
+        """Every `role: distractor` candidate: the plausible wrong answers the truth must beat."""
         return tuple(c for c in self.candidates if c.role == DISTRACTOR)
 
 
 def _require(data: dict, key: str, where: str) -> object:
+    """Fetch a required key or fail with its JSON path, so the author sees which field is missing."""
     if key not in data:
         raise ScenarioError(f"{where}: missing '{key}'")
     return data[key]
 
 
 def _timestamp(value: object, key: str, where: str) -> datetime:
+    """ISO 8601 only, naive: scenario windows use the same local clock as the adapters."""
     try:
         return datetime.fromisoformat(str(value))
     except ValueError:
@@ -71,6 +75,7 @@ def _timestamp(value: object, key: str, where: str) -> datetime:
 
 
 def parse(data: dict, where: str = "<scenario>") -> Scenario:
+    """Validate a scenario dict into the dataclass; every rule the anti-bias layer needs is enforced here."""
     if not isinstance(data, dict):
         raise ScenarioError(f"{where}: top level must be an object")
 
@@ -151,6 +156,7 @@ def parse(data: dict, where: str = "<scenario>") -> Scenario:
 
 
 def load(path: str | Path) -> Scenario:
+    """Read and parse one scenario file; IO and JSON errors become ScenarioError with the path."""
     path = Path(path)
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -160,6 +166,7 @@ def load(path: str | Path) -> Scenario:
 
 
 def check(paths: list[str]) -> int:
+    """`check` subcommand: print ok/FAIL per file and return non-zero if any file failed."""
     failed = 0
     for p in paths:
         try:

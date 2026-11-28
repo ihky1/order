@@ -53,6 +53,7 @@ def build_questions(hypotheses: Sequence[Hypothesis], obvious_explanation: str) 
 
 
 def _http_transport(payload: dict, api_key: str, base_url: str, timeout: float) -> tuple[int, dict]:
+    """One POST to System One: (status, body); HTTP errors come back as bodies, not raises."""
     request = urllib.request.Request(
         f"{base_url.rstrip('/')}/v1/systemone",
         data=json.dumps(payload).encode("utf-8"),
@@ -81,6 +82,7 @@ class JevClient:
         transport: Transport | None = None,
         timeout: float = 60.0,
     ) -> None:
+        """Configure the client; the key falls back to TYPESAFE_API_KEY, answers cache on disk."""
         self.api_key = api_key or os.environ.get("TYPESAFE_API_KEY", "")
         self.base_url = base_url or os.environ.get("JEV_BASE_URL") or os.environ.get("ORDER_JEV_BASE_URL") or DEFAULT_BASE_URL
         self.model = model
@@ -90,12 +92,14 @@ class JevClient:
         self._transport = transport
 
     def _cache_path(self, payload: dict) -> Path:
+        """sha256 of the exact payload, so a changed state or question never reuses an answer."""
         digest = hashlib.sha256(
             json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
         ).hexdigest()[:32]
         return self.cache_dir / f"{digest}.json"
 
     def system_one(self, state: dict, questions: dict) -> dict:
+        """Cache hit, offline miss, or a live call -> the raw answer body."""
         payload = {"model": self.model, "state": state, "questions": questions}
         path = self._cache_path(payload)
         if path.exists():

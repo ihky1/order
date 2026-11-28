@@ -14,6 +14,7 @@ TOKEN_BUDGET = 2500
 
 
 def _line(n: int, e: Event) -> str:
+    """One numbered timeline line; the bracket number is the only citation the reasoner can copy."""
     message = e.message if len(e.message) <= MAX_MESSAGE else e.message[: MAX_MESSAGE - 1] + "…"
     return f"[{n}] {e.timestamp:%H:%M:%S} [{e.source}] {e.entity}: {message}"
 

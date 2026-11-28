@@ -24,6 +24,7 @@ class Hypothesis:
 
 
 def _describe(kind: str, entity: str) -> str:
+    """Readable label for a generated hypothesis; used in prompts and reports."""
     return f"{kind.replace('_', ' ')} affecting {entity}"
 
 
@@ -52,6 +53,7 @@ def generate(
 
 
 def _seed(c: Candidate) -> Hypothesis:
+    """Wrap an authored scenario candidate as a hypothesis with no measured support."""
     return Hypothesis(
         id=c.id,
         description=c.description,

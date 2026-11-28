@@ -41,6 +41,7 @@ _KIND_BY_LABEL: tuple[tuple[str, str], ...] = (
 
 
 def kind_for_label(label: str) -> str:
+    """Map a dataset label to a coarse event kind; the only place domain words live."""
     lowered = label.strip().lower()
     for needle, kind in _KIND_BY_LABEL:
         if needle in lowered:
@@ -66,6 +67,7 @@ def parse_timestamp(raw: str) -> datetime:
 
 
 def _finite(value: str, column: str, fixes: list[str]) -> float:
+    """Parse a numeric cell; `Inf`/`NaN` become 0.0 and are recorded in `fixes`."""
     try:
         number = float(value)
     except (TypeError, ValueError):
@@ -86,6 +88,7 @@ def _record_id(src: str, dst: str, dport: str, label: str, bucket: datetime) -> 
 
 
 def _message(count: int, src: str, dst: str, dport: str, mean_pkts: float, bytes_total: float, bucket_seconds: int) -> str:
+    """One per-bucket sentence for Jev; raises if a non-finite value would reach the text."""
     text = (
         f"{count} flows from {src} to {dst}:{dport} in {bucket_seconds} s, "
         f"mean {mean_pkts:.0f} pkts, {bytes_total:.0f} payload bytes"
@@ -126,6 +129,7 @@ def load(
                 raise ValueError(f"{path}: required column {column!r} missing; have {header[:8]}...")
 
         def col(row: list[str], name: str) -> str:
+            """Whitespace-stripped cell by column name; the header carries stray spaces."""
             return row[index[name]].strip()
 
         for row in reader:

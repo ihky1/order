@@ -118,6 +118,11 @@ def check_citations():
     assert "comes after" in validate_chain(after, events)[0]
     aware = parse_chain([{"claim": "boom", "record_id": "r-1", "effect_at": "2017-07-04T14:00:30Z"}])
     assert validate_chain(aware, events) == [], "an offset-aware effect_at must still compare"
+    # An offset is read as wall-clock time, not converted: 14:05+03:00 is 14:05 in the timeline.
+    wall = parse_chain([{"claim": "boom", "record_id": "r-1", "effect_at": "2017-07-04T14:05:00+03:00"}])
+    assert validate_chain(wall, events) == [], "the offset must not shift the comparison by hours"
+    early = parse_chain([{"claim": "boom", "record_id": "r-1", "effect_at": "2017-07-04T13:55:00+03:00"}])
+    assert "comes after" in validate_chain(early, events)[0], "a real violation must still be caught"
 
 
 def check_jev():

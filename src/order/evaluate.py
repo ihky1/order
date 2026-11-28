@@ -53,6 +53,7 @@ _scenario_truths: dict[str, str] | None = None
 
 
 def _load_scenario_truths() -> dict[str, str]:
+    """Scenario id -> true candidate description, cached; unreadable files are skipped."""
     global _scenario_truths
     if _scenario_truths is None:
         truths: dict[str, str] = {}
@@ -217,7 +218,9 @@ class Aggregate:
 
 
 def aggregate(windows: list[WindowResult]) -> Aggregate:
+    """Per-window checks -> hit/total pairs; `None` means not measurable and leaves the denominator."""
     def tally(attr: str) -> tuple[int, int]:
+        """Count `True` results and non-`None` results (the denominator) for one check."""
         values = [getattr(w, attr) for w in windows]
         return sum(1 for v in values if v is True), sum(1 for v in values if v is not None)
 
@@ -299,18 +302,21 @@ def shape_errors(result: dict) -> list[str]:
 
 
 def _fmt_rate(hits: int, total: int) -> str:
+    """`hits/total = rate`, or `n/a` when the check never ran."""
     if total == 0:
         return "n/a"
     return f"{hits}/{total} = {hits / total:.2f}"
 
 
 def _fmt_yn(value: bool | None) -> str:
+    """yes / NO / n/a for a tri-state check; the capital NO makes a miss visible in a table."""
     if value is None:
         return "n/a"
     return "yes" if value else "NO"
 
 
 def print_report(windows: list[WindowResult], agg: Aggregate, source: str) -> None:
+    """The human table plus aggregate: this text is what the demo and docs quote."""
     print(f"results: {agg.windows} window(s) from {source}")
     print()
     print(f"{'window':<26} {'top-1':<7} {'top-3':<7} {'distr':<7} {'obvious':<9} {'cit':<7} {'truth p':<8} runtime")
@@ -339,6 +345,7 @@ def print_report(windows: list[WindowResult], agg: Aggregate, source: str) -> No
 
 
 def main(argv: list[str]) -> int:
+    """CLI entry: one result file or a directory of them -> report; non-zero if the path is missing."""
     path = Path(argv[1]) if len(argv) > 1 else DEFAULT_RESULTS_DIR
     if path.is_file():
         files = [path]

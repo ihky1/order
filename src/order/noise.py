@@ -25,6 +25,7 @@ def make_noisy(
     skew_seconds: int = 0,
     unrelated_incident: bool = False,
 ) -> tuple[Event, ...]:
+    """Duplicates + one skewed clock + one unrelated incident, re-sorted; deterministic per seed."""
     ordered = timeline(events)
     rng = random.Random(seed)
     noisy: list[Event] = list(ordered)

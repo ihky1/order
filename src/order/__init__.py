@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from order!")
+"""Order: dual-process root-cause discovery over one normalized event timeline."""

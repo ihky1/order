@@ -39,6 +39,7 @@ class Verification:
 
     @property
     def explained(self) -> bool:
+        """True only for `confirmed`: a rejection is a finding, not a failure of the run."""
         return self.verdict == "confirmed"
 
 
@@ -46,6 +47,7 @@ VERDICTS = {"confirmed", "rejected"}
 
 
 def build_messages(scenario: Scenario, ranked: Sequence[Ranked], events: Sequence[Event]) -> tuple[list[dict], dict[str, str]]:
+    """System + user prompt, plus the [n] -> record_id map the answer is translated through."""
     window = render(scenario, tuple(events), scenario.evidence)
     candidates = "\n".join(
         f"- {r.id}: p={r.p:.2f}, rarity={r.rarity:.2f}, genericity={r.genericness:.2f}"
@@ -87,6 +89,7 @@ def build_messages(scenario: Scenario, ranked: Sequence[Ranked], events: Sequenc
 
 
 def _http_chat(messages: list[dict], base_url: str, api_key: str, model: str, timeout: float) -> str:
+    """One chat completion -> its text; HTTP and response-shape errors become VerificationError."""
     request = urllib.request.Request(
         f"{base_url.rstrip('/')}/chat/completions",
         data=json.dumps({"model": model, "messages": messages, "temperature": 0}).encode("utf-8"),
@@ -115,6 +118,7 @@ class LLMClient:
         cache_dir: Path | str | None = None,
         offline: bool = False,
     ) -> None:
+        """Resolve base URL, key and model from arguments or the environment."""
         self.base_url = (
             base_url
             or os.environ.get("ORDER_LLM_BASE_URL")
@@ -129,6 +133,7 @@ class LLMClient:
         self.offline = offline
 
     def _cache_path(self, messages: list[dict]) -> Path | None:
+        """sha256 of model + messages: an offline replay reuses exactly the answer it recorded."""
         if self.cache_dir is None:
             return None
         payload = json.dumps({"model": self.model, "messages": messages}, sort_keys=True, ensure_ascii=False)
@@ -136,6 +141,7 @@ class LLMClient:
         return self.cache_dir / f"{digest}.json"
 
     def chat(self, messages: list[dict]) -> str:
+        """Cache hit, offline miss, or one completion; raises when no key is set."""
         path = self._cache_path(messages)
         if path is not None and path.exists():
             return json.loads(path.read_text(encoding="utf-8"))["content"]
@@ -159,6 +165,7 @@ class LLMClient:
 
 
 def _parse_json(text: str) -> dict:
+    """Parse the answer, tolerating a ```-fenced block; anything but a JSON object is an error."""
     cleaned = text.strip()
     if cleaned.startswith("```"):
         cleaned = cleaned.split("\n", 1)[1] if "\n" in cleaned else ""
@@ -173,6 +180,7 @@ def _parse_json(text: str) -> dict:
 
 
 def parse_verification(data: dict, ranked: Sequence[Ranked]) -> Verification:
+    """Validate the answer's shape and vocabulary; the semantic checks run later in `verify`."""
     hypothesis_id = str(data.get("hypothesis_id", ""))
     known = {r.id for r in ranked}
     if hypothesis_id not in known:
@@ -255,6 +263,7 @@ def _check_override(verification: Verification, ranked: Sequence[Ranked], events
 
 
 def _check_refuted(verification: Verification, ranked: Sequence[Ranked]) -> None:
+    """Reject a pick whose own evidence is temporally impossible in this window."""
     pick = next((r for r in ranked if r.id == verification.hypothesis_id), None)
     if pick is not None and pick.refuted:
         raise VerificationError(
@@ -269,6 +278,7 @@ def verify(
     llm: LLMClient,
     attempts: int = 2,
 ) -> Verification:
+    """Ask, check mechanically, and re-ask once with the error: the model gets one repair attempt."""
     messages, id_map = build_messages(scenario, ranked, events)
     last_error = ""
     for attempt in range(attempts):

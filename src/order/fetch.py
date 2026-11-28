@@ -39,6 +39,7 @@ class FetchError(RuntimeError):
 
 
 def _progress(done: int, total: int | None) -> None:
+    """Single-line MiB progress, printed every 32 MiB so a 271 MB download stays readable."""
     if total:
         print(f"\r  {done / (1 << 20):6.1f} / {total / (1 << 20):.1f} MiB", end="", flush=True)
     else:
@@ -119,11 +120,13 @@ def extract_day(day: str, force: bool = False, raw_dir: str | Path = RAW_DIR) ->
 
 
 def fetch(day: str, force: bool = False, raw_dir: str | Path = RAW_DIR) -> Path:
+    """Download-once then extract-one-day: the only call the CLI needs."""
     download_zip(force=force, raw_dir=raw_dir)
     return extract_day(day, force=force, raw_dir=raw_dir)
 
 
 def main(argv: list[str] | None = None) -> int:
+    """CLI entry for `order fetch`; returns non-zero instead of raising on a network failure."""
     import argparse
 
     parser = argparse.ArgumentParser(prog="order fetch", description=__doc__)

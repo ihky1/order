@@ -39,6 +39,7 @@ class FieldMap:
 
 
 def _parse_ts(raw: str, mapping: FieldMap) -> datetime:
+    """ISO 8601 by default, or the field map's explicit `strptime` format."""
     if mapping.time_format:
         return datetime.strptime(raw, mapping.time_format)
     return datetime.fromisoformat(raw)
@@ -96,6 +97,7 @@ def load_all(
 
 
 def _jsonl_rows(path: Path, notes: list[str]) -> Iterator[tuple[int, dict]]:
+    """Yield (line number, record) per JSON object; bad lines go to `notes`, not to the caller."""
     with path.open(encoding="utf-8") as handle:
         for line_no, line in enumerate(handle, start=1):
             line = line.strip()
@@ -113,6 +115,7 @@ def _jsonl_rows(path: Path, notes: list[str]) -> Iterator[tuple[int, dict]]:
 
 
 def _csv_rows(path: Path, notes: list[str]) -> Iterator[tuple[int, dict]]:
+    """Yield (line number, record) with stripped names; line 1 is the header, data starts at 2."""
     with path.open(encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
         reader.fieldnames = [name.strip() for name in (reader.fieldnames or [])]

@@ -27,6 +27,7 @@ USAGE = "usage: python -m order <fetch|run|scenarios> [options]"
 
 
 def _on_off(value: str) -> bool:
+    """argparse type for the on/off flags, so `--noise nope` fails at parse time."""
     normalised = value.strip().lower()
     if normalised in ("on", "true", "1", "yes", "y"):
         return True
@@ -36,6 +37,7 @@ def _on_off(value: str) -> bool:
 
 
 def _run(args: argparse.Namespace) -> int:
+    """`order run`: one JSON object on stdout, human notes on stderr, optional `--out` copy."""
     options = {
         "source": args.source,
         "noise": args.noise,
@@ -60,6 +62,7 @@ def _run(args: argparse.Namespace) -> int:
 
 
 def _scenarios(args: argparse.Namespace) -> int:
+    """`order scenarios`: the picker's list, as plain text or `--json`."""
     cards = list_scenarios()
     if args.json:
         print(json.dumps({"scenarios": cards}, ensure_ascii=False, indent=2))
@@ -70,6 +73,7 @@ def _scenarios(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Command dispatch; `.env` is loaded only for the commands that call an API."""
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv:
         print(USAGE, file=sys.stderr)

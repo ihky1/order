@@ -28,6 +28,7 @@ class Ranked:
 
 
 def _stats(kinds: tuple[str, ...], counts: dict[str, int], total: int) -> tuple[float, float]:
+    """Rarity (mean log inverse frequency) and genericness (share of the timeline) of a candidate."""
     if not kinds or not total:
         return 0.0, 0.0
     rarity = sum(log(total / max(counts.get(k, 1), 1)) for k in kinds) / len(kinds)
@@ -73,6 +74,9 @@ def rank(
     lam: float = LAMBDA_RARITY,
     mu: float = MU_GENERICNESS,
 ) -> list[Ranked]:
+    """Base score = log p + λ·rarity − μ·genericness.
+
+    Refutations are judged against the best base score, not against each other."""
     event_list = list(events)
     counts: dict[str, int] = {}
     total = 0
@@ -81,6 +85,7 @@ def rank(
         total += 1
 
     def score_for(h: Hypothesis, reason: str | None) -> float:
+        """One candidate's score; a refutation subtracts a fixed penalty instead of zeroing the score."""
         p = max(float(probabilities.get(h.id, 0.0)), P_FLOOR)
         rarity, genericness = _stats(h.kinds, counts, total)
         return log(p) + lam * rarity - mu * genericness - (REFUTE_PENALTY if reason else 0.0)
@@ -120,6 +125,7 @@ def too_easy(explains_all: float, ranked: Sequence[Ranked], threshold: float = 0
 
 
 def promote(ranked: Sequence[Ranked], promoted_id: str | None) -> list[Ranked]:
+    """Move the chosen candidate first and keep the rest by score; no-op when nothing is promoted."""
     if not promoted_id:
         return list(ranked)
     return sorted(ranked, key=lambda r: (r.id != promoted_id, -r.score, r.id))
