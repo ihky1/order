@@ -20,13 +20,7 @@ The hidden cause of a window is resolved with this precedence:
   1. a candidate marked ``role: "true"`` (what real pipeline output should carry);
   2. a candidate whose ``cause`` equals the true candidate's description in
      ``scenarios/<id>.json``;
-  3. the bundled mock fixtures carry neither, so the hidden cause is declared
-     per fixture in ``TRUTH_BY_SCENARIO``.
-
-Today's fixtures are mocks: their probabilities differ from the real runs
-quoted in docs/devpost.md. Once #21 serves real output and #31 regenerates the
-fixtures, the per-window ``truth p`` column reproduces that table
-(0.96 / 0.81 / 0.95) with no change here.
+  3. otherwise the window is not measurable: the metric prints ``n/a`` with a note.
 """
 
 from __future__ import annotations
@@ -43,12 +37,6 @@ from .scenario import load as load_scenario
 
 DEFAULT_RESULTS_DIR = Path("ui/fixtures")
 SCENARIOS_DIR = Path("scenarios")
-
-TRUTH_BY_SCENARIO = {
-    "tuesday-ssh-patator": "c1",
-    "wednesday-slowloris": "c1",
-    "checkout-cache": "c1",
-}
 
 _scenario_truths: dict[str, str] | None = None
 
@@ -81,8 +69,6 @@ def resolve_truth(result: dict) -> tuple[str | None, str]:
         for candidate in candidates:
             if isinstance(candidate, dict) and str(candidate.get("cause")) == truth_description:
                 return str(candidate.get("id")), "scenario cause text"
-    if scenario_id in TRUTH_BY_SCENARIO:
-        return TRUTH_BY_SCENARIO[scenario_id], "fixture map"
     return None, "no ground truth found"
 
 
@@ -327,13 +313,6 @@ def main(argv: list[str]) -> int:
 
     windows = [evaluate_result(data, name=name) for name, data in results]
     print_report(windows, aggregate(windows), str(path))
-
-    engines = {str((data.get("meta") or {}).get("engine") or "") for _, data in results}
-    if engines and engines <= {"mock-fixture"}:
-        print()
-        print("(mock fixtures - per-window probabilities differ from the real runs")
-        print(" quoted in docs/devpost.md until fixtures are regenerated from real")
-        print(" pipeline output)")
     return 0
 
 

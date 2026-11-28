@@ -33,19 +33,26 @@ def result_a() -> dict:
 
 
 def result_b() -> dict:
-    """No role "true": truth comes from the fixture map (checkout-cache -> c1),
-    and the pipeline answers with the obvious cause instead of the truth."""
+    """Truth has role "true" but is ranked second: the pipeline answers with the obvious cause instead of the truth."""
     data = copy.deepcopy(result_a())
     data["scenario"]["id"] = "checkout-cache"
     truth, distractor = data["candidates"]
     truth["id"] = "c1"
-    truth.pop("role")
     truth["p_jev"] = 0.2
     distractor["id"] = "c2"
     distractor["p_jev"] = 0.99
     data["verdict"]["root_cause"] = "The obvious story"
     data["verdict"]["citations"] = [{"claim": "x", "record_id": "nope"}]
     data["meta"]["runtime_ms"] = 300
+    return data
+
+
+def result_unresolvable() -> dict:
+    """No role "true" and no matching scenario on disk: the truth is not measurable, the metrics print n/a."""
+    data = copy.deepcopy(result_a())
+    data["scenario"]["id"] = "not-a-real-scenario"
+    data["candidates"][0].pop("role")
+    data["candidates"][1].pop("role")
     return data
 
 
@@ -95,6 +102,15 @@ def check_deterministic():
     assert evaluate_result(result_b()) == evaluate_result(result_b())
 
 
+def check_unresolvable_truth():
+    """The fixture map is gone (#37): an unidentified truth degrades to notes, never to a wrong metric."""
+    w = evaluate_result(result_unresolvable(), name="not-a-real-scenario")
+    assert w.top1 is None and w.top3 is None and w.truth_p is None, w
+    assert any("no ground truth found" in note for note in w.notes), w.notes
+    agg = aggregate([w])
+    assert (agg.top1_hits, agg.top1_total) == (0, 0), agg
+
+
 def check_score_precedence():
     assert candidate_score({"id": "x", "p_jev": 0.5, "score": -1.5}, {}) == -1.5
     computed = candidate_score({"id": "x", "p_jev": 0.5, "rarity": 0.5, "genericness": 0.5}, {})
@@ -110,5 +126,6 @@ if __name__ == "__main__":
     check_aggregate()
     check_metric_excluded_when_not_applicable()
     check_deterministic()
+    check_unresolvable_truth()
     check_score_precedence()
     print("evaluate: ok")

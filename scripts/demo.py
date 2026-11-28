@@ -1,24 +1,27 @@
-"""Demo driver: obvious-only vs full pipeline, captured as order.evaluate-ready artifacts.
+"""Demo driver: obvious-only vs the full pipeline, captured as order.evaluate-ready artifacts.
 
     py scripts/demo.py                          # all scenarios, both modes, then score both sets
     py scripts/demo.py --scenario tuesday-ssh   # one scenario
-    py scripts/demo.py --offline                # cached Jev answers only, no network
+    py scripts/demo.py --offline                # replay both model layers from the committed caches
 
-Assembles the existing core pieces exactly as the pipeline defines them:
-state.render -> jev.build_questions -> JevClient.system_one (cached) ->
-rank.rank (anti-bias, temporal refutation) -> verify.verify (System 2,
-validated citations). The one-command runner (#21) will supersede the run
-part; until then this driver is the demo harness.
+One producer per story (#37): the `full` mode IS `order.runner.run_scenario` --
+the same scenario load, the same event adapters, the same candidate pool
+(authored + generated bursts), the same Jev/System 2 caches as `python -m order
+run` and the UI fixtures. Candidate sets and cache keys cannot diverge because
+there is nothing left to diverge.
 
 Modes
   obvious-only  accept the obvious explanation - the story a human stops at.
-                No Jev, no ranking. In every shipped scenario that story is
-                the distractor, so the baseline believes it (p=1.0) and the
-                truth gets nothing. This encodes blind acceptance, not a
-                measurement.
-  full          System 1 (Jev choice, cached) + anti-bias ranking + mechanical
-                temporal refutation + System 2 verdict whose citation chain is
-                validated against the events by verify.py itself.
+                No model calls. In every shipped scenario that story is the
+                distractor, so the baseline believes it (p=1.0) and the truth
+                gets nothing. This encodes blind acceptance, not a measurement.
+  full          the runner lane: System 1 (Jev, cached) -> anti-bias rank with
+                the too-easy rule -> System 2 verdict with guard-validated
+                overrides and validated citations. On a total System 2 outage
+                the run keeps a mechanical artifact that cites nothing: the
+                scenario's evidence belongs to the true cause, not to whatever
+                leads the ranking, so decorating the verdict with it would be
+                the exact mis-citation #37 removed.
 
 Artifacts land in docs/demo/artifacts/<mode>/<scenario>.json (the
 ui/adapters/contract.js shape) and are scored with
@@ -30,7 +33,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
 import subprocess
 import sys
 import time
@@ -40,20 +42,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from order import candidates, jev, rank, scenario, verify  # noqa: E402
-from order.adapters import cicids, logfile  # noqa: E402
-from order.citations import Claim, validate_chain  # noqa: E402
+from order import candidates, jev, rank, runner, scenario  # noqa: E402
 from order.events import by_record  # noqa: E402
 from order.state import render as state_render  # noqa: E402
+from order.verify import VerificationError  # noqa: E402
 
 ARTIFACTS = ROOT / "docs" / "demo" / "artifacts"
-
-DAY_FILES = {
-    "tuesday-ssh": "Tuesday-WorkingHours.pcap_ISCX.csv",
-    "wednesday-slowloris": "Wednesday-workingHours.pcap_ISCX.csv",
-    "thursday-web": "Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv",
-}
-LINE_NUMBER = re.compile(r"^\[(\d+)\]")
+CACHE_DIR = ROOT / "data" / "cache"
 
 
 def load_dotenv() -> None:
@@ -66,24 +61,6 @@ def load_dotenv() -> None:
         if line and not line.startswith("#") and "=" in line:
             key, _, value = line.partition("=")
             os.environ.setdefault(key.strip(), value.strip())
-
-
-def load_events(scenario: scenario.Scenario) -> list:
-    """The whole source file, not just the scenario window: window filtering happens later, in state.render."""
-    if scenario.id in DAY_FILES:
-        path = ROOT / "data" / "raw" / DAY_FILES[scenario.id]
-        if not path.exists():
-            raise SystemExit(f"{scenario.id}: raw day file missing, run: python -m order fetch first ({path})")
-        return list(cicids.load(path))
-    if scenario.id == "checkout-cache":
-        return list(logfile.load(ROOT / "scenarios" / "checkout-cache" / "events.jsonl"))
-    raise SystemExit(f"no adapter mapping for scenario {scenario.id!r}")
-
-
-def seed_hypotheses(scn: scenario.Scenario):
-    """The scenario's own candidates as hypotheses (no generated bursts: the
-    captured runs quote the same three-cause methodology as docs/devpost.md)."""
-    return candidates.pool(scn, (), ())
 
 
 def event_payload(events: list, keep_ids) -> tuple[dict, list]:
@@ -111,16 +88,6 @@ def event_payload(events: list, keep_ids) -> tuple[dict, list]:
     return {e["record_id"]: e for e in entries}, entries
 
 
-def rendered_record_ids(rendered: dict) -> list[str]:
-    """Record ids actually shown in the rendered state, parsed back from the numbered lines via id_map."""
-    ids = []
-    for line in rendered["state"]["events"]:
-        match = LINE_NUMBER.match(line)
-        if match:
-            ids.append(rendered["id_map"][match.group(1)])
-    return ids
-
-
 def obvious_only_result(scn: scenario.Scenario, events: list) -> dict:
     """Blind acceptance, no model calls: the distractor story wins at p=1.0, everyone else gets 0.0 with score = log(P_FLOOR) so order.evaluate can rank without shape warnings -- the baseline's belief, not a measurement."""
     started = time.perf_counter()
@@ -139,8 +106,7 @@ def obvious_only_result(scn: scenario.Scenario, events: list) -> dict:
                 "score": round(log(max(p, rank.P_FLOOR)), 4),
             }
         )
-    keep = list(scn.evidence)
-    events_map, window_list = event_payload(events, keep)
+    events_map, window_list = event_payload(events, list(scn.evidence))
     return {
         "schema_version": 1,
         "scenario": {"id": scn.id, "window": {"start": scn.start.isoformat(), "end": scn.end.isoformat()}},
@@ -166,105 +132,69 @@ def obvious_only_result(scn: scenario.Scenario, events: list) -> dict:
 
 
 def full_result(scn: scenario.Scenario, events: list, offline: bool) -> tuple[dict, list[str]]:
-    """Cached Jev -> anti-bias rank -> System 2 with guard-validated overrides; returns (artifact, warnings). A VerificationError never kills the run: the mechanical leader stands with scenario-evidence citations."""
-    warnings: list[str] = []
-    started = time.perf_counter()
-
-    seeds = seed_hypotheses(scn)
-    rendered = state_render(scn, events, scn.evidence)
-    questions = jev.build_questions(seeds, scn.obvious_explanation)
-    client = jev.JevClient(offline=offline)
-    answer = client.system_one(rendered["state"], questions)
-    answers = answer.get("answers", answer)
-
-    probabilities = rank.probabilities_from_choice(answers["best_explanation"])
-    ranked = rank.rank(seeds, probabilities, events)
-    fits_anything = float(answers["fits_anything"]["noul"])
-    explains_all = float(answers["explains_all"]["noul"])
-
-    verdict_id = ranked[0].id
-    confidence = ranked[0].p
-    claims: tuple[Claim, ...] = ()
+    """The runner lane verbatim; returns (artifact, warnings). A total System 2 outage degrades to mechanical_result -- Jev errors and data errors stay loud."""
     try:
-        # Jev replays from the shared cache (offline); System 2 is cache-first
-        # and goes live on a miss, recording its answers so later runs replay.
-        llm = verify.LLMClient(cache_dir=ROOT / "data" / "cache" / "verify")
-        verification = verify.verify(scn, ranked, events, llm)
-        verdict_id = verification.hypothesis_id
-        confidence = verification.confidence
-        claims = verification.claims
-        if verification.hypothesis_id != ranked[0].id:
-            ranked = rank.promote(ranked, verification.hypothesis_id)
-    except Exception as e:  # noqa: BLE001 - the demo must produce an artifact regardless
-        warnings.append(f"System 2 unavailable, mechanical verdict kept: {type(e).__name__}: {e}")
-        claims = tuple(
-            Claim(f"Scenario evidence supporting {verdict_id}", record_id, None)
-            for record_id in scn.evidence
+        result = runner.run_scenario(
+            scn.id,
+            root=ROOT,
+            events=events,
+            offline=offline,
+            cache_dir=CACHE_DIR,
+            options={"noise": True, "distractor": True},
         )
-        errors = validate_chain(claims, events)
-        if errors:
-            warnings.append(f"fallback citations invalid: {errors}")
+        return result, []
+    except verify.VerificationError as e:
+        warning = f"System 2 unavailable, mechanical verdict kept: {type(e).__name__}: {e}"
+        return mechanical_result(scn, events, offline), [warning]
 
-    confirmed = next(c for c in scn.candidates if c.id == verdict_id)
-    if claims:
-        cited_ids = [c.record_id for c in claims]
-    else:
-        cited_ids = []
-    keep = list(dict.fromkeys(list(scn.evidence) + cited_ids + rendered_record_ids(rendered)))
-    events_map, window_list = event_payload(events, keep)
 
-    candidates_out = []
-    for c, r in zip(scn.candidates, [next(x for x in ranked if x.id == c.id) for c in scn.candidates]):
-        candidates_out.append(
-            {
-                "id": c.id,
-                "cause": c.description,
-                "role": c.role,
-                "p_jev": r.p,
-                "rarity": round(r.rarity, 4),
-                "genericness": round(r.genericness, 4),
-                "score": round(r.score, 4),
-                "refuted": r.refuted,
-            }
-        )
+def mechanical_result(scn: scenario.Scenario, events: list, offline: bool) -> dict:
+    """The runner's exact steps minus System 2, so candidate sets and cache keys still cannot diverge (#37)."""
+    started = time.perf_counter()
+    window = runner.prepare_events(scn, events, noise=True)
+    hypotheses = candidates.pool(scn, window, candidates.generate(window))
+    rendered = state_render(scn, window, scn.evidence)
+    questions = jev.build_questions(hypotheses, scn.obvious_explanation)
+    body = jev.JevClient(cache_dir=CACHE_DIR / "jev", offline=offline).system_one(
+        rendered["state"], questions
+    )
+    answers = body.get("answers", body)
+    probabilities = rank.probabilities_from_choice(answers["best_explanation"])
+    explains_all = float(answers["explains_all"]["noul"])
+    ranked = rank.rank(hypotheses, probabilities, window, explains_all=explains_all)
 
-    result = {
+    roles = {c.id: c.role for c in scn.candidates}
+    descriptions = {h.id: h.description for h in hypotheses}
+    leader = ranked[0]
+    return {
         "schema_version": 1,
         "scenario": {"id": scn.id, "window": {"start": scn.start.isoformat(), "end": scn.end.isoformat()}},
         "weights": {"lambda": rank.LAMBDA_RARITY, "mu": rank.MU_GENERICNESS},
         "obvious": {"cause": scn.obvious_explanation},
-        "candidates": candidates_out,
-        "verdict": {
-            "root_cause": confirmed.description,
-            "confidence": confidence,
-            "citations": [
-                {"claim": c.text, "record_id": c.record_id, "effect_at": c.effect_at.isoformat() if c.effect_at else None}
-                for c in claims
-            ],
-        },
-        "citations": [
-            {"claim": c.text, "record_id": c.record_id, "effect_at": c.effect_at.isoformat() if c.effect_at else None}
-            for c in claims
+        "candidates": [
+            {
+                "id": r.id,
+                "cause": descriptions[r.id],
+                "role": roles.get(r.id, "candidate"),
+                "p_jev": round(r.p, 6),
+                "score": round(r.score, 6),
+            }
+            for r in ranked
         ],
-        "events": events_map,
-        "window": window_list,
+        # No citations on purpose: the scenario's evidence supports the true cause,
+        # not whatever leads mechanically - the old fallback mis-cited exactly that (#37).
+        "verdict": {"root_cause": descriptions[leader.id], "confidence": round(leader.p, 6), "citations": []},
+        "citations": [],
+        "events": {},
+        "window": [],
         "meta": {
-            "engine": "demo-driver",
+            "engine": "demo-driver (mechanical fallback)",
             "mode": "full",
             "offline": offline,
             "runtime_ms": round((time.perf_counter() - started) * 1000, 1),
-            "jev": {
-                "model": answer.get("model", ""),
-                "fits_anything": fits_anything,
-                "explains_all": explains_all,
-                "shown_events": rendered["shown"],
-                "total_events": rendered["total"],
-                "estimated_tokens": rendered["estimated_tokens"],
-            },
-            "system2": "verified" if claims and not warnings else "fallback",
+            "system2": "fallback",
         },
     }
-    return result, warnings
 
 
 def score(mode_dir: Path) -> str:
@@ -295,8 +225,8 @@ def main(argv: list[str] | None = None) -> int:
     modes = ["obvious-only", "full"] if args.mode == "both" else [args.mode]
 
     for scenario_id in ids:
-        scn = scenario.load(ROOT / "scenarios" / f"{scenario_id}.json")
-        events = load_events(scn)
+        scn = runner.load(scenario_id, root=ROOT)
+        events = runner.load_events(scn, root=ROOT, offline=args.offline)
         print(f"[{scenario_id}] {len(events)} events loaded")
         for mode in modes:
             out_dir = args.out / mode
