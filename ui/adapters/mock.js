@@ -63,9 +63,10 @@ const applyTooEasyRule = (candidates) => {
   };
 };
 
-const buildWindow = (events, state) =>
+/** The recorded `window` is the timeline the toggles filter; `events` only resolves click-through ids. */
+const buildWindow = (window, state) =>
   byTime(
-    events.filter(
+    window.filter(
       (event) => (state.noise || !event.noise) && (state.source === "all" || event.source === state.source),
     ),
   );
@@ -82,7 +83,6 @@ const injectBrokenCitation = (citations) => [
 
 export const applyOptions = (fixture, state) => {
   const weights = fixture.weights ?? DEFAULT_WEIGHTS;
-  const events = Object.values(fixture.events);
   const candidates = rankCandidates(
     fixture.candidates.filter((candidate) => state.distractor !== false || candidate.role !== "distractor"),
     weights,
@@ -100,7 +100,7 @@ export const applyOptions = (fixture, state) => {
     verdict: { ...fixture.verdict, citations },
     citations,
     events: fixture.events,
-    window: buildWindow(events, state),
+    window: buildWindow(fixture.window, state),
     meta: { ...fixture.meta, runtime_ms: Math.round(fixture.meta.runtime_ms * (state.noise === false ? 0.94 : 1)) },
   };
 };

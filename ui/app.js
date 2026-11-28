@@ -50,13 +50,16 @@ const openRecord = (citation, record) => drawer.open(citation, record);
 /**
  * The contract allows citations either at the top level or inside the verdict,
  * and treats meta/weights as optional. Normalise once so no component has to
- * care which shape the pipeline returned.
+ * care which shape the pipeline returned. Exported for the boundary checks a
+ * contract change needs (`validateResult` runs on the normalised shape).
  */
-const normalizeResult = (raw) => ({
-  ...raw,
+export const normalizeResult = (raw) => ({  ...raw,
   citations: raw.citations ?? raw.verdict?.citations ?? [],
   sources: raw.sources ?? [],
   weights: raw.weights ?? { lambda: 0.35, mu: 0.6 },
+  // renderStatus reads these directly; a core that omits `options` must degrade
+  // to the defaults, not to a TypeError that reads like a transport failure.
+  options: { noise: true, distractor: true, source: "all", breakCitation: false, ...raw.options },
   window: raw.window ?? Object.values(raw.events ?? {}),
   meta: { engine: "unknown", runtime_ms: Number.NaN, offline: false, token_estimate: 0, ...raw.meta },
 });

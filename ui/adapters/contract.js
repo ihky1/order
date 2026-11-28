@@ -6,7 +6,9 @@
  * Python mirror: `order.runner.validate_result` — the one port `order.evaluate`
  * also calls (`shape_errors`). `tests/test_runner.py::check_contract_files` runs
  * both over every recorded result and checks a removed field is named, so change
- * this table and the Python one together in a single commit.
+ * this table and the Python one together in a single commit. `normalizeResult`
+ * fills optional fields with defaults first, so only a *malformed* value
+ * (e.g. `options.noise: "yes"`) reaches the banner.
  */
 
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -25,6 +27,9 @@ const CHECKS = [
   ["verdict.citations", (r) => isArray(r.verdict?.citations ?? r.citations), "citations must be an array"],
   ["events", (r) => isObject(r.events), "events must be a record_id keyed object"],
   ["window", (r) => isArray(r.window), "window must be an array of events"],
+  ["options", (r) => r.options === undefined || isObject(r.options), "options must be an object when present"],
+  ["options.noise", (r) => r.options?.noise === undefined || typeof r.options?.noise === "boolean", "options.noise must be a boolean when present"],
+  ["options.distractor", (r) => r.options?.distractor === undefined || typeof r.options?.distractor === "boolean", "options.distractor must be a boolean when present"],
 ];
 
 /** @returns {{ok: boolean, errors: string[]}} */

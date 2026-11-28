@@ -60,12 +60,19 @@ core is a diagnostic, not a guessing game.
   "events": { "<record_id>": { "record_id", "timestamp", "source", "entity",
                                "kind", "message", "noise" } },
   "window": [ /* events after source/noise filters */ ],
+  "options": { "source", "noise", "distractor", "breakCitation" },
   "meta": { "engine", "runtime_ms", "offline", "token_estimate", "generated_at" }
 }
 ```
 
-`events` is the full map so citations can resolve; `window` is what the operator
-sees after filters. `score` is computed as
+`events` is the click-through map, not a window copy (#39): it holds exactly the
+records a citation, a candidate's supporting chip or a rejected alternative
+points at, so every clickable id resolves while the fixture stays small
+(`window` carries the full timeline the operator sees). `options` echoes the
+run request; a core that omits it is legal and `app.js` normalizes it to
+defaults (`noise: true, distractor: true, source: "all"`) — only a present-but-
+malformed value, e.g. `options.noise: "yes"`, is named by the contract banner
+(#38). `score` is computed as
 `log p_jev + λ·rarity − μ·genericness` — in the mock it is recomputed from the
 fixture weights, which is also how the real ranking should be displayed.
 
@@ -91,7 +98,16 @@ which is what proves #18).
 
 The three network fixtures are output of `python -m order run --offline`, so the
 candidate probabilities, verdict and citations match the recorded run and the
-devpost table. `checkout-cache` is a hand-curated timeline, not a captured
+devpost table:
+
+```
+python -m order run --scenario tuesday-ssh      --offline --out ui/fixtures/tuesday-ssh-patator.json
+python -m order run --scenario wednesday-slowloris --offline --out ui/fixtures/wednesday-slowloris.json
+python -m order run --scenario thursday-web     --offline --out ui/fixtures/thursday-web.json
+```
+
+(`--out` writes compact JSON; the files are machine-generated, and whitespace
+doubled their size.) `checkout-cache` is a hand-curated timeline, not a captured
 incident, so it carries `"illustrative": true` and the UI renders an
 **illustrative** badge next to the domain chip. The flag is in the data, not a
 hard-coded exception.

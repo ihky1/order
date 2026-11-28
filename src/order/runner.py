@@ -463,6 +463,7 @@ def build_result(
         for name in scenario.sources
     ]
     candidates.sort(key=lambda c: c["rank"])
+    alternatives = _alternatives(ordered, hypotheses, verification, window)
 
     noise_off = not bool(options.get("noise", True))
     source_filter = str(options.get("source", "all"))
@@ -486,7 +487,14 @@ def build_result(
         else None
     )
 
-    events = {e.record_id: _event_row(e, scenario) for e in window}
+    # `events` is the click-through map: every record id the UI resolves outside the
+    # rendered `window` — citations, candidates' supporting chips, rejected alternatives'
+    # evidence. Shipping the whole window here duplicated it (2.2 MB fixtures) for rows
+    # the board never opens through this map (#39). The window array itself stays complete.
+    clickable = {c["record_id"] for c in citations}
+    clickable.update(rid for c in candidates for rid in c["supporting_event_ids"])
+    clickable.update(rid for alt in alternatives for rid in alt["evidence_ids"])
+    events = {e.record_id: _event_row(e, scenario) for e in window if e.record_id in clickable}
     result = {
         "schema_version": 1,
         "scenario": {
@@ -513,7 +521,7 @@ def build_result(
             "root_cause": root_cause,
             "confidence": round(verification.confidence, 6),
             "reasoning": " ".join(reasoning_parts),
-            "alternatives": _alternatives(ordered, hypotheses, verification, window),
+            "alternatives": alternatives,
             "citations": citations,
         },
         "citations": citations,
@@ -563,6 +571,9 @@ def validate_result(result: Mapping[str, Any]) -> list[str]:
     window = scenario.get("window") if isinstance(scenario.get("window"), Mapping) else {}
     candidates = result.get("candidates") if isinstance(result.get("candidates"), list) else []
     verdict = result.get("verdict") if isinstance(result.get("verdict"), Mapping) else {}
+    # `options` is the run request echoed back; a core may omit it and the UI defaults it
+    # (issue #38), so absence is legal — only a present-but-malformed value is named here.
+    options = result.get("options") if isinstance(result.get("options"), Mapping) else {}
     citations = verdict.get("citations")
     if citations is None:
         citations = result.get("citations")
@@ -600,6 +611,17 @@ def validate_result(result: Mapping[str, Any]) -> list[str]:
         ("verdict.citations", isinstance(citations, list), "citations must be an array"),
         ("events", isinstance(result.get("events"), Mapping), "events must be a record_id keyed object"),
         ("window", isinstance(result.get("window"), list), "window must be an array of events"),
+        ("options", result.get("options") is None or isinstance(result.get("options"), Mapping), "options must be an object when present"),
+        (
+            "options.noise",
+            "noise" not in options or isinstance(options.get("noise"), bool),
+            "options.noise must be a boolean when present",
+        ),
+        (
+            "options.distractor",
+            "distractor" not in options or isinstance(options.get("distractor"), bool),
+            "options.distractor must be a boolean when present",
+        ),
     ]
     errors = [f"{name}: {message}" for name, ok, message in checks if not ok]
     for index, citation in enumerate(citations if isinstance(citations, list) else []):

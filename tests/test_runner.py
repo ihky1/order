@@ -108,7 +108,14 @@ def check_live_and_replay(tmp: Path):
     assert live["citations"][0]["record_id"] == "s-1"
     assert live["events"]["s-1"]["kind"] == "silent"
     assert live["obvious"]["cause"] == "A backup burst saturates the link."
-    assert any(row["noise"] for row in live["events"].values()), "background flow must be labelled noise"
+    assert any(row["noise"] for row in live["window"]), "background flow must be labelled noise"
+    # `events` is the click-through map, not a copy of the window (#39): exactly the records
+    # a citation, a supporting chip or a rejected alternative points at, all inside `window`.
+    referenced = {c["record_id"] for c in live["citations"]}
+    referenced |= {rid for c in live["candidates"] for rid in c["supporting_event_ids"]}
+    referenced |= {rid for alt in live["verdict"]["alternatives"] for rid in alt["evidence_ids"]}
+    assert set(live["events"]) == referenced, (set(live["events"]), referenced)
+    assert referenced <= {row["record_id"] for row in live["window"]}
 
     replayed = run_scenario(
         "demo",
@@ -266,11 +273,19 @@ def check_contract_mirror():
         "verdict": {"root_cause": "c", "citations": [{"record_id": "r", "claim": "c"}]},
         "events": {},
         "window": [],
+        "options": {"noise": True, "distractor": True},
     }
     assert validate_result(result) == []
     broken = dict(result, candidates=[{"cause": "c"}])
     errors = validate_result(broken)
     assert any("p_jev" in error for error in errors) and any("score" in error for error in errors)
+    # A malformed value must be named by the mirror, not silently accepted (issue #38).
+    # A *missing* options object stays legal: the UI defaults it (normalizeResult), and
+    # recorded results that predate the field must keep passing (check_contract_files).
+    malformed = dict(result, options={"noise": "yes", "distractor": True})
+    assert any("options.noise" in error for error in validate_result(malformed))
+    missing = {k: v for k, v in result.items() if k != "options"}
+    assert validate_result(missing) == []
 
 
 def check_contract_files():
