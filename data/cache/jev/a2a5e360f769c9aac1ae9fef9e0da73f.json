@@ -1,0 +1,23 @@
+{
+  "model": "jev-recorded-2026-11-28",
+  "answers": {
+    "best_explanation": {
+      "type": "choice",
+      "choice": "ssh_patator",
+      "confidence": 0.96,
+      "probabilities": {
+        "ssh_patator": 0.96,
+        "user_typo": 0.04,
+        "expired_key": 0.0
+      }
+    },
+    "fits_anything": {
+      "type": "noul",
+      "noul": 0.42
+    },
+    "explains_all": {
+      "type": "noul",
+      "noul": 0.02
+    }
+  }
+}

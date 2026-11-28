@@ -45,19 +45,21 @@ def _progress(done: int, total: int | None) -> None:
         print(f"\r  {done / (1 << 20):6.1f} MiB", end="", flush=True)
 
 
-def download_zip(force: bool = False, url: str = MIRROR_URL) -> Path:
+def download_zip(force: bool = False, url: str = MIRROR_URL, raw_dir: str | Path = RAW_DIR) -> Path:
     """Download the mirror zip once. Skips when the file already exists."""
-    RAW_DIR.mkdir(parents=True, exist_ok=True)
-    if ZIP_PATH.exists() and ZIP_PATH.stat().st_size > 0 and not force:
-        print(f"zip already present: {ZIP_PATH} ({ZIP_PATH.stat().st_size} bytes)")
-        return ZIP_PATH
+    raw_dir = Path(raw_dir)
+    zip_path = raw_dir / ZIP_PATH.name
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    if zip_path.exists() and zip_path.stat().st_size > 0 and not force:
+        print(f"zip already present: {zip_path} ({zip_path.stat().st_size} bytes)")
+        return zip_path
 
     print(f"downloading {url}")
     request = urllib.request.Request(url, headers={"User-Agent": "order-fetch/0.1"})
     with urllib.request.urlopen(request, timeout=120) as response:
         total = response.headers.get("Content-Length")
         total = int(total) if total else None
-        tmp = ZIP_PATH.with_suffix(".part")
+        tmp = zip_path.with_suffix(".part")
         done = 0
         last_report = 0
         with tmp.open("wb") as out:
@@ -75,24 +77,26 @@ def download_zip(force: bool = False, url: str = MIRROR_URL) -> Path:
     if total is not None and done != total:
         tmp.unlink(missing_ok=True)
         raise FetchError(f"truncated download: got {done} of {total} bytes")
-    tmp.replace(ZIP_PATH)
-    print(f"saved {ZIP_PATH}")
-    return ZIP_PATH
+    tmp.replace(zip_path)
+    print(f"saved {zip_path}")
+    return zip_path
 
 
-def extract_day(day: str, force: bool = False) -> Path:
+def extract_day(day: str, force: bool = False, raw_dir: str | Path = RAW_DIR) -> Path:
     """Extract one day's CSV from the zip into data/raw/. Skips if already extracted."""
     if day not in DAYS:
         raise FetchError(f"unknown day {day!r}; known days: {', '.join(sorted(DAYS))}")
+    raw_dir = Path(raw_dir)
+    zip_path = raw_dir / ZIP_PATH.name
     member_name = DAYS[day]
-    target = RAW_DIR / member_name
+    target = raw_dir / member_name
     if target.exists() and target.stat().st_size > 0 and not force:
         print(f"already extracted: {target}")
         return target
 
-    if not ZIP_PATH.exists():
-        raise FetchError(f"{ZIP_PATH} not found; run with download first")
-    with zipfile.ZipFile(ZIP_PATH) as archive:
+    if not zip_path.exists():
+        raise FetchError(f"{zip_path} not found; run with download first")
+    with zipfile.ZipFile(zip_path) as archive:
         member = next(
             (m for m in archive.namelist() if Path(m).name.lower() == member_name.lower()),
             None,
@@ -114,9 +118,9 @@ def extract_day(day: str, force: bool = False) -> Path:
     return target
 
 
-def fetch(day: str, force: bool = False) -> Path:
-    download_zip(force=force)
-    return extract_day(day, force=force)
+def fetch(day: str, force: bool = False, raw_dir: str | Path = RAW_DIR) -> Path:
+    download_zip(force=force, raw_dir=raw_dir)
+    return extract_day(day, force=force, raw_dir=raw_dir)
 
 
 def main(argv: list[str] | None = None) -> int:

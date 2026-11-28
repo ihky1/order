@@ -20,23 +20,44 @@ A dual-process pipeline over one normalized event timeline:
 
 ## Status
 
-Core pipeline modules are in place (`src/order/`, issues #9–#16); the demo UI runs
-on fixtures and connects to core through a single adapter (`ui/`, #17–#19). No CLI
-or server yet (#21).
+The core, the CLI and the UI talk through one contract (`ui/adapters/contract.js`):
 
-## Run
+**Run one scenario end to end** (fetches the raw day on first use, loads `.env` itself):
 
-The demo UI is dependency-free and offline-safe:
+```bash
+python -m order run --scenario tuesday-ssh --noise on --pretty
+python -m order run --scenario checkout-cache --noise on
+python -m order scenarios
+```
+
+The command prints exactly one JSON object — the same shape `python ui/serve.py`
+serves and the UI validates at runtime. Errors go to stderr and are explicit
+(missing data, missing key, cache miss), never an empty board.
+
+**Offline replay** never touches the network:
+
+```bash
+python -m order run --scenario tuesday-ssh --noise on --offline
+```
+
+Recorded responses live in `data/cache/jev/` (System 1) and `data/cache/verify/`
+(System 2). A live run fills both; `--offline` only reads them and fails loudly on
+a miss. See [data/cache/README.md](data/cache/README.md).
+
+**Demo UI + API** (stdlib only, no build step):
 
 ```bash
 python ui/serve.py --port 8765 --open
+# open http://127.0.0.1:8765/?api=1 for the real pipeline
+# leave the query off for the mock fixtures
 ```
 
-It reads `ui/fixtures/*.json` and swaps to the real pipeline through a single
-adapter (`?api=…`, see [ui/README.md](ui/README.md)).
+`/api/scenarios` and `/api/run` call the same runner as the CLI. The server
+replays caches by default; `--live` calls Jev/System 2. See
+[ui/README.md](ui/README.md).
 
-The end-to-end command and HTTP endpoints land with #21.
-Configuration so far: put `TYPESAFE_API_KEY` in `.env` (git-ignored).
+Configuration: put `TYPESAFE_API_KEY` (System 1) and `ORDER_LLM_API_KEY`
+(System 2) in `.env` (git-ignored). `.env.example` lists the optional overrides.
 
 ## Data
 

@@ -1,6 +1,9 @@
 {
   "id": "tuesday-ssh",
-  "title": "Tuesday: SSH brute force",
+  "title": "Tuesday — SSH brute force",
+  "description": "Login failures while a loud external scan dominates the flow telemetry.",
+  "domain": "network",
+  "domain_label": "Network / host",
   "sources": ["cicids"],
   "window": { "start": "2017-07-04T14:00:00", "end": "2017-07-04T15:20:00" },
   "obvious_explanation": "A user keeps mistyping their password.",
@@ -19,5 +22,10 @@
     "172.16.0.1-22-192.168.10.50-ssh_patator-20170704T1439",
     "172.16.0.1-22-192.168.10.50-ssh_patator-20170704T1420"
   ],
-  "noise": { "duplicates": 0.05, "skew_seconds": 30, "unrelated_incident": false }
+  "noise": {
+    "duplicates": 0.05,
+    "skew_seconds": 30,
+    "unrelated_incident": false,
+    "background_kinds": ["flow"]
+  }
 }

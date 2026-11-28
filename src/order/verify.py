@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Callable, Sequence
 
 from .citations import CitationError, Claim, parse_chain, validate_chain
@@ -110,19 +112,50 @@ class LLMClient:
         model: str | None = None,
         transport: ChatTransport | None = None,
         timeout: float = 120.0,
+        cache_dir: Path | str | None = None,
+        offline: bool = False,
     ) -> None:
-        self.base_url = base_url or os.environ.get("ORDER_LLM_BASE_URL", DEFAULT_BASE_URL)
+        self.base_url = (
+            base_url
+            or os.environ.get("ORDER_LLM_BASE_URL")
+            or os.environ.get("LLM_BASE_URL")
+            or DEFAULT_BASE_URL
+        )
         self.api_key = api_key or os.environ.get("ORDER_LLM_API_KEY") or os.environ.get("PERUN_API_KEY", "")
-        self.model = model or os.environ.get("ORDER_LLM_MODEL", DEFAULT_MODEL)
+        self.model = model or os.environ.get("ORDER_LLM_MODEL") or os.environ.get("LLM_MODEL") or DEFAULT_MODEL
         self.timeout = timeout
         self._transport = transport
+        self.cache_dir = Path(cache_dir) if cache_dir is not None else None
+        self.offline = offline
+
+    def _cache_path(self, messages: list[dict]) -> Path | None:
+        if self.cache_dir is None:
+            return None
+        payload = json.dumps({"model": self.model, "messages": messages}, sort_keys=True, ensure_ascii=False)
+        digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()[:32]
+        return self.cache_dir / f"{digest}.json"
 
     def chat(self, messages: list[dict]) -> str:
+        path = self._cache_path(messages)
+        if path is not None and path.exists():
+            return json.loads(path.read_text(encoding="utf-8"))["content"]
+        if path is not None and self.offline:
+            raise VerificationError(f"offline and no cached reasoning answer for {path.name}")
+
         if self._transport is not None:
-            return self._transport(messages, self.base_url, self.api_key, self.model, self.timeout)
-        if not self.api_key:
-            raise VerificationError("no LLM api key: set ORDER_LLM_API_KEY or PERUN_API_KEY")
-        return _http_chat(messages, self.base_url, self.api_key, self.model, self.timeout)
+            content = self._transport(messages, self.base_url, self.api_key, self.model, self.timeout)
+        else:
+            if not self.api_key:
+                raise VerificationError("no LLM api key: set ORDER_LLM_API_KEY or PERUN_API_KEY")
+            content = _http_chat(messages, self.base_url, self.api_key, self.model, self.timeout)
+
+        if path is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(
+                json.dumps({"model": self.model, "content": content}, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+        return content
 
 
 def _parse_json(text: str) -> dict:

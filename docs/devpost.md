@@ -46,8 +46,8 @@ Three real, untouched windows, no retuning:
 | Window | Hidden cause | Jev | System 2 |
 |---|---|:--:|:--:|
 | Tue — SSH brute force | `ssh_patator` | **0.96** | confirmed 0.96 |
-| Wed — slowloris | `slowloris` | **0.81** | confirmed 0.85 |
-| Thu — web attacks | `xss` | **0.95** | confirmed 0.92 |
+| Wed — slowloris | `slow_read` | **0.81** | confirmed 0.85 |
+| Thu — web attacks | `xss_attack` | **0.95** | confirmed 0.92 |
 
 Distractor probability never exceeded **0.07**, and every citation resolved to a real record — enforced by code, not by trust.
 

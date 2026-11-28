@@ -82,7 +82,7 @@ class JevClient:
         timeout: float = 60.0,
     ) -> None:
         self.api_key = api_key or os.environ.get("TYPESAFE_API_KEY", "")
-        self.base_url = base_url
+        self.base_url = base_url or os.environ.get("JEV_BASE_URL") or os.environ.get("ORDER_JEV_BASE_URL") or DEFAULT_BASE_URL
         self.model = model
         self.cache_dir = Path(cache_dir)
         self.offline = offline
@@ -102,12 +102,12 @@ class JevClient:
             return json.loads(path.read_text(encoding="utf-8"))
         if self.offline:
             raise JevError(f"offline and no cached answer for {path.name}")
-        if not self.api_key:
-            raise JevError("TYPESAFE_API_KEY is not set")
 
         if self._transport is not None:
             status, body = self._transport(payload)
         else:
+            if not self.api_key:
+                raise JevError("TYPESAFE_API_KEY is not set")
             status, body = _http_transport(payload, self.api_key, self.base_url, self.timeout)
         if status != 200:
             raise JevError(f"systemone failed with HTTP {status}: {body.get('detail', body)}")

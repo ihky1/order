@@ -1,0 +1,24 @@
+{
+  "model": "jev-recorded-2026-11-28",
+  "answers": {
+    "best_explanation": {
+      "type": "choice",
+      "choice": "xss_attack",
+      "confidence": 0.92,
+      "probabilities": {
+        "xss_attack": 0.95,
+        "flaky_deploy": 0.04,
+        "sql_injection": 0.01,
+        "unrelated:unrelated-service": 0.0
+      }
+    },
+    "fits_anything": {
+      "type": "noul",
+      "noul": 0.19
+    },
+    "explains_all": {
+      "type": "noul",
+      "noul": 0.02
+    }
+  }
+}

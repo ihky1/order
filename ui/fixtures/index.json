@@ -2,28 +2,37 @@
   "schema_version": 1,
   "scenarios": [
     {
-      "id": "tuesday-ssh-patator",
-      "label": "Tuesday — SSH-Patator",
+      "id": "tuesday-ssh",
+      "label": "Tuesday — SSH brute force",
       "domain": "network",
       "domain_label": "Network / host",
-      "description": "Auth failures and a login outage during a noisy scanning window.",
+      "description": "Login failures while a loud external scan dominates the flow telemetry.",
       "fixture": "tuesday-ssh-patator.json"
     },
     {
       "id": "wednesday-slowloris",
-      "label": "Wednesday — Slowloris",
+      "label": "Wednesday — slow-read DoS",
       "domain": "network",
       "domain_label": "Network / web tier",
-      "description": "Connections pile up while the HTTP flood is only background noise.",
+      "description": "Connections pile up while the wire stays quiet — a slow-read exhaustion attack.",
       "fixture": "wednesday-slowloris.json"
+    },
+    {
+      "id": "thursday-web",
+      "label": "Thursday — low-volume web attack",
+      "domain": "network",
+      "domain_label": "Network / web tier",
+      "description": "A low-and-slow XSS probe hides under ordinary web traffic and unrelated noise.",
+      "fixture": "thursday-web.json"
     },
     {
       "id": "checkout-cache",
       "label": "Checkout — cache collision",
       "domain": "application",
       "domain_label": "Application / checkout",
-      "description": "Payment errors blamed on a provider outage after a cache deploy.",
-      "fixture": "checkout-cache.json"
+      "description": "Payment errors blamed on the provider after a cache deploy changes the eviction policy.",
+      "fixture": "checkout-cache.json",
+      "illustrative": true
     }
   ]
 }

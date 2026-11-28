@@ -36,12 +36,14 @@ def make_noisy(
             if rng.random() < duplicates
         ]
 
-    sources = sorted({e.source for e in ordered})
-    if skew_seconds and sources:
-        # One host's clock is off, not every event independently.
-        source = sources[rng.randrange(len(sources))]
+    entities = sorted({e.entity for e in ordered})
+    if skew_seconds and entities:
+        # One host's clock is off, not every event independently. Keyed by entity, not by
+        # source: the CIC adapter folds a whole day into one source, and shifting it would
+        # move every event in the window instead of one broken clock.
+        entity = entities[rng.randrange(len(entities))]
         shift = timedelta(seconds=skew_seconds * (1 if rng.random() < 0.5 else -1))
-        noisy = [replace(e, timestamp=e.timestamp + shift) if e.source == source else e for e in noisy]
+        noisy = [replace(e, timestamp=e.timestamp + shift) if e.entity == entity else e for e in noisy]
 
     if unrelated_incident and ordered:
         start = ordered[len(ordered) // 2].timestamp

@@ -1,21 +1,31 @@
-"""Static server for the Order demo UI.
+"""Static server for the Order demo UI, plus the core API the UI talks to (#19/#21).
 
-Stdlib only, no build step: `python ui/serve.py --port 8765`.
+    python ui/serve.py --port 8765 --open
+    open http://127.0.0.1:8765/?api=1
 
-Serves this directory with `Cache-Control: no-store` so that editing fixtures or
-modules is visible on reload, and with explicit MIME types so ES modules load
-with the correct `text/javascript` content type.
+Stdlib only, no build step. `/api/scenarios` and `/api/run` call the same runner
+the CLI uses, so the screen and `python -m order run` show identical numbers.
+Caching is on by default (offline replay); pass `--live` to call Jev/System 2.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
+import sys
+import threading
 import webbrowser
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlparse
 
 UI_ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = UI_ROOT.parent
+sys.path.insert(0, str(PROJECT_ROOT / "src"))
+
+from order import runner  # noqa: E402  (path is set up above)
+from order.env import load_dotenv  # noqa: E402
 
 MIME_OVERRIDES = {
     ".js": "text/javascript",
@@ -25,38 +35,133 @@ MIME_OVERRIDES = {
     ".svg": "image/svg+xml",
 }
 
+_EVENTS: dict[str, tuple] = {}
+_EVENTS_LOCK = threading.Lock()
+
+
+def scenario_events(name: str, offline: bool) -> tuple:
+    scenario = runner.load(name, PROJECT_ROOT)
+    with _EVENTS_LOCK:
+        if scenario.id not in _EVENTS:
+            _EVENTS[scenario.id] = runner.load_events(scenario, root=PROJECT_ROOT, offline=offline)
+        return _EVENTS[scenario.id]
+
 
 class DemoRequestHandler(SimpleHTTPRequestHandler):
-    """SimpleHTTPRequestHandler with no-store caching and strict MIME types."""
+    """SimpleHTTPRequestHandler with no-store caching, strict MIME types and the API."""
 
     extensions_map = {
         **SimpleHTTPRequestHandler.extensions_map,
         **MIME_OVERRIDES,
     }
+    offline = True
 
     def end_headers(self) -> None:
         self.send_header("Cache-Control", "no-store, max-age=0")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "content-type, accept")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         super().end_headers()
 
     def log_message(self, format: str, *args: object) -> None:  # noqa: A002
         print(f"[ui] {self.address_string()} {format % args}")
 
+    # ------------------------------------------------------------------ API
+
+    def _json(self, status: int, payload: dict) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _run(self) -> None:
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            state = json.loads(self.rfile.read(length) or b"{}")
+        except (ValueError, TypeError):
+            self._json(400, {"error": "request body must be a JSON object", "code": "bad_json"})
+            return
+        if not isinstance(state, dict) or not state.get("scenario"):
+            self._json(400, {"error": "`scenario` is required", "code": "bad_request"})
+            return
+
+        known = {card["id"] for card in runner.list_scenarios(PROJECT_ROOT)}
+        if str(state["scenario"]) not in known:
+            self._json(400, {"error": f"unknown scenario {state['scenario']!r}", "code": "bad_scenario"})
+            return
+
+        options = {
+            "source": str(state.get("source", "all")),
+            "noise": bool(state.get("noise", True)),
+            "distractor": bool(state.get("distractor", True)),
+            "breakCitation": bool(state.get("breakCitation", False)),
+        }
+        try:
+            events = scenario_events(str(state["scenario"]), self.offline)
+            result = runner.run_scenario(
+                str(state["scenario"]),
+                options=options,
+                offline=self.offline,
+                cache_dir=PROJECT_ROOT / "data/cache",
+                root=PROJECT_ROOT,
+                events=events,
+            )
+        except Exception as e:  # the board must show the reason, never an empty drawer
+            self._json(500, {"error": str(e), "code": "run_failed"})
+            return
+        self._json(200, result)
+
+    def _api(self) -> None:
+        path = urlparse(self.path).path
+        if path == "/api/scenarios":
+            self._json(200, {"scenarios": runner.list_scenarios(PROJECT_ROOT)})
+            return
+        if path == "/api/run":
+            if self.command != "POST":
+                self._json(405, {"error": "use POST", "code": "method"})
+            else:
+                self._run()
+            return
+        self._json(404, {"error": f"unknown API path {path}", "code": "not_found"})
+
+    def do_GET(self) -> None:  # noqa: N802
+        if urlparse(self.path).path.startswith("/api/"):
+            self._api()
+            return
+        super().do_GET()
+
+    def do_POST(self) -> None:  # noqa: N802
+        if urlparse(self.path).path.startswith("/api/"):
+            self._api()
+            return
+        self._json(404, {"error": "unknown path", "code": "not_found"})
+
+    def do_OPTIONS(self) -> None:  # noqa: N802
+        self.send_response(204)
+        self.end_headers()
+
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Serve the Order demo UI.")
+    parser = argparse.ArgumentParser(description="Serve the Order demo UI and API.")
     parser.add_argument("--host", default="127.0.0.1", help="bind address (default 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8765, help="port (default 8765)")
     parser.add_argument("--open", action="store_true", help="open the demo in the default browser")
+    parser.add_argument("--live", action="store_true", help="call Jev/System 2 instead of replaying caches")
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
+    load_dotenv(PROJECT_ROOT / ".env")
+    DemoRequestHandler.offline = not args.live
     handler = partial(DemoRequestHandler, directory=str(UI_ROOT))
     server = ThreadingHTTPServer((args.host, args.port), handler)
-    url = f"http://{args.host}:{args.port}/"
-    print(f"[ui] serving {UI_ROOT}")
+    url = f"http://{args.host}:{args.port}/?api=1"
+    mode = "live" if args.live else "offline replay"
+    print(f"[ui] serving {UI_ROOT} ({mode})")
     print(f"[ui] open {url}  (Ctrl+C to stop)")
     if args.open:
         webbrowser.open(url)

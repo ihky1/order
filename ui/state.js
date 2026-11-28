@@ -43,10 +43,17 @@ export const writeState = (state) => {
   return query ? `?${query}` : "";
 };
 
-/** Replaces the address bar without adding history entries per toggle. */
+/**
+ * Replaces the address bar without adding history entries per toggle.
+ * Keeps transport parameters (`?api=…`) so a reload does not silently fall back
+ * to mock fixtures mid-demo.
+ */
 export const syncUrl = (state) => {
-  const next = `${window.location.pathname}${writeState(state)}`;
-  window.history.replaceState(null, "", next);
+  const params = new URLSearchParams(window.location.search);
+  ["scenario", "source", "noise", "distractor", "break"].forEach((key) => params.delete(key));
+  new URLSearchParams(writeState(state).replace(/^\?/, "")).forEach((value, key) => params.set(key, value));
+  const query = params.toString();
+  window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
 };
 
 export const describeState = (state, scenarios = []) => {

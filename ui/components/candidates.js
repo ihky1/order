@@ -98,8 +98,9 @@ export const renderSignals = (container, result, onOpen) => {
     return;
   }
 
+  const banner = tooEasyBanner(tooEasy, candidates);
   container.append(
-    tooEasyBanner(tooEasy, candidates),
+    ...(banner ? [banner] : []),
     el(
       "ol",
       { class: "cands" },

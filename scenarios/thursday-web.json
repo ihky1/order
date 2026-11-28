@@ -1,6 +1,9 @@
 {
   "id": "thursday-web",
-  "title": "Thursday morning: low-volume web attack",
+  "title": "Thursday — low-volume web attack",
+  "description": "A low-and-slow XSS probe hides under ordinary web traffic and unrelated noise.",
+  "domain": "network",
+  "domain_label": "Network / web tier",
   "sources": ["cicids"],
   "window": { "start": "2017-07-06T10:10:00", "end": "2017-07-06T10:40:00" },
   "obvious_explanation": "A flaky deploy or an expiring certificate broke the web server.",
@@ -19,5 +22,10 @@
     "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1021",
     "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1027"
   ],
-  "noise": { "duplicates": 0.1, "skew_seconds": 60, "unrelated_incident": true }
+  "noise": {
+    "duplicates": 0.1,
+    "skew_seconds": 60,
+    "unrelated_incident": true,
+    "background_kinds": ["flow"]
+  }
 }

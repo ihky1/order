@@ -1,0 +1,29 @@
+{
+  "model": "jev-live-recorded-2026-11-28",
+  "answers": {
+    "best_explanation": {
+      "type": "choice",
+      "choice": "cache_eviction",
+      "confidence": 0.93,
+      "probabilities": {
+        "cache_eviction": 0.93,
+        "provider_outage": 0.05,
+        "traffic_spike": 0.02,
+        "cache_hit:redis-cache": 0.0,
+        "http_200:checkout-edge": 0.0,
+        "payment_ok:payments-api": 0.0,
+        "http_5xx:checkout-edge": 0.0,
+        "unrelated:unrelated-service": 0.0,
+        "ticket:user_b": 0.0
+      }
+    },
+    "fits_anything": {
+      "type": "noul",
+      "noul": 0.88
+    },
+    "explains_all": {
+      "type": "noul",
+      "noul": 0.03
+    }
+  }
+}

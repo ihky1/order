@@ -1,7 +1,11 @@
 {
   "id": "checkout-cache",
-  "title": "Checkout outage: payment provider or bad eviction policy?",
-  "sources": ["checkout-api", "payments", "redis-cache", "deploy"],
+  "title": "Checkout — cache collision",
+  "description": "Payment errors blamed on the provider after a cache deploy changes the eviction policy.",
+  "domain": "application",
+  "domain_label": "Application / checkout",
+  "illustrative": true,
+  "sources": ["checkout-api", "payments", "redis-cache", "deploy", "tickets"],
   "window": { "start": "2026-11-27T10:00:00", "end": "2026-11-27T11:20:00" },
   "obvious_explanation": "The payment provider is having an outage.",
   "candidates": [
@@ -22,5 +26,10 @@
     "chk-0198",
     "chk-0199"
   ],
-  "noise": { "duplicates": 0.05, "skew_seconds": 0, "unrelated_incident": true }
+  "noise": {
+    "duplicates": 0.05,
+    "skew_seconds": 0,
+    "unrelated_incident": true,
+    "background_kinds": ["cache_hit", "http_200", "payment_ok"]
+  }
 }

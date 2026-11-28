@@ -1,0 +1,211 @@
+"""Self-checks for the one-command runner and the UI contract. Run: python tests/test_runner.py"""
+import json
+import tempfile
+from pathlib import Path
+
+from order.env import load_dotenv
+from order.jev import JevError
+from order.runner import RunError, list_scenarios, run_scenario, validate_result
+
+SCENARIO = {
+    "id": "demo",
+    "title": "Demo — quiet stall",
+    "description": "A tiny window used by the runner tests.",
+    "domain": "application",
+    "domain_label": "Application / test",
+    "sources": ["fixture"],
+    "window": {"start": "2017-07-04T14:00:00", "end": "2017-07-04T14:10:00"},
+    "obvious_explanation": "The backup job saturated the link.",
+    "candidates": [
+        {"id": "stall", "role": "true", "kinds": ["silent"], "description": "Requests stall silently."},
+        {"id": "burst", "role": "distractor", "kinds": ["flow"], "description": "A backup burst saturates the link."},
+        {"id": "other", "role": "alternative", "kinds": [], "description": "Ordinary traffic."},
+    ],
+    "evidence": ["s-1"],
+    "noise": {"duplicates": 0.0, "skew_seconds": 0, "unrelated_incident": False, "background_kinds": ["flow"]},
+}
+
+EVENTS = [
+    {"timestamp": "2017-07-04T14:00:00", "source": "fixture", "entity": "svc", "kind": "flow",
+     "message": "background flow 1", "record_id": "f-1"},
+    {"timestamp": "2017-07-04T14:01:00", "source": "fixture", "entity": "svc", "kind": "flow",
+     "message": "background flow 2", "record_id": "f-2"},
+    {"timestamp": "2017-07-04T14:02:00", "source": "fixture", "entity": "gateway", "kind": "silent",
+     "message": "tls handshake stalled", "record_id": "s-1"},
+    {"timestamp": "2017-07-04T14:03:00", "source": "fixture", "entity": "gateway", "kind": "silent",
+     "message": "pool exhausted", "record_id": "s-2"},
+    {"timestamp": "2017-07-04T14:04:00", "source": "fixture", "entity": "gateway", "kind": "silent",
+     "message": "requests still queued", "record_id": "s-3"},
+    {"timestamp": "2017-07-04T14:05:00", "source": "fixture", "entity": "svc", "kind": "flow",
+     "message": "background flow 3", "record_id": "f-3"},
+]
+
+
+def workspace(tmp: Path) -> Path:
+    (tmp / "scenarios" / "demo").mkdir(parents=True)
+    (tmp / "scenarios" / "demo.json").write_text(json.dumps(SCENARIO), encoding="utf-8")
+    (tmp / "scenarios" / "demo" / "events.jsonl").write_text(
+        "\n".join(json.dumps(row) for row in EVENTS) + "\n", encoding="utf-8"
+    )
+    return tmp
+
+
+def jev_transport(payload):
+    criteria = payload["questions"]["best_explanation"]["criteria"]
+    probabilities = {key: (0.9 if key == "stall" else 0.06 if key == "burst" else 0.0) for key in criteria}
+    return 200, {
+        "model": "test-jev",
+        "answers": {
+            "best_explanation": {"type": "choice", "choice": "stall", "confidence": 0.9, "probabilities": probabilities},
+            "fits_anything": {"type": "noul", "noul": 0.8},
+            "explains_all": {"type": "noul", "noul": 0.05},
+        },
+    }
+
+
+def llm_transport(messages, *_):
+    return json.dumps(
+        {
+            "hypothesis_id": "stall",
+            "verdict": "confirmed",
+            "confidence": 0.86,
+            "rejected": ["burst"],
+            "discriminator": None,
+            "chain": [{"claim": "TLS handshakes stall before the burst ends.", "record_id": "s-1"}],
+        }
+    )
+
+
+def check_dotenv(tmp: Path):
+    env_path = tmp / "vars.env"
+    env_path.write_text(
+        "# comment\nexport FOO=from-file\nBAR='quoted value'\nBAZ=\"also quoted\"\nbroken line\n", encoding="utf-8"
+    )
+    loaded = load_dotenv(env_path)
+    import os
+
+    assert loaded["FOO"] == "from-file" and os.environ["FOO"] == "from-file"
+    assert os.environ["BAR"] == "quoted value" and os.environ["BAZ"] == "also quoted"
+    assert "broken line" not in loaded
+
+
+def check_live_and_replay(tmp: Path):
+    root = workspace(tmp)
+    cache = tmp / "cache"
+    live = run_scenario(
+        "demo",
+        root=root,
+        cache_dir=cache,
+        options={"noise": True, "distractor": True},
+        jev_transport=jev_transport,
+        llm_transport=llm_transport,
+    )
+    assert validate_result(live) == []
+    assert live["scenario"]["id"] == "demo"
+    assert live["candidates"][0]["id"] == "stall", live["candidates"]
+    assert live["verdict"]["confidence"] == 0.86
+    assert live["citations"][0]["record_id"] == "s-1"
+    assert live["events"]["s-1"]["kind"] == "silent"
+    assert live["obvious"]["cause"] == "A backup burst saturates the link."
+    assert any(row["noise"] for row in live["events"].values()), "background flow must be labelled noise"
+
+    replayed = run_scenario(
+        "demo",
+        root=root,
+        cache_dir=cache,
+        options={"noise": True, "distractor": True},
+        offline=True,
+    )
+    assert replayed["verdict"]["root_cause"] == live["verdict"]["root_cause"]
+    assert replayed["meta"]["offline"] is True
+    assert [c["id"] for c in replayed["candidates"]] == [c["id"] for c in live["candidates"]]
+
+    # A missing cache is an explicit error, never an empty board.
+    try:
+        run_scenario("demo", root=root, cache_dir=tmp / "empty", options={"noise": True}, offline=True)
+    except JevError as e:
+        assert "offline" in str(e)
+    else:
+        raise AssertionError("offline with an empty cache must raise")
+
+
+def check_options(tmp: Path):
+    root = workspace(tmp)
+    cache = tmp / "cache"
+    run_scenario(
+        "demo", root=root, cache_dir=cache, options={"noise": True, "distractor": True},
+        jev_transport=jev_transport, llm_transport=llm_transport,
+    )
+    no_distractor = run_scenario(
+        "demo", root=root, cache_dir=cache, offline=True,
+        options={"noise": True, "distractor": False},
+    )
+    assert no_distractor["obvious"] is None
+    assert all(c["role"] != "distractor" for c in no_distractor["candidates"])
+    assert no_distractor["candidates"][0]["rank"] == 1
+
+    noisy = run_scenario(
+        "demo", root=root, cache_dir=cache, offline=True,
+        options={"noise": True, "distractor": True, "source": "fixture"},
+    )
+    assert all(event["source"] == "fixture" for event in noisy["window"])
+
+    broke = run_scenario(
+        "demo", root=root, cache_dir=cache, offline=True,
+        options={"noise": True, "breakCitation": True},
+    )
+    assert broke["citations"][-1]["record_id"] == "evt-missing-0000"
+    assert validate_result(broke) == [], "a broken citation is still a valid contract shape"
+    assert "evt-missing-0000" not in broke["events"], "the UI shows this as a visible error"
+
+    noise_off = run_scenario(
+        "demo", root=root, cache_dir=cache, offline=True,
+        options={"noise": False, "distractor": True},
+    )
+    assert all(not event["noise"] for event in noise_off["window"])
+
+
+def check_scenario_list(tmp: Path):
+    root = workspace(tmp)
+    cards = list_scenarios(root)
+    assert [card["id"] for card in cards] == ["demo"], cards
+    assert cards[0]["domain_label"] == "Application / test"
+
+
+def check_missing_scenario(tmp: Path):
+    try:
+        run_scenario("nope", root=tmp, cache_dir=tmp / "cache", offline=True)
+    except RunError as e:
+        assert "not found" in str(e)
+    else:
+        raise AssertionError("an unknown scenario must raise RunError")
+
+
+def check_contract_mirror():
+    result = {
+        "scenario": {"id": "x", "window": {"start": "a", "end": "b"}},
+        "scenario.id": "x",
+        "candidates": [{"cause": "c", "p_jev": 0.5, "score": 1.0}],
+        "verdict": {"root_cause": "c", "citations": [{"record_id": "r", "claim": "c"}]},
+        "events": {},
+        "window": [],
+    }
+    assert validate_result(result) == []
+    broken = dict(result, candidates=[{"cause": "c"}])
+    errors = validate_result(broken)
+    assert any("p_jev" in error for error in errors) and any("score" in error for error in errors)
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as raw:
+        tmp = Path(raw)
+        check_dotenv(tmp)
+        check_contract_mirror()
+        with tempfile.TemporaryDirectory() as inner:
+            check_live_and_replay(Path(inner))
+        with tempfile.TemporaryDirectory() as inner:
+            check_options(Path(inner))
+        with tempfile.TemporaryDirectory() as inner:
+            check_scenario_list(Path(inner))
+        check_missing_scenario(tmp)
+    print("runner: ok")

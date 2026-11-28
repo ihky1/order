@@ -82,10 +82,12 @@ const showBanner = (banner, ...content) => {
 };
 
 const renderStatus = (result) => {
+  const illustrative = result.meta.illustrative || result.scenario.illustrative;
   const parts = [
     result.meta.engine,
     fmtMs(result.meta.runtime_ms),
     result.meta.offline ? "offline replay" : "live run",
+    ...(illustrative ? ["illustrative data"] : []),
     `${result.meta.token_estimate} tok`,
     `${plural(result.window.length, "event")} in window`,
     `noise ${result.options.noise ? "on" : "off"}`,
@@ -132,8 +134,11 @@ const renderBanners = (result) => {
 const render = (result) => {
   hideBanners();
 
+  const illustrative = result.meta.illustrative || result.scenario.illustrative;
   ui.scenarioLabel.textContent = result.scenario.label;
-  ui.domainChip.textContent = result.scenario.domain_label ?? result.scenario.domain ?? "—";
+  ui.domainChip.textContent = `${result.scenario.domain_label ?? result.scenario.domain ?? "—"}${
+    illustrative ? " · illustrative" : ""
+  }`;
   document.title = `${result.scenario.label} — Order`;
 
   renderObvious(ui.panelObvious, result);

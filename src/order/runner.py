@@ -1,0 +1,646 @@
+"""End-to-end pipeline and the one JSON object every lane agrees on (issue #21).
+
+    python -m order run --scenario tuesday-ssh --noise on
+
+The shape is the UI contract (`ui/adapters/contract.js`); `validate_result` below
+mirrors it so a mismatch fails here, in the terminal, not in the browser.
+"""
+
+from __future__ import annotations
+
+import sys
+import time
+from contextlib import redirect_stdout
+from datetime import datetime, timezone
+from math import isfinite
+from pathlib import Path
+from typing import Any, Mapping, Sequence
+
+from . import fetch
+from .adapters import cicids, logfile
+from .candidates import Hypothesis, generate, pool
+from .events import Event, by_record, timeline
+from .jev import JevClient, score_window
+from .noise import DEFAULT_SEED, make_noisy
+from .rank import (
+    LAMBDA_RARITY,
+    MU_GENERICNESS,
+    Ranked,
+    probabilities_from_choice,
+    promote,
+    rank,
+    too_easy,
+)
+from .scenario import Scenario, ScenarioError, load as load_scenario
+from .state import render
+from .verify import LLMClient, Verification, verify
+
+SCENARIOS_DIR = Path("scenarios")
+DEFAULT_CACHE_DIR = Path("data/cache")
+
+# scenario id -> `python -m order fetch --day ...` slug (see fetch.DAYS)
+CICIDS_DAY: dict[str, str] = {
+    "tuesday-ssh": "tuesday",
+    "wednesday-slowloris": "wednesday",
+    "thursday-web": "thursday-morning",
+}
+
+SOURCE_META: dict[str, tuple[str, str]] = {
+    "cicids": ("CIC-IDS flows", "network"),
+    "checkout-api": ("checkout-api", "application"),
+    "payments": ("Payment provider", "external"),
+    "redis-cache": ("Redis cache", "application"),
+    "deploy": ("Deploy history", "human"),
+    "tickets": ("Support tickets", "human"),
+    "sshd": ("sshd / auth", "host"),
+}
+
+DOMAIN_META: dict[str, tuple[str, str]] = {
+    "network": ("network", "Network / host"),
+    "application": ("application", "Application / logs"),
+}
+
+
+class RunError(RuntimeError):
+    """Anything that stops a run; always shown verbatim, never as an empty board."""
+
+
+# --------------------------------------------------------------------------- scenarios
+
+
+def scenario_path(name_or_path: str | Path, root: Path = Path(".")) -> Path:
+    candidate = Path(name_or_path)
+    if candidate.suffix == ".json" or candidate.is_file():
+        return candidate
+    return root / SCENARIOS_DIR / f"{name_or_path}.json"
+
+
+def load(name_or_path: str | Path, root: Path = Path(".")) -> Scenario:
+    path = scenario_path(name_or_path, root)
+    if not path.is_file():
+        known = sorted(p.stem for p in (root / SCENARIOS_DIR).glob("*.json") if not p.stem.startswith("_"))
+        raise RunError(f"scenario {name_or_path!r} not found at {path}; known: {', '.join(known) or 'none'}")
+    try:
+        return load_scenario(path)
+    except ScenarioError as e:
+        raise RunError(str(e)) from None
+
+
+def _domain(scenario: Scenario) -> tuple[str, str]:
+    if scenario.domain:
+        label = scenario.domain_label or DOMAIN_META.get(scenario.domain, ("", scenario.domain))[1]
+        return scenario.domain, label
+    kind = "network" if "cicids" in scenario.sources else "application"
+    return DOMAIN_META[kind]
+
+
+def scenario_card(scenario: Scenario) -> dict[str, str]:
+    domain, domain_label = _domain(scenario)
+    return {
+        "id": scenario.id,
+        "label": scenario.title,
+        "domain": domain,
+        "domain_label": domain_label,
+        "description": scenario.description,
+    }
+
+
+DEMO_ORDER = ("tuesday-ssh", "wednesday-slowloris", "thursday-web", "checkout-cache")
+
+
+def list_scenarios(root: Path = Path(".")) -> list[dict[str, str]]:
+    cards = []
+    for path in sorted((root / SCENARIOS_DIR).glob("*.json")):
+        if path.stem.startswith("_"):  # templates like `_example.json` are not demo cases
+            continue
+        try:
+            cards.append(scenario_card(load_scenario(path)))
+        except ScenarioError:
+            continue
+    order = {name: index for index, name in enumerate(DEMO_ORDER)}
+    cards.sort(key=lambda card: (order.get(card["id"], len(order)), card["id"]))
+    return cards
+
+
+# --------------------------------------------------------------------------- events
+
+
+def load_events(
+    scenario: Scenario,
+    *,
+    root: Path = Path("."),
+    events_path: str | Path | None = None,
+    offline: bool = False,
+    report: dict[str, int] | None = None,
+) -> tuple[Event, ...]:
+    """Scenario -> one normalized timeline. Explicit error when the raw input is absent."""
+    if events_path is not None:
+        return _load_any(Path(events_path), scenario)
+
+    local = root / SCENARIOS_DIR / scenario.id
+    for name in ("events.jsonl", "events.csv"):
+        path = local / name
+        if path.exists():
+            return _load_any(path, scenario)
+
+    if "cicids" in scenario.sources:
+        day = CICIDS_DAY.get(scenario.id)
+        if day is None:
+            raise RunError(f"no CIC-IDS day mapped for scenario {scenario.id!r}")
+        name = fetch.DAYS[day]
+        path = root / fetch.RAW_DIR / name
+        if not path.exists():
+            if offline:
+                raise RunError(
+                    f"{path} is missing; run `python -m order fetch --day {day}` before going offline"
+                )
+            try:
+                # fetch() reports progress on stdout; `run` must keep stdout pure JSON.
+                with redirect_stdout(sys.stderr):
+                    path = fetch.fetch(day, raw_dir=root / fetch.RAW_DIR)
+            except Exception as e:  # network errors must stay readable at the CLI
+                raise RunError(f"cannot fetch {day!r}: {e}") from None
+        stats = report if report is not None else {}
+        return tuple(cicids.load(path, report=stats))
+
+    raise RunError(
+        f"no event source for scenario {scenario.id!r}: expected {local / 'events.jsonl'} "
+        "or a .csv passed with --events"
+    )
+
+
+def _load_any(path: Path, scenario: Scenario) -> tuple[Event, ...]:
+    if not path.is_file():
+        raise RunError(f"event file not found: {path}")
+    if path.suffix.lower() in (".jsonl", ".json", ".csv"):
+        events, problems = logfile.load_all(path, source_name=scenario.sources[0] if scenario.sources else None)
+        if not events:
+            detail = f" ({problems[0]})" if problems else ""
+            raise RunError(f"{path} produced no events{detail}")
+        return tuple(events)
+    raise RunError(f"unsupported event file {path}; expected .jsonl or .csv")
+
+
+def prepare_events(
+    scenario: Scenario,
+    events: Sequence[Event],
+    *,
+    noise: bool,
+    seed: int = DEFAULT_SEED,
+) -> tuple[Event, ...]:
+    injected = (
+        make_noisy(
+            events,
+            seed=seed,
+            duplicates=scenario.duplicates,
+            skew_seconds=scenario.skew_seconds,
+            unrelated_incident=scenario.unrelated_incident,
+        )
+        if noise
+        else timeline(events)
+    )
+    window = timeline(injected, scenario.start, scenario.end)
+    if not window:
+        raise RunError(
+            f"scenario {scenario.id!r} window {scenario.start:%Y-%m-%d %H:%M} → "
+            f"{scenario.end:%H:%M} contains no events"
+        )
+    return window
+
+
+def is_noise(event: Event, scenario: Scenario) -> bool:
+    return (
+        "~dup" in event.record_id
+        or event.source == "unrelated"
+        or event.kind == "unrelated"
+        or event.kind in scenario.background_kinds
+    )
+
+
+# --------------------------------------------------------------------------- result
+
+
+def _iso(value: datetime) -> str:
+    return value.replace(microsecond=0).isoformat() + "Z"
+
+
+def _noul(answers: Mapping[str, Any], key: str) -> float:
+    node = answers.get(key)
+    value = node.get("noul") if isinstance(node, Mapping) else None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise RunError(f"Jev answer {key!r} has no numeric `noul`") from None
+    if not isfinite(number):
+        raise RunError(f"Jev answer {key!r} is not finite")
+    return number
+
+
+def _probabilities(answers: Mapping[str, Any], hypotheses: Sequence[Hypothesis]) -> dict[str, float]:
+    node = answers.get("best_explanation")
+    if not isinstance(node, Mapping):
+        raise RunError("Jev answer has no `best_explanation`")
+    try:
+        probs = probabilities_from_choice(dict(node))
+    except ValueError as e:
+        raise RunError(str(e)) from None
+    missing = [h.id for h in hypotheses if h.id not in probs]
+    if missing:
+        raise RunError(f"Jev did not score every candidate; missing: {', '.join(missing)}")
+    return probs
+
+
+def _citations(
+    verification: Verification,
+    window: Sequence[Event],
+    *,
+    break_citation: bool,
+    fallback_at: datetime,
+) -> list[dict[str, str]]:
+    index = by_record(window)
+    out: list[dict[str, str]] = []
+    for claim in verification.claims:
+        record = index.get(claim.record_id)
+        if record is None:
+            raise RunError(f"verified claim cites {claim.record_id!r}, which is not in the window")
+        out.append(
+            {
+                "claim": claim.text,
+                "record_id": record.record_id,
+                "timestamp": _iso(record.timestamp),
+                "source": record.source,
+            }
+        )
+    if break_citation:
+        out.append(
+            {
+                "claim": "Injected test citation that points at a record the window never contained.",
+                "record_id": "evt-missing-0000",
+                "timestamp": _iso(fallback_at),
+                "source": "unknown",
+            }
+        )
+    return out
+
+
+def _support(hypothesis: Hypothesis, window: Sequence[Event], limit: int = 5) -> list[str]:
+    if hypothesis.support:
+        return list(hypothesis.support[:limit])
+    if hypothesis.seed:
+        # Scenario candidates name a cause, not its evidence. Inventing "support" from the
+        # first events of the same kind would put random benign flows under the distractor.
+        return []
+    return [e.record_id for e in window if e.kind in hypothesis.kinds][:limit]
+
+
+def _ranked_candidates(
+    ranked: Sequence[Ranked],
+    hypotheses: Sequence[Hypothesis],
+    scenario: Scenario,
+    window: Sequence[Event],
+    *,
+    fits_anything: float,
+    explains_all: float,
+    include_distractor: bool,
+) -> list[dict[str, Any]]:
+    by_id = {h.id: h for h in hypotheses}
+    roles = {c.id: c.role for c in scenario.candidates}
+    # Keep the incoming order: `rank()` sorts by score and `promote()` may lift a rare
+    # candidate above the obvious one when the too-easy rule fires.
+    rows = [r for r in ranked if include_distractor or roles.get(r.id) != "distractor"]
+
+    out = []
+    for position, item in enumerate(rows, start=1):
+        hypothesis = by_id[item.id]
+        role = roles.get(item.id, "candidate")
+        out.append(
+            {
+                "id": item.id,
+                "cause": hypothesis.description,
+                "role": role,
+                "p_jev": round(item.p, 6),
+                "rarity": round(item.rarity, 6),
+                "genericness": round(item.genericness, 6),
+                "explains_all": round(explains_all if role == "distractor" else 0.0, 6),
+                "fits_anything": round(fits_anything, 6),
+                "score": round(item.score, 6),
+                "rank": position,
+                "supporting_event_ids": _support(hypothesis, window),
+            }
+        )
+    return out
+
+
+def _obvious(
+    scenario: Scenario,
+    candidates: Sequence[dict[str, Any]],
+    ranked: Sequence[Ranked],
+    verification: Verification,
+) -> dict[str, Any] | None:
+    distractor = next((c for c in scenario.candidates if c.role == "distractor"), None)
+    if distractor is None:
+        return None
+    row = next((c for c in candidates if c["id"] == distractor.id), None)
+    rank_row = next((r for r in ranked if r.id == distractor.id), None)
+    rejection = (
+        rank_row.refuted
+        if rank_row is not None and rank_row.refuted
+        else "System 2 rejected it after trying to falsify it."
+        if distractor.id in verification.rejected
+        else f"It ranked #{row['rank']} of {len(candidates)} once the anti-bias penalty was applied."
+        if row is not None
+        else "It did not survive the anti-bias ranking."
+    )
+    return {
+        "cause": distractor.description,
+        "confidence": round(rank_row.p if rank_row is not None else 0.0, 6),
+        "reason": f'"{scenario.obvious_explanation}" is the first explanation a human reaches for.',
+        "verdict": "rejected",
+        "rejection_note": rejection,
+    }
+
+
+def _alternatives(
+    ranked: Sequence[Ranked],
+    hypotheses: Sequence[Hypothesis],
+    verification: Verification,
+    window: Sequence[Event],
+) -> list[dict[str, Any]]:
+    by_id = {h.id: h for h in hypotheses}
+    picked = verification.hypothesis_id
+    out = []
+    for item in ranked:
+        if item.id == picked:
+            continue
+        hypothesis = by_id[item.id]
+        if item.refuted:
+            reason = item.refuted
+        elif item.id in verification.rejected:
+            reason = "System 2 rejected this hypothesis after failing to confirm it."
+        else:
+            reason = f"Ranked below the confirmed cause (rank #{next(i for i, r in enumerate(ranked, 1) if r.id == item.id)}, score {item.score:.2f})."
+        out.append(
+            {
+                "cause": hypothesis.description,
+                "rejected_because": reason,
+                "evidence_ids": _support(hypothesis, window, limit=3),
+            }
+        )
+    return out
+
+
+def build_result(
+    scenario: Scenario,
+    window: Sequence[Event],
+    *,
+    answers: Mapping[str, Any],
+    hypotheses: Sequence[Hypothesis],
+    ranked: Sequence[Ranked],
+    verification: Verification,
+    token_estimate: int,
+    options: Mapping[str, Any],
+    offline: bool,
+    runtime_ms: int,
+) -> dict[str, Any]:
+    fits_anything = _noul(answers, "fits_anything")
+    explains_all = _noul(answers, "explains_all")
+    promoted = too_easy(explains_all, ranked)
+    ordered = promote(ranked, promoted)
+
+    include_distractor = bool(options.get("distractor", True))
+    candidates = _ranked_candidates(
+        ordered,
+        hypotheses,
+        scenario,
+        window,
+        fits_anything=fits_anything,
+        explains_all=explains_all,
+        include_distractor=include_distractor,
+    )
+    citations = _citations(
+        verification,
+        window,
+        break_citation=bool(options.get("breakCitation", False)),
+        fallback_at=scenario.end,
+    )
+    description = {h.id: h.description for h in hypotheses}
+    root_cause = description.get(verification.hypothesis_id, verification.hypothesis_id)
+    reasoning_parts = [
+        f"System 2 {verification.verdict} '{root_cause}' at confidence {verification.confidence:.2f}.",
+    ]
+    if verification.discriminator:
+        reasoning_parts.append(f"Discriminating record: {verification.discriminator}.")
+    if verification.rejected:
+        reasoning_parts.append(f"Rejected after falsification: {', '.join(verification.rejected)}.")
+    reasoning_parts.append(
+        f"{len(citations)} claim(s) resolve to records in the window; the obvious explanation "
+        f"fits everything with probability {explains_all:.2f}."
+    )
+
+    domain, domain_label = _domain(scenario)
+    sources = [
+        {"id": name, "label": SOURCE_META.get(name, (name, "log"))[0], "kind": SOURCE_META.get(name, (name, "log"))[1]}
+        for name in scenario.sources
+    ]
+    candidates.sort(key=lambda c: c["rank"])
+
+    noise_off = not bool(options.get("noise", True))
+    source_filter = str(options.get("source", "all"))
+    visible = [
+        _event_row(e, scenario)
+        for e in window
+        if (not noise_off or not is_noise(e, scenario))
+        and (source_filter == "all" or e.source == source_filter)
+    ]
+
+    generic_id = next((c["id"] for c in candidates if c["role"] == "distractor"), candidates[0]["id"] if candidates else "")
+    too_easy_info = (
+        {
+            "generic_id": generic_id,
+            "rare_id": promoted,
+            "generic_explains_all": round(explains_all, 6),
+            "rare_p_jev": next((r.p for r in ordered if r.id == promoted), 0.0),
+            "note": "A candidate that explains almost everything was demoted in favour of a rare signal.",
+        }
+        if promoted
+        else None
+    )
+
+    events = {e.record_id: _event_row(e, scenario) for e in window}
+    result = {
+        "schema_version": 1,
+        "scenario": {
+            "id": scenario.id,
+            "label": scenario.title,
+            "domain": domain,
+            "domain_label": domain_label,
+            "description": scenario.description,
+            "illustrative": scenario.illustrative,
+            "window": {"start": _iso(scenario.start), "end": _iso(scenario.end)},
+        },
+        "sources": sources,
+        "weights": {"lambda": LAMBDA_RARITY, "mu": MU_GENERICNESS},
+        "options": {
+            "source": source_filter,
+            "noise": not noise_off,
+            "distractor": include_distractor,
+            "breakCitation": bool(options.get("breakCitation", False)),
+        },
+        "obvious": _obvious(scenario, candidates, ordered, verification) if include_distractor else None,
+        "candidates": candidates,
+        "too_easy": too_easy_info,
+        "verdict": {
+            "root_cause": root_cause,
+            "confidence": round(verification.confidence, 6),
+            "reasoning": " ".join(reasoning_parts),
+            "alternatives": _alternatives(ordered, hypotheses, verification, window),
+            "citations": citations,
+        },
+        "citations": citations,
+        "events": events,
+        "window": visible,
+        "meta": {
+            "engine": "order/0.1 (Jev + System 2)",
+            "runtime_ms": runtime_ms,
+            "offline": offline,
+            "token_estimate": token_estimate,
+            "generated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+            "jev_model": answers.get("model", "jev-latest"),
+            "evidentiary": "recorded replay" if offline else "live run",
+        },
+    }
+    errors = validate_result(result)
+    if errors:
+        raise RunError("pipeline produced output that breaks the UI contract: " + "; ".join(errors))
+    return result
+
+
+def _event_row(event: Event, scenario: Scenario) -> dict[str, Any]:
+    return {
+        "record_id": event.record_id,
+        "timestamp": _iso(event.timestamp),
+        "source": event.source,
+        "entity": event.entity,
+        "kind": event.kind,
+        "message": event.message,
+        "noise": is_noise(event, scenario),
+    }
+
+
+def validate_result(result: Mapping[str, Any]) -> list[str]:
+    """Mirror of `ui/adapters/contract.js`; keep the two in sync in one commit."""
+    def is_object(value: object) -> bool:
+        return isinstance(value, Mapping)
+
+    checks: list[tuple[str, bool, str]] = [
+        ("scenario", is_object(result.get("scenario")), "scenario must be an object"),
+        ("scenario.id", isinstance(result.get("scenario", {}).get("id"), str), "scenario.id must be a string"),
+        (
+            "scenario.window",
+            bool(result.get("scenario", {}).get("window", {}).get("start"))
+            and bool(result.get("scenario", {}).get("window", {}).get("end")),
+            "scenario.window.start/end are required",
+        ),
+        ("candidates", isinstance(result.get("candidates"), list), "candidates must be an array"),
+        (
+            "candidates[].cause",
+            all(isinstance(c, Mapping) and isinstance(c.get("cause"), str) for c in result.get("candidates", [])),
+            "every candidate needs a cause string",
+        ),
+        (
+            "candidates[].p_jev",
+            all(isinstance(c, Mapping) and isinstance(c.get("p_jev"), (int, float)) for c in result.get("candidates", [])),
+            "every candidate needs a numeric p_jev",
+        ),
+        (
+            "candidates[].score",
+            all(isinstance(c, Mapping) and isinstance(c.get("score"), (int, float)) for c in result.get("candidates", [])),
+            "every candidate needs a numeric score",
+        ),
+        ("verdict", is_object(result.get("verdict")), "verdict must be an object"),
+        (
+            "verdict.root_cause",
+            isinstance(result.get("verdict", {}).get("root_cause"), str),
+            "verdict.root_cause must be a string",
+        ),
+        (
+            "verdict.citations",
+            isinstance(result.get("verdict", {}).get("citations", result.get("citations")), list),
+            "citations must be an array",
+        ),
+        ("events", is_object(result.get("events")), "events must be a record_id keyed object"),
+        ("window", isinstance(result.get("window"), list), "window must be an array of events"),
+    ]
+    errors = [message for _, ok, message in checks if not ok]
+    citations = result.get("verdict", {}).get("citations", result.get("citations", []))
+    for index, citation in enumerate(citations):
+        if not citation.get("record_id"):
+            errors.append(f"citations[{index}]: missing record_id")
+        if not citation.get("claim"):
+            errors.append(f"citations[{index}]: missing claim")
+    return errors
+
+
+# --------------------------------------------------------------------------- run
+
+
+def run_scenario(
+    name_or_path: str | Path,
+    *,
+    options: Mapping[str, Any] | None = None,
+    offline: bool = False,
+    events_path: str | Path | None = None,
+    cache_dir: str | Path = DEFAULT_CACHE_DIR,
+    root: Path = Path("."),
+    events: Sequence[Event] | None = None,
+    jev_transport=None,
+    llm_transport=None,
+    seed: int = DEFAULT_SEED,
+) -> dict[str, Any]:
+    started = time.perf_counter()
+    options = dict(options or {})
+    scenario = load(name_or_path, root)
+    window = prepare_events(
+        scenario,
+        events if events is not None else load_events(scenario, root=root, events_path=events_path, offline=offline),
+        noise=bool(options.get("noise", True)),
+        seed=seed,
+    )
+
+    hypotheses = pool(scenario, window, generate(window))
+    state = render(scenario, window, scenario.evidence)
+    cache = Path(cache_dir)
+    jev = JevClient(
+        cache_dir=cache / "jev",
+        offline=offline,
+        transport=jev_transport,
+    )
+    body = score_window(jev, state["state"], hypotheses, scenario.obvious_explanation)
+    answers = body.get("answers", body) if isinstance(body, Mapping) else body
+    if not isinstance(answers, Mapping):
+        raise RunError("Jev returned no `answers` object")
+    probabilities = _probabilities(answers, hypotheses)
+    answers = dict(answers)
+    answers.setdefault("model", body.get("model", "jev-latest") if isinstance(body, Mapping) else "jev-latest")
+    ranked = rank(hypotheses, probabilities, window)
+
+    llm = LLMClient(
+        cache_dir=cache / "verify",
+        offline=offline,
+        transport=llm_transport,
+    )
+    verification = verify(scenario, ranked, window, llm)
+
+    runtime_ms = round((time.perf_counter() - started) * 1000)
+    return build_result(
+        scenario,
+        window,
+        answers=answers,
+        hypotheses=hypotheses,
+        ranked=ranked,
+        verification=verification,
+        token_estimate=state["estimated_tokens"],
+        options=options,
+        offline=offline,
+        runtime_ms=runtime_ms,
+    )

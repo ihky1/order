@@ -41,6 +41,12 @@ class Scenario:
     duplicates: float = 0.0
     skew_seconds: int = 0
     unrelated_incident: bool = False
+    # Presentation metadata for the demo board (never used by ranking or verification).
+    domain: str = ""
+    domain_label: str = ""
+    description: str = ""
+    background_kinds: tuple[str, ...] = ()
+    illustrative: bool = False
 
     @property
     def true_candidate(self) -> Candidate:
@@ -131,6 +137,11 @@ def parse(data: dict, where: str = "<scenario>") -> Scenario:
         duplicates=float(noise.get("duplicates", 0.0)),
         skew_seconds=int(noise.get("skew_seconds", 0)),
         unrelated_incident=bool(noise.get("unrelated_incident", False)),
+        domain=str(data.get("domain", "")),
+        domain_label=str(data.get("domain_label", "")),
+        description=str(data.get("description", "")),
+        background_kinds=tuple(str(k) for k in (noise.get("background_kinds") or [])),
+        illustrative=bool(data.get("illustrative", False)),
     )
     if not scenario.sources:
         raise ScenarioError(f"{where}.sources: at least one adapter name required")

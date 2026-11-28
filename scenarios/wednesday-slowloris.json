@@ -1,6 +1,9 @@
 {
   "id": "wednesday-slowloris",
-  "title": "Wednesday: slow-read DoS",
+  "title": "Wednesday — slow-read DoS",
+  "description": "Connections pile up while the wire stays quiet — a slow-read exhaustion attack.",
+  "domain": "network",
+  "domain_label": "Network / web tier",
   "sources": ["cicids"],
   "window": { "start": "2017-07-05T09:40:00", "end": "2017-07-05T10:45:00" },
   "obvious_explanation": "The nightly backup is saturating the link with bulk traffic.",
@@ -19,5 +22,10 @@
     "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1026",
     "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1025"
   ],
-  "noise": { "duplicates": 0.05, "skew_seconds": 30, "unrelated_incident": false }
+  "noise": {
+    "duplicates": 0.05,
+    "skew_seconds": 30,
+    "unrelated_incident": false,
+    "background_kinds": ["flow"]
+  }
 }
