@@ -1,5 +1,6 @@
 """Self-checks for the one-command runner and the UI contract. Run: python tests/test_runner.py"""
 import json
+import re
 import tempfile
 from pathlib import Path
 
@@ -311,6 +312,22 @@ def check_contract_files():
     assert validate_result(broken)[0] == "candidates[].score: every candidate needs a numeric score", (
         validate_result(broken)
     )
+
+
+    # The JS table is the authority. #38 added three `options` checks, so compare the label sets
+    # directly instead of hoping both sides move together in the same commit.
+    js = set(re.findall(r'\["([^"]+)",', (Path("ui/adapters") / "contract.js").read_text(encoding="utf-8")))
+    broken_docs = (
+        {},
+        {
+            "scenario": {}, "candidates": [{"cause": 1, "p_jev": "x", "score": None}],
+            "verdict": {}, "events": 1, "window": 1,
+            "options": {"noise": "x", "distractor": 1},
+        },
+        {"options": "x"},
+    )
+    py = {e.split(": ", 1)[0] for doc in broken_docs for e in validate_result(doc)}
+    assert py == js, f"only in contract.js: {sorted(js - py)}; only in Python: {sorted(py - js)}"
 
 
 if __name__ == "__main__":
