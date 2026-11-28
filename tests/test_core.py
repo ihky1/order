@@ -311,6 +311,24 @@ def check_verify(scenario, events):
     retried = verify(scenario, ranked, events, LLMClient(transport=lambda *a: replies.pop(0)))
     assert retried.explained
 
+    # #34: the window is 200 events but only 60 lines are rendered. A number that exists in the
+    # window yet was never shown must be rejected — it is not a citation, it is a guess.
+    shown = set(id_map)
+    assert shown == {line.split("]")[0].lstrip("[") for line in render(scenario, events, scenario.evidence)["state"]["events"]}
+    unshown = next(str(i) for i in range(1, len(events) + 1) if str(i) not in shown)
+    repair = [_answer(record_id=unshown), _answer(record_id=number)]
+    repaired = verify(scenario, ranked, events, LLMClient(transport=lambda *a: repair.pop(0)))
+    assert repaired.claims[0].record_id == "silent-0", "the repair attempt must be answered, not skipped"
+    try:
+        verify(
+            scenario, ranked, events,
+            LLMClient(transport=lambda *a: _answer(record_id=unshown)), candidates_to_try=1,
+        )
+    except VerificationError as e:
+        assert unshown in str(e) and "not one of" in str(e), str(e)
+    else:
+        raise AssertionError("a citation of an unshown line must be rejected")
+
     try:
         verify(scenario, ranked, events, LLMClient(transport=lambda *a: _answer(hypothesis_id="nope")))
     except VerificationError as e:

@@ -230,9 +230,26 @@ def parse_verification(data: dict, ranked: Sequence[Ranked]) -> Verification:
 
 
 def _translate(verification: Verification, id_map: dict[str, str]) -> Verification:
-    """Bracketed timeline numbers -> real record ids. Anything not a number is left as-is."""
+    """Bracketed timeline numbers -> record ids; a number that is not a rendered line is an error.
+
+    `id_map` holds only the lines the model was shown, so an invented number cannot resolve to a
+    real record the prompt never contained. Anything not a pure number is left for `validate_chain`.
+    """
+
+    def resolve(number: str, where: str) -> str:
+        """One bracket number -> record id, or an error naming the line that was never shown."""
+        if number in id_map:
+            return id_map[number]
+        if number.isdigit():
+            raise VerificationError(
+                f"{where}: cited [{number}], which is not one of the {len(id_map)} timeline lines "
+                "shown; copy a bracket number from the timeline"
+            )
+        return number
+
     claims = tuple(
-        Claim(c.text, id_map.get(c.record_id, c.record_id), c.effect_at) for c in verification.claims
+        Claim(c.text, resolve(c.record_id, f"chain[{i}]"), c.effect_at)
+        for i, c in enumerate(verification.claims)
     )
     discriminator = verification.discriminator
     return Verification(
@@ -241,7 +258,7 @@ def _translate(verification: Verification, id_map: dict[str, str]) -> Verificati
         confidence=verification.confidence,
         rejected=verification.rejected,
         claims=claims,
-        discriminator=None if discriminator is None else id_map.get(discriminator, discriminator),
+        discriminator=None if discriminator is None else resolve(discriminator, "discriminator"),
     )
 
 

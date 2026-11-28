@@ -32,7 +32,7 @@ from .rank import (
     too_easy,
 )
 from .scenario import Scenario, ScenarioError, load as load_scenario
-from .state import render
+from .state import TOKEN_BUDGET, render
 from .verify import LLMClient, Verification, verify
 
 SCENARIOS_DIR = Path("scenarios")
@@ -548,57 +548,64 @@ def _event_row(event: Event, scenario: Scenario) -> dict[str, Any]:
     }
 
 
+def _finite(value: object) -> bool:
+    """A number as `contract.js`'s Number.isFinite sees it: a bool or NaN is not a number."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value)
+
+
 def validate_result(result: Mapping[str, Any]) -> list[str]:
-    """Mirror of `ui/adapters/contract.js`; keep the two in sync in one commit."""
-    def is_object(value: object) -> bool:
-        """Local alias used by the contract checks below."""
-        return isinstance(value, Mapping)
+    """Mirror of `ui/adapters/contract.js`; the header there names this function's test.
+
+    Errors are `"<check name>: <message>"` in the same order as the JS `CHECKS` table, so a
+    broken result reads identically in the browser banner and in a Python log.
+    """
+    scenario = result.get("scenario") if isinstance(result.get("scenario"), Mapping) else {}
+    window = scenario.get("window") if isinstance(scenario.get("window"), Mapping) else {}
+    candidates = result.get("candidates") if isinstance(result.get("candidates"), list) else []
+    verdict = result.get("verdict") if isinstance(result.get("verdict"), Mapping) else {}
+    citations = verdict.get("citations")
+    if citations is None:
+        citations = result.get("citations")
 
     checks: list[tuple[str, bool, str]] = [
-        ("scenario", is_object(result.get("scenario")), "scenario must be an object"),
-        ("scenario.id", isinstance(result.get("scenario", {}).get("id"), str), "scenario.id must be a string"),
+        ("scenario", isinstance(result.get("scenario"), Mapping), "scenario must be an object"),
+        ("scenario.id", isinstance(scenario.get("id"), str), "scenario.id must be a string"),
         (
             "scenario.window",
-            bool(result.get("scenario", {}).get("window", {}).get("start"))
-            and bool(result.get("scenario", {}).get("window", {}).get("end")),
+            bool(window.get("start")) and bool(window.get("end")),
             "scenario.window.start/end are required",
         ),
         ("candidates", isinstance(result.get("candidates"), list), "candidates must be an array"),
         (
             "candidates[].cause",
-            all(isinstance(c, Mapping) and isinstance(c.get("cause"), str) for c in result.get("candidates", [])),
+            all(isinstance(c, Mapping) and isinstance(c.get("cause"), str) for c in candidates),
             "every candidate needs a cause string",
         ),
         (
             "candidates[].p_jev",
-            all(isinstance(c, Mapping) and isinstance(c.get("p_jev"), (int, float)) for c in result.get("candidates", [])),
+            all(isinstance(c, Mapping) and _finite(c.get("p_jev")) for c in candidates),
             "every candidate needs a numeric p_jev",
         ),
         (
             "candidates[].score",
-            all(isinstance(c, Mapping) and isinstance(c.get("score"), (int, float)) for c in result.get("candidates", [])),
+            all(isinstance(c, Mapping) and _finite(c.get("score")) for c in candidates),
             "every candidate needs a numeric score",
         ),
-        ("verdict", is_object(result.get("verdict")), "verdict must be an object"),
+        ("verdict", isinstance(result.get("verdict"), Mapping), "verdict must be an object"),
         (
             "verdict.root_cause",
-            isinstance(result.get("verdict", {}).get("root_cause"), str),
+            isinstance(verdict.get("root_cause"), str),
             "verdict.root_cause must be a string",
         ),
-        (
-            "verdict.citations",
-            isinstance(result.get("verdict", {}).get("citations", result.get("citations")), list),
-            "citations must be an array",
-        ),
-        ("events", is_object(result.get("events")), "events must be a record_id keyed object"),
+        ("verdict.citations", isinstance(citations, list), "citations must be an array"),
+        ("events", isinstance(result.get("events"), Mapping), "events must be a record_id keyed object"),
         ("window", isinstance(result.get("window"), list), "window must be an array of events"),
     ]
-    errors = [message for _, ok, message in checks if not ok]
-    citations = result.get("verdict", {}).get("citations", result.get("citations", []))
-    for index, citation in enumerate(citations):
-        if not citation.get("record_id"):
+    errors = [f"{name}: {message}" for name, ok, message in checks if not ok]
+    for index, citation in enumerate(citations if isinstance(citations, list) else []):
+        if not isinstance(citation, Mapping) or not citation.get("record_id"):
             errors.append(f"citations[{index}]: missing record_id")
-        if not citation.get("claim"):
+        if not isinstance(citation, Mapping) or not citation.get("claim"):
             errors.append(f"citations[{index}]: missing claim")
     return errors
 
@@ -632,6 +639,14 @@ def run_scenario(
 
     hypotheses = pool(scenario, window, generate(window))
     state = render(scenario, window, scenario.evidence)
+    if state["over_budget"]:
+        # Sending anyway is a judgement call, but it must not be silent: a trimmed state is the
+        # first thing to check when the answer looks thin (#26).
+        print(
+            f"warning: {scenario.id}: {state['shown']} of {state['total']} events render to "
+            f"~{state['estimated_tokens']} tokens, over the {TOKEN_BUDGET} budget",
+            file=sys.stderr,
+        )
     cache = Path(cache_dir)
     jev = JevClient(
         cache_dir=cache / "jev",

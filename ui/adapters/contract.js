@@ -2,6 +2,11 @@
  * Shape check at the boundary. Both the mock fixture and the future core API
  * must satisfy this contract; when core lands, a mismatch shows up as a banner
  * with the exact missing field instead of a broken render.
+ *
+ * Python mirror: `order.runner.validate_result` — the one port `order.evaluate`
+ * also calls (`shape_errors`). `tests/test_runner.py::check_contract_files` runs
+ * both over every recorded result and checks a removed field is named, so change
+ * this table and the Python one together in a single commit.
  */
 
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);

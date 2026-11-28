@@ -38,6 +38,7 @@ from math import isfinite, log
 from pathlib import Path
 
 from .rank import LAMBDA_RARITY, MU_GENERICNESS, P_FLOOR, REFUTE_PENALTY
+from .runner import validate_result
 from .scenario import load as load_scenario
 
 DEFAULT_RESULTS_DIR = Path("ui/fixtures")
@@ -246,59 +247,8 @@ def aggregate(windows: list[WindowResult]) -> Aggregate:
 
 
 def shape_errors(result: dict) -> list[str]:
-    """The same boundary checks as ui/adapters/contract.js, for reporting."""
-    errors: list[str] = []
-    scenario = result.get("scenario")
-    if not isinstance(scenario, dict):
-        errors.append("scenario must be an object")
-    else:
-        if not isinstance(scenario.get("id"), str):
-            errors.append("scenario.id must be a string")
-        window = scenario.get("window") or {}
-        if not (isinstance(window, dict) and window.get("start") and window.get("end")):
-            errors.append("scenario.window.start/end are required")
-    candidates = result.get("candidates")
-    if not isinstance(candidates, list):
-        errors.append("candidates must be an array")
-    else:
-        if not all(
-            isinstance(c, dict)
-            and isinstance(c.get("p_jev"), (int, float))
-            and not isinstance(c.get("p_jev"), bool)
-            and isfinite(c["p_jev"])
-            for c in candidates
-        ):
-            errors.append("every candidate needs a numeric p_jev")
-        if not all(
-            isinstance(c, dict)
-            and isinstance(c.get("score"), (int, float))
-            and not isinstance(c.get("score"), bool)
-            and isfinite(c["score"])
-            for c in candidates
-        ):
-            errors.append("candidates[].score missing (computed from components here)")
-    verdict = result.get("verdict")
-    if not isinstance(verdict, dict):
-        errors.append("verdict must be an object")
-    else:
-        if not isinstance(verdict.get("root_cause"), str):
-            errors.append("verdict.root_cause must be a string")
-    citations = verdict.get("citations") if isinstance(verdict, dict) else None
-    if citations is None:
-        citations = result.get("citations")
-    if not isinstance(citations, list):
-        errors.append("citations must be an array")
-    else:
-        for i, citation in enumerate(citations):
-            if not isinstance(citation, dict) or not citation.get("record_id"):
-                errors.append(f"citations[{i}]: missing record_id")
-            elif not citation.get("claim"):
-                errors.append(f"citations[{i}]: missing claim")
-    if not isinstance(result.get("events"), dict):
-        errors.append("events must be a record_id keyed object")
-    if not isinstance(result.get("window"), list):
-        errors.append("window must be an array of events")
-    return errors
+    """The runner's contract check, not a second copy: one port, one message list."""
+    return validate_result(result)
 
 
 def _fmt_rate(hits: int, total: int) -> str:

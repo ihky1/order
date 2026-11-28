@@ -46,7 +46,9 @@ def render(
 
     # Models copy short numbers reliably but invent long record ids; the number in brackets is
     # the only citation the reasoner ever sees, and it maps back here.
-    id_map = {str(i + 1): e.record_id for i, e in enumerate(window)}
+    # Only rendered lines are citable: a number outside `chosen` was never shown to the model,
+    # so resolving it would let a hallucinated bracket "prove" a record the prompt never held.
+    id_map = {str(i + 1): window[i].record_id for i in chosen}
     state = {
         "window": f"{scenario.start:%Y-%m-%d %H:%M} → {scenario.end:%Y-%m-%d %H:%M}",
         "event_counts": dict(sorted(counts.items(), key=lambda kv: -kv[1])),

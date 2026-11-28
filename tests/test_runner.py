@@ -4,6 +4,7 @@ import tempfile
 from pathlib import Path
 
 from order.env import load_dotenv
+from order.evaluate import shape_errors
 from order.jev import JevError
 from order.runner import RunError, list_scenarios, run_scenario, validate_result
 
@@ -272,11 +273,37 @@ def check_contract_mirror():
     assert any("p_jev" in error for error in errors) and any("score" in error for error in errors)
 
 
+def check_contract_files():
+    """#36: one contract, one port — every recorded result passes both, and a removed field is named."""
+    files = sorted(Path("ui/fixtures").glob("*.json")) + sorted(
+        Path("docs/demo/artifacts").rglob("*.json")
+    )
+    checked = 0
+    for path in files:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or "candidates" not in data:
+            continue  # ui/fixtures/index.json is the scenario list, not a result
+        errors = validate_result(data)
+        assert errors == shape_errors(data) == [], f"{path}: {errors}"
+        checked += 1
+    assert checked >= 4, f"only {checked} result files were checked"
+
+    # The two ports already disagreed on strictness; now the second one is the first one.
+    data = json.loads((Path("ui/fixtures") / "tuesday-ssh-patator.json").read_text(encoding="utf-8"))
+    broken = json.loads(json.dumps(data))
+    del broken["candidates"][0]["score"]
+    assert shape_errors(broken) == validate_result(broken) != []
+    assert validate_result(broken)[0] == "candidates[].score: every candidate needs a numeric score", (
+        validate_result(broken)
+    )
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as raw:
         tmp = Path(raw)
         check_dotenv(tmp)
         check_contract_mirror()
+        check_contract_files()
         with tempfile.TemporaryDirectory() as inner:
             check_live_and_replay(Path(inner))
         with tempfile.TemporaryDirectory() as inner:
