@@ -1,9 +1,3 @@
-# 2 - vcdPR1M3
-
-**Find the hidden root cause when the obvious answer sounds right.**
-
----
-
 ## Inspiration
 
 The "Dr. House" challenge asks you to look past the first explanation. We found something worse: the reasoning model itself believes it. Given a timeline that *refuted* "the backup saturated the link", it confirmed it anyway — twice, citing the wrong records. So we built a pipeline that refuses to be talked into a story.
