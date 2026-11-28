@@ -41,9 +41,10 @@ local inference, no model server: one HTTPS call per failure window.
     in the window? An easy "yes" is the anti-bias alarm.
 - **State design:** named fields (`window`, `events[]` with `timestamp`, `source`, `entity`,
   `message`, plus `obvious_explanation`), only what a person would need to judge the window.
-  ~2.5k tokens of state per window (measured: 60 events from a real CIC window cost 4,759 input
-  tokens including the questions); long-context requests need the `TypeSafe-Danger-Zone-Long-Context`
-  header, so we stay small instead.
+  ~2.75k proxy tokens of state per window (proxy = JSON chars / 3; measured: 60 events from a real
+  CIC window cost 4,759 input tokens including the questions); long-context requests need the
+  `TypeSafe-Danger-Zone-Long-Context` header, so we stay small instead. `TOKEN_BUDGET` is 3,000
+  proxy tokens — the longest shipped window is 2,754, and `render` flags anything above the cap.
 - **Who generates candidates:** our code, from generic signals — event-type templates, entity and
   time proximity, burst/rarity of an event class — never from domain-specific rules. Jev judges a
   shortlist; it is not a retriever and never sees the raw firehose.

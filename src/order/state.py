@@ -10,7 +10,12 @@ from .scenario import Scenario
 
 MAX_EVENTS = 60
 MAX_MESSAGE = 160
-TOKEN_BUDGET = 2500
+# Re-based on measurement (#45): the longest shipped window renders to 2,754 proxy tokens at 60
+# lines, and the real request for that same window measured 4,759 input tokens including the
+# questions (plan.md) — far below the long-context header threshold. A cap of 2500 was a guess
+# that fired on every real window, which made it noise; 3000 keeps ~9% headroom and still trips
+# on a runaway window. Proxy tokens are JSON characters / 3, not model tokens.
+TOKEN_BUDGET = 3000
 PER_KIND = 3
 
 

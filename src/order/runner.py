@@ -8,6 +8,7 @@ mirrors it so a mismatch fails here, in the terminal, not in the browser.
 
 from __future__ import annotations
 
+import json
 import sys
 import time
 from contextlib import redirect_stdout
@@ -22,6 +23,7 @@ from .candidates import Hypothesis, generate, pool
 from .events import Event, by_record, timeline
 from .jev import JevClient, build_questions
 from .noise import DEFAULT_SEED, make_noisy
+from .redact import Redactor
 from .rank import (
     LAMBDA_RARITY,
     MU_GENERICNESS,
@@ -667,11 +669,19 @@ def run_scenario(
     jev_transport=None,
     llm_transport=None,
     seed: int = DEFAULT_SEED,
+    redact: bool = False,
+    print_payload: bool = False,
+    noise_applied: bool = False,
+    drop_distractor: bool = False,
 ) -> dict[str, Any]:
     """The whole pipeline for one scenario: load -> window -> Jev -> rank -> verify -> result.
 
     `name_or_path` may be an already-built `Scenario` (the upload lane, #50): the pipeline
     never re-reads authored scenario files for it, so `events` must be given too.
+    `redact` rewrites every outgoing payload before it is cached or sent (#58), so a redacted
+    run can never be served from an unredacted cache entry and vice versa. `noise_applied` says
+    `events` is already the perturbed list, so noise must not be injected twice (#56), and
+    `drop_distractor` removes the obvious story from the candidate pool, not just the board.
     """
     started = time.perf_counter()
     options = dict(options or {})
@@ -679,11 +689,17 @@ def run_scenario(
     window = prepare_events(
         scenario,
         events if events is not None else load_events(scenario, root=root, events_path=events_path, offline=offline),
-        noise=bool(options.get("noise", True)),
+        noise=bool(options.get("noise", True)) and not noise_applied,
         seed=seed,
     )
 
     hypotheses = pool(scenario, window, generate(window))
+    if drop_distractor:
+        # Roles live on the scenario, not on the hypothesis: filter by id.
+        distractors = {c.id for c in scenario.candidates if c.role == "distractor"}
+        hypotheses = tuple(h for h in hypotheses if h.id not in distractors)
+        if not hypotheses:
+            raise RunError(f"scenario {scenario.id!r} has only the obvious candidate")
     state = render(scenario, window, scenario.evidence)
     if state["over_budget"]:
         # Sending anyway is a judgement call, but it must not be silent: a trimmed state is the
@@ -700,7 +716,16 @@ def run_scenario(
         transport=jev_transport,
     )
     questions = build_questions(hypotheses, scenario.obvious_explanation)
-    body = jev.system_one(state["state"], questions)
+    redactor = Redactor() if redact else None
+    payload_state = redactor.value(state["state"]) if redactor else state["state"]
+    payload_questions = redactor.value(questions) if redactor else questions
+    if print_payload:
+        print(
+            json.dumps({"endpoint": "systemone", "state": payload_state, "questions": payload_questions},
+                       ensure_ascii=False),
+            file=sys.stderr,
+        )
+    body = jev.system_one(payload_state, payload_questions)
     answers = body.get("answers", body) if isinstance(body, Mapping) else body
     if not isinstance(answers, Mapping):
         raise RunError("Jev returned no `answers` object")
@@ -715,10 +740,17 @@ def run_scenario(
         offline=offline,
         transport=llm_transport,
     )
-    verification = verify(scenario, ranked, window, llm)
+    def prepare(messages: list[dict]) -> list[dict]:
+        """Redact, then optionally report, exactly what the reasoning call would send."""
+        prepared = redactor.value(messages) if redactor else messages
+        if print_payload:
+            print(json.dumps({"endpoint": "chat", "messages": prepared}, ensure_ascii=False), file=sys.stderr)
+        return prepared
+
+    verification = verify(scenario, ranked, window, llm, prepare=prepare if (redactor or print_payload) else None)
 
     runtime_ms = round((time.perf_counter() - started) * 1000)
-    return build_result(
+    result = build_result(
         scenario,
         window,
         answers=answers,
@@ -730,3 +762,8 @@ def run_scenario(
         offline=offline,
         runtime_ms=runtime_ms,
     )
+    if redactor is not None:
+        # Additive only: `validate_result` ran inside `build_result`, and no other lane reads it.
+        result["meta"]["redacted"] = redactor.report()
+        print(f"redacted {sum(redactor.report().values())} value(s): {redactor.report()}", file=sys.stderr)
+    return result

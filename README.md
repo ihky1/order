@@ -44,6 +44,31 @@ Recorded responses live in `data/cache/jev/` (System 1) and `data/cache/verify/`
 (System 2). A live run fills both; `--offline` only reads them and fails loudly on
 a miss. See [data/cache/README.md](data/cache/README.md).
 
+**What leaves the machine** — `--redact` replaces emails, IPs, credential URLs,
+UUIDs, tokens and 7+ digit ids with stable `<kind:n>` placeholders in every payload,
+before it is cached or sent; the report lands in `meta.redacted`. `--print-payload`
+prints each outgoing payload to stderr exactly as it would be sent.
+
+```bash
+python -m order run --scenario checkout-cache --redact --print-payload > /dev/null
+```
+
+Redaction is a mitigation, not a guarantee (free text and unknown formats can still
+leak), and it is off by default: the caches above are keyed on the unredacted
+payload, and turning it on rewrites the prompt, so its effect on a verdict has to be
+measured before it becomes the default. Never quote the addresses it replaces.
+
+**Is the verdict stable?** `--stability` re-runs the same window under four deterministic
+perturbations — extra duplicates, one skewed clock, the rarest source dropped, and no obvious
+story in the candidate pool — and adds a `stability` block: `holds` of `of`, the breaking variant
+named, and per variant the leader, its score delta against the base leader and how many citations
+overlap. Variants are ordinary runs, so `--offline` replays a recorded set.
+
+```bash
+python -m order run --scenario checkout-cache --stability --offline   # 4 of 4 hold
+python -m order run --scenario hadoop-disk-full --stability --offline # 3 of 3; drop_source skipped (one source)
+```
+
 **Demo UI + API** (stdlib only, no build step):
 
 ```bash

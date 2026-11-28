@@ -26,3 +26,13 @@ python -m order run --scenario tuesday-ssh --noise on --offline     # must match
 
 Do not edit these by hand. If a cache miss happens during judging, the command
 prints the missing file name; run the same command once with network access.
+
+`--stability` (#56) is four ordinary runs over perturbed windows, so its variants are
+cached here too: a recorded set replays with `--offline --stability`
+(`checkout-cache`, `hadoop-disk-full`). The variant whose window was never recorded raises
+the usual explicit miss.
+
+`--redact` (#58) rewrites the payload *before* the key is taken, so a redacted run
+never reads an unredacted answer: `--offline --redact` misses on any recorded
+scenario whose events contain an address or a long id. That is deliberate — the
+committed caches hold what was actually sent, which was the raw text.

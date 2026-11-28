@@ -1,0 +1,31 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "best_explanation": {
+      "type": "choice",
+      "choice": "cache_eviction",
+      "confidence": 0.98,
+      "probabilities": {
+        "cache_eviction": 0.98,
+        "provider_outage": 0.02,
+        "traffic_spike": 0.0,
+        "cache_hit:redis-cache": 0.0,
+        "payment_ok:payments-api": 0.0,
+        "unrelated:unrelated-service": 0.0,
+        "ticket:user_b": 0.0
+      }
+    },
+    "fits_anything": {
+      "type": "noul",
+      "noul": 0.69
+    },
+    "explains_all": {
+      "type": "noul",
+      "noul": 0.04
+    }
+  },
+  "usage": {
+    "input_tokens": 3160,
+    "output_tokens": 136
+  }
+}

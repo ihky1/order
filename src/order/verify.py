@@ -22,6 +22,7 @@ DEFAULT_MODEL = "gpt-oss-120b"
 MAX_CANDIDATES = 5
 
 ChatTransport = Callable[[list[dict], str, str, str, float], str]
+Prepare = Callable[[list[dict]], list[dict]]
 
 
 class VerificationError(RuntimeError):
@@ -337,6 +338,7 @@ def _ask(
     llm: LLMClient,
     attempts: int,
     falsified: Sequence[str],
+    prepare: Prepare | None = None,
 ) -> Verification:
     """One candidate pool: ask, check mechanically, re-ask once with the error as feedback.
 
@@ -348,7 +350,7 @@ def _ask(
     for attempt in range(attempts):
         answer = None
         try:
-            answer = llm.chat(messages)
+            answer = llm.chat(prepare(messages) if prepare else messages)
             verification = parse_verification(_parse_json(answer), ranked)
             verification = _translate(verification, id_map)
             errors = validate_chain(verification.claims, events)
@@ -380,11 +382,13 @@ def verify(
     llm: LLMClient,
     attempts: int = 2,
     candidates_to_try: int = 2,
+    prepare: Prepare | None = None,
 ) -> Verification:
     """Falsify the top candidate; if it is rejected, ask about the next one (max two).
 
     A rejection is an answer, not a dead end: when every candidate is rejected, the
-    best-ranked rejection is returned with its reason instead of raising.
+    best-ranked rejection is returned with its reason instead of raising. `prepare` rewrites
+    the outgoing messages last — after the prompt is built, before the cache key is taken (#58).
     """
     ordered = list(ranked)
     if not ordered:
@@ -399,6 +403,7 @@ def verify(
                 llm,
                 attempts,
                 falsified=tuple(r.id for r in ordered[:index]),
+                prepare=prepare,
             )
         except VerificationError:
             if first_rejection is not None:

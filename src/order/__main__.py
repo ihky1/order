@@ -44,13 +44,26 @@ def _run(args: argparse.Namespace) -> int:
         "distractor": args.distractor,
         "breakCitation": args.break_citation,
     }
-    result = run_scenario(
-        args.scenario,
-        options=options,
-        offline=args.offline,
-        events_path=args.events,
-        cache_dir=args.cache_dir,
-    )
+    if args.stability:
+        from .stability import stability
+
+        result = stability(
+            args.scenario,
+            options=options,
+            offline=args.offline,
+            events_path=args.events,
+            cache_dir=args.cache_dir,
+        )
+    else:
+        result = run_scenario(
+            args.scenario,
+            options=options,
+            offline=args.offline,
+            events_path=args.events,
+            cache_dir=args.cache_dir,
+            redact=args.redact,
+            print_payload=args.print_payload,
+        )
     payload = json.dumps(result, ensure_ascii=False, indent=2 if args.pretty else None)
     if args.out:
         target = Path(args.out)
@@ -107,6 +120,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--events", help="override the event file (.jsonl/.csv) instead of the scenario source")
     parser.add_argument("--cache-dir", default=str(DEFAULT_CACHE_DIR), help=f"cache root (default: {DEFAULT_CACHE_DIR})")
     parser.add_argument("--break-citation", action="store_true", help="append a deliberately broken citation")
+    parser.add_argument("--stability", action="store_true",
+                        help="re-run under four perturbations and add a `stability` block (#56)")
+    parser.add_argument("--redact", action="store_true",
+                        help="replace emails, IPs, tokens and long ids before anything is cached or sent (#58)")
+    parser.add_argument("--print-payload", action="store_true",
+                        help="print every outgoing model payload to stderr, exactly as it would be sent")
     parser.add_argument("--out", help="also write the JSON object to this path")
     parser.add_argument("--pretty", action="store_true", help="indent the JSON object")
     args = parser.parse_args(rest)

@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"ssh_patator\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.96,\n  \"rejected\": [],\n  \"discriminator\": null,\n  \"chain\": [\n    {\n      \"claim\": \"Large number of flows to port 22 (SSH) in short intervals indicates automated password guessing\",\n      \"record_id\": \"765\",\n      \"effect_at\": \"2017-07-04T14:20:00Z\"\n    },\n    {\n      \"claim\": \"Sustained high‑volume SSH flows (e.g., 104–110 flows per minute) are characteristic of a patator brute‑force tool\",\n      \"record_id\": \"981\",\n      \"effect_at\": \"2017-07-04T14:26:00Z\"\n    }\n  ]\n}"
+}

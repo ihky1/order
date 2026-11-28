@@ -100,11 +100,14 @@ def run_upload(
     cache_dir: str | Path = Path("data/cache"),
     jev_transport=None,
     llm_transport=None,
+    redact: bool = False,
 ) -> dict:
     """One upload -> one contract-valid result, run live; offline replay never applies to user data.
 
     There are no recorded caches for a file that arrived seconds ago, so `offline=False`
     is not a flag here: an offline server must refuse the upload endpoint instead.
+    `redact` stays opt-in until its effect on the verdict is measured (#58): turning it on
+    rewrites the prompt, so an unmeasured default could break a live demo.
     The transports are injection points for tests (and mirror `run_scenario`'s).
     """
     blame = (blame or "").strip()
@@ -122,4 +125,5 @@ def run_upload(
         options={"noise": True, "distractor": True, "source": "all", "breakCitation": False},
         jev_transport=jev_transport,
         llm_transport=llm_transport,
+        redact=redact,
     )

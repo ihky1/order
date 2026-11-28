@@ -191,7 +191,8 @@ python -m order.evaluate docs/demo/artifacts/full
   seeds-only pool; history in `data/cache/jev`) — the variance of identical
   prompts is real, which is why the caches are committed and replayed, not
   re-asked.
-- The runner prints an over-budget warning for the three CIC windows (~2.6–2.8k
-  tokens against the 2500 budget, #45's subject); the capture still resolves
-  every citation, so the warning is recorded here rather than silently
-  dropped.
+- This capture was taken while `TOKEN_BUDGET` was 2500, so it includes an
+  over-budget warning for the three CIC windows (~2.6–2.8k tokens). #45 re-based
+  the cap to 3000 on measurement and the warning is silent for all five shipped
+  windows; `order.evaluate` scores identically before and after, because the
+  budget only sets the flag and never changes the rendered state.

@@ -1,8 +1,10 @@
 """Self-checks for the core. Run: uv run python tests/test_core.py"""
 import json
 import os
+import socket
 import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -106,6 +108,8 @@ def check_state(scenario, events):
     out = render(scenario, events, scenario.evidence, max_events=5)
     assert out["shown"] == 5 and out["total"] == 200 and out["truncated"] is True
     assert out["estimated_tokens"] > 0 and out["over_budget"] is False
+    # #45: the budget is a real cap, so a window over it must still say so.
+    assert render(scenario, events, scenario.evidence, budget=10)["over_budget"] is True
     text = "\n".join(out["state"]["events"])
     assert "tls handshake stalled #0" in text and "burst event 0" in text
     numbers = [line.split("]")[0].lstrip("[") for line in out["state"]["events"]]
@@ -401,7 +405,29 @@ def _serve(body: bytes, status: int = 200):
 
     server = HTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    # #46: the accept loop may not be scheduling yet, and Windows AV/firewall sometimes aborts
+    # the first loopback connection. Wait for a real accept here; `_retry_abort` covers the abort.
+    for _ in range(200):
+        try:
+            socket.create_connection(("127.0.0.1", server.server_port), timeout=0.1).close()
+            break
+        except OSError:
+            time.sleep(0.01)
     return server
+
+
+def _retry_abort(call):
+    """#46: retry once the loopback abort Windows AV/firewall injects into the first connection.
+
+    Only that abort is retried; a real regression still fails on the first attempt.
+    """
+    try:
+        return call()
+    except (JevError, VerificationError) as e:
+        text = str(e).lower()
+        if not any(mark in text for mark in ("10053", "10054", "connection abort", "connection reset")):
+            raise
+        return call()
 
 
 def check_transports():
@@ -422,7 +448,7 @@ def check_transports():
         try:
             client = JevClient(api_key="k", base_url=f"http://127.0.0.1:{server.server_port}",
                                cache_dir=Path(tmp) / "x", timeout=2)
-            client.system_one({"s": 1}, {})
+            _retry_abort(lambda: client.system_one({"s": 1}, {}))
         except JevError as e:
             assert "non-JSON" in str(e), str(e)
         else:
@@ -436,7 +462,7 @@ def check_transports():
         try:
             client = JevClient(api_key="k", base_url=f"http://127.0.0.1:{server.server_port}",
                                cache_dir=Path(tmp) / "y", timeout=2)
-            client.system_one({"s": 1}, {})
+            _retry_abort(lambda: client.system_one({"s": 1}, {}))
         except JevError as e:
             assert "HTTP 500" in str(e), str(e)
         else:
@@ -459,7 +485,7 @@ def check_transports():
     try:
         llm = LLMClient(base_url=f"http://127.0.0.1:{server.server_port}", api_key="k", model="m", timeout=2)
         try:
-            llm.chat([{"role": "user", "content": "hi"}])
+            _retry_abort(lambda: llm.chat([{"role": "user", "content": "hi"}]))
         except VerificationError as e:
             assert "non-JSON" in str(e), str(e)
         else:
