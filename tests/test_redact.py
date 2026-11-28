@@ -1,5 +1,6 @@
 """Self-checks for the redaction layer (#58). Run: python tests/test_redact.py"""
 import json
+import re
 import tempfile
 from pathlib import Path
 
@@ -110,8 +111,79 @@ def check_payloads():
     assert "redacted" not in plain["meta"], "an unredacted run must not claim to be redacted"
 
 
+HOST_CSV = (
+    "record_id,timestamp,source,entity,kind,message,noise\n"
+    "h-1,2026-01-01T10:00:00,app,10.1.2.3,http_200,baseline ok,false\n"
+    "h-2,2026-01-01T10:01:00,app,10.1.2.3,http_200,baseline ok 2,false\n"
+    "h-3,2026-01-01T10:03:00,db,10.1.2.3,timeout,connection timeout,false\n"
+    "h-4,2026-01-01T10:03:10,db,10.1.2.3,timeout,connection timeout 2,false\n"
+    "h-5,2026-01-01T10:03:20,db,10.1.2.3,timeout,connection timeout 3,false\n"
+    "h-6,2026-01-01T10:04:00,app,10.1.2.3,http_200,recovered,false\n"
+)
+
+
+def jev_any(payload):
+    criteria = list(payload["questions"]["best_explanation"]["criteria"])
+    choice = next((key for key in criteria if "timeout" in key), criteria[0])
+    return 200, {
+        "model": "test-jev",
+        "answers": {
+            "best_explanation": {
+                "type": "choice",
+                "choice": choice,
+                "confidence": 0.9,
+                "probabilities": {key: (0.9 if key == choice else 0.1) for key in criteria},
+            },
+            "fits_anything": {"type": "noul", "noul": 0.7},
+            "explains_all": {"type": "noul", "noul": 0.05},
+        },
+    }
+
+
+def llm_echoes_placeholder(messages, *_):
+    """Answer as the model must: the id it saw, which is a placeholder, not the real one."""
+    candidate = re.findall(r"^- (\S+): p=", messages[-1]["content"], re.MULTILINE)
+    return json.dumps(
+        {
+            "hypothesis_id": candidate[0],
+            "verdict": "confirmed",
+            "confidence": 0.8,
+            "rejected": [],
+            "discriminator": None,
+            "chain": [
+                {"claim": "The timeouts follow the failed connection.", "record_id": "1",
+                 "effect_at": "2026-01-01T10:04:00"}
+            ],
+        }
+    )
+
+
+def check_ids_are_redacted():
+    sent = {}
+
+    def jev(payload):
+        sent["jev"] = json.dumps(payload)
+        return jev_any(payload)
+
+    def llm(messages, *_):
+        sent["llm"] = json.dumps(messages)
+        return llm_echoes_placeholder(messages)
+
+    with tempfile.TemporaryDirectory() as raw:
+        result = run_upload("host.csv", HOST_CSV, "the deploy broke it", cache_dir=Path(raw),
+                            redact=True, jev_transport=jev, llm_transport=llm)
+    for layer, payload in sent.items():
+        assert "10.1.2.3" not in payload, f"the host reached the {layer} payload"
+        assert "timeout:<ip:1>" in payload, f"{layer} did not receive a placeholder id"
+    ids = {c["id"] for c in result["candidates"]}
+    assert "timeout:10.1.2.3" in ids, f"the real id must come back from the answer: {ids}"
+    assert result["verdict"]["root_cause"].startswith("timeout affecting 10.1.2.3"), result["verdict"]
+    assert result["meta"]["redacted"]["ip"] >= 1, result["meta"]
+
+
 if __name__ == "__main__":
     check_patterns()
     check_stability()
     check_payloads()
+    check_ids_are_redacted()
     print("redact: ok")

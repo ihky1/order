@@ -46,8 +46,10 @@ a miss. See [data/cache/README.md](data/cache/README.md).
 
 **What leaves the machine** — `--redact` replaces emails, IPs, credential URLs,
 UUIDs, tokens and 7+ digit ids with stable `<kind:n>` placeholders in every payload,
-before it is cached or sent; the report lands in `meta.redacted`. `--print-payload`
-prints each outgoing payload to stderr exactly as it would be sent.
+keys included (a candidate id becomes `timeout:<ip:1>`, and the real id is restored
+from the model's answer), before it is cached or sent; the report lands in
+`meta.redacted`. `--print-payload` prints each outgoing payload to stderr exactly as
+it would be sent, and warns when `--redact` is off.
 
 ```bash
 python -m order run --scenario checkout-cache --redact --print-payload > /dev/null

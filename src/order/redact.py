@@ -10,6 +10,9 @@ from __future__ import annotations
 import re
 from typing import Any
 
+# A placeholder this layer wrote; `restore` is the only thing that puts the raw value back.
+PLACEHOLDER = re.compile(r"<(?:url|email|ip|uuid|token|id):\d+>")
+
 # Ordered: a credential URL is rewritten before its IP, a UUID before the digit runs inside it.
 RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("url", re.compile(r"\b[a-z][a-z0-9+.\-]*://[^\s/@:]+:[^\s/@]+@\S+", re.IGNORECASE)),
@@ -26,6 +29,7 @@ class Redactor:
 
     def __init__(self) -> None:
         self._seen: dict[str, str] = {}
+        self._reverse: dict[str, str] = {}
         self._counts: dict[str, int] = {}
 
     def text(self, value: str) -> str:
@@ -35,13 +39,35 @@ class Redactor:
         return value
 
     def value(self, obj: Any) -> Any:
-        """The same redaction over a JSON-ish payload; non-string scalars pass through."""
+        """The same redaction over a JSON-ish payload, keys included.
+
+        Keys matter: a candidate id is `{kind}:{entity}`, and that id is a Jev criteria key.
+        Redacting values only left the host in the prompt (#61).
+        """
         if isinstance(obj, str):
             return self.text(obj)
         if isinstance(obj, dict):
-            return {key: self.value(item) for key, item in obj.items()}
+            return {self.text(key) if isinstance(key, str) else key: self.value(item) for key, item in obj.items()}
         if isinstance(obj, (list, tuple)):
             return [self.value(item) for item in obj]
+        return obj
+
+    def restore(self, obj: Any) -> Any:
+        """Put the real values back into a model's answer, keys included; unknown slots survive.
+
+        Everything downstream compares real ids: `_probabilities` keys on the hypothesis id and
+        `parse_verification` rejects an unknown `hypothesis_id`, so an unrestored answer is a
+        false mismatch, not a wrong answer.
+        """
+        if isinstance(obj, str):
+            return PLACEHOLDER.sub(lambda m: self._reverse.get(m.group(0), m.group(0)), obj)
+        if isinstance(obj, dict):
+            return {
+                self.restore(key) if isinstance(key, str) else key: self.restore(item)
+                for key, item in obj.items()
+            }
+        if isinstance(obj, (list, tuple)):
+            return [self.restore(item) for item in obj]
         return obj
 
     def report(self) -> dict[str, int]:
@@ -54,4 +80,5 @@ class Redactor:
         if slot is None:
             self._counts[kind] = self._counts.get(kind, 0) + 1
             slot = self._seen[raw] = f"<{kind}:{self._counts[kind]}>"
+            self._reverse[slot] = raw
         return slot

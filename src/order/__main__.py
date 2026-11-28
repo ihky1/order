@@ -40,6 +40,25 @@ def _on_off(value: str) -> bool:
     raise argparse.ArgumentTypeError(f"expected on/off, got {value!r}")
 
 
+def _safe_console() -> None:
+    """Make stdout/stderr survive a legacy console codepage, so a finished run still exits 0.
+
+    A cp1251 console cannot encode a narrow no-break space or an em dash, and `print` then
+    raises after all the work is done - an exit code that lies about a successful run (#60).
+    `errors="replace"` degrades only the offending character and leaves the JSON parseable;
+    UTF-8 consoles are unaffected, and `--out` is always written as UTF-8 regardless.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(errors="replace")
+        except (OSError, ValueError):
+            # A redirected or closed stream is not a reason to abort the command.
+            pass
+
+
 def _run(args: argparse.Namespace) -> int:
     """`order run`: one JSON object on stdout, human notes on stderr, optional `--out` copy."""
     options = {
@@ -48,6 +67,10 @@ def _run(args: argparse.Namespace) -> int:
         "distractor": args.distractor,
         "breakCitation": args.break_citation,
     }
+    if args.print_payload and not args.redact:
+        # The dump goes to stderr, where terminals and CI keep it: say what it is.
+        print("warning: --print-payload prints the payload as-is; add --redact to replace addresses",
+              file=sys.stderr)
     if args.stability:
         from .stability import stability
 
@@ -57,6 +80,8 @@ def _run(args: argparse.Namespace) -> int:
             offline=args.offline,
             events_path=args.events,
             cache_dir=args.cache_dir,
+            redact=args.redact,
+            print_payload=args.print_payload,
         )
     else:
         result = run_scenario(
@@ -169,6 +194,7 @@ def _convert_command(rest: list[str]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     """Command dispatch; `.env` is loaded only for the commands that call an API."""
+    _safe_console()
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv:
         print(USAGE, file=sys.stderr)

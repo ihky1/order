@@ -23,6 +23,7 @@ MAX_CANDIDATES = 5
 
 ChatTransport = Callable[[list[dict], str, str, str, float], str]
 Prepare = Callable[[list[dict]], list[dict]]
+Restore = Callable[[object], object]
 
 
 class VerificationError(RuntimeError):
@@ -339,6 +340,7 @@ def _ask(
     attempts: int,
     falsified: Sequence[str],
     prepare: Prepare | None = None,
+    restore: Restore | None = None,
 ) -> Verification:
     """One candidate pool: ask, check mechanically, re-ask once with the error as feedback.
 
@@ -351,7 +353,12 @@ def _ask(
         answer = None
         try:
             answer = llm.chat(prepare(messages) if prepare else messages)
-            verification = parse_verification(_parse_json(answer), ranked)
+            data = _parse_json(answer)
+            if restore is not None:
+                # The prompt held placeholders, so the id the model chose has to be mapped back
+                # before `parse_verification` can recognise it (#61).
+                data = restore(data)
+            verification = parse_verification(data, ranked)
             verification = _translate(verification, id_map)
             errors = validate_chain(verification.claims, events)
             if errors:
@@ -383,6 +390,7 @@ def verify(
     attempts: int = 2,
     candidates_to_try: int = 2,
     prepare: Prepare | None = None,
+    restore: Restore | None = None,
 ) -> Verification:
     """Falsify the top candidate; if it is rejected, ask about the next one (max two).
 
@@ -404,6 +412,7 @@ def verify(
                 attempts,
                 falsified=tuple(r.id for r in ordered[:index]),
                 prepare=prepare,
+                restore=restore,
             )
         except VerificationError:
             if first_rejection is not None:

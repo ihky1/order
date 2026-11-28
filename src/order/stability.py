@@ -8,14 +8,17 @@ Any variant that moves the leader is named, so "stable" is a measured claim, not
 from __future__ import annotations
 
 import random
+import sys
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
 from .events import Event, timeline
+from .jev import JevError
 from .noise import DEFAULT_SEED, make_noisy
-from .runner import DEFAULT_CACHE_DIR, load, load_events, prepare_events, run_scenario
+from .runner import DEFAULT_CACHE_DIR, RunError, load, load_events, prepare_events, run_scenario
 from .scenario import Scenario
+from .verify import VerificationError
 
 PERTURBATIONS = ("duplicates", "skew", "drop_source", "no_distractor")
 DUPLICATE_SHARE = 0.15
@@ -100,6 +103,20 @@ def _row(name: str, base: Mapping[str, Any], result: Mapping[str, Any], leader: 
     }
 
 
+def _labelled(name: str, run: Callable[[], dict[str, Any]], *, announce: bool) -> dict[str, Any]:
+    """One stability run with its name attached: in a progress line, and in any failure.
+
+    A cache miss on a variant is the normal partial-recording case, and the cache hash alone
+    names nothing — so the variant id travels with the error, not only with the success.
+    """
+    if announce:
+        print(f"stability: {name} ...", file=sys.stderr, flush=True)
+    try:
+        return run()
+    except (RunError, JevError, VerificationError) as e:
+        raise type(e)(f"stability: {name} failed: {e}") from e
+
+
 def stability(
     name_or_path: str | Path | Scenario,
     *,
@@ -111,15 +128,21 @@ def stability(
     seed: int = DEFAULT_SEED,
     jev_transport: Callable | None = None,
     llm_transport: Callable | None = None,
+    events: Sequence[Event] | None = None,
+    redact: bool = False,
+    print_payload: bool = False,
 ) -> dict[str, Any]:
     """The normal result plus a `stability` block: `holds` of `of` variants kept the leader.
 
     Every variant is a real pipeline run, cached like any other, so `--offline` replays a
     recorded stability set and fails loudly on a variant that was never recorded.
+    `redact` and `print_payload` apply to the base and every variant: a privacy flag that
+    only covered one of five runs would be worse than no flag (#62).
     """
     scenario = name_or_path if isinstance(name_or_path, Scenario) else load(name_or_path, root)
     base_options = dict(options or {})
-    events = load_events(scenario, root=root, events_path=events_path, offline=offline)
+    if events is None:
+        events = load_events(scenario, root=root, events_path=events_path, offline=offline)
     run = dict(
         options=base_options,
         offline=offline,
@@ -128,8 +151,13 @@ def stability(
         seed=seed,
         jev_transport=jev_transport,
         llm_transport=llm_transport,
+        redact=redact,
+        print_payload=print_payload,
     )
-    base = run_scenario(scenario, events=events, **run)
+    # Live runs cost model calls and tens of seconds per variant, so they announce themselves;
+    # an offline replay is fast and its clean stderr is itself a signal.
+    announce = not offline
+    base = _labelled("base", lambda: run_scenario(scenario, events=events, **run), announce=announce)
     window = prepare_events(scenario, events, noise=bool(base_options.get("noise", True)), seed=seed)
     leader = base["candidates"][0] if base["candidates"] else None
 
@@ -139,7 +167,11 @@ def stability(
         if variant is None:
             rows.append({"id": name, "skipped": skipped})
             continue
-        result = run_scenario(scenario, events=variant, noise_applied=True, **run, **extra)
+        result = _labelled(
+            name,
+            lambda: run_scenario(scenario, events=variant, noise_applied=True, **run, **extra),
+            announce=announce,
+        )
         rows.append(_row(name, base, result, leader))
 
     ran = [row for row in rows if "skipped" not in row]

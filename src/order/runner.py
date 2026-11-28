@@ -729,6 +729,9 @@ def run_scenario(
     answers = body.get("answers", body) if isinstance(body, Mapping) else body
     if not isinstance(answers, Mapping):
         raise RunError("Jev returned no `answers` object")
+    if redactor is not None:
+        # The model answered with placeholders; only the ids it echoed need the real values back.
+        answers = redactor.restore(answers)
     probabilities = _probabilities(answers, hypotheses)
     answers = dict(answers)
     answers.setdefault("model", body.get("model", "jev-latest") if isinstance(body, Mapping) else "jev-latest")
@@ -747,7 +750,14 @@ def run_scenario(
             print(json.dumps({"endpoint": "chat", "messages": prepared}, ensure_ascii=False), file=sys.stderr)
         return prepared
 
-    verification = verify(scenario, ranked, window, llm, prepare=prepare if (redactor or print_payload) else None)
+    verification = verify(
+        scenario,
+        ranked,
+        window,
+        llm,
+        prepare=prepare if (redactor or print_payload) else None,
+        restore=redactor.restore if redactor else None,
+    )
 
     runtime_ms = round((time.perf_counter() - started) * 1000)
     result = build_result(

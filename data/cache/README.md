@@ -34,5 +34,6 @@ the usual explicit miss.
 
 `--redact` (#58) rewrites the payload *before* the key is taken, so a redacted run
 never reads an unredacted answer: `--offline --redact` misses on any recorded
-scenario whose events contain an address or a long id. That is deliberate — the
+scenario whose events contain an address, a long id, or an entity named by an
+address (the candidate id is a payload key too, #61). That is deliberate — the
 committed caches hold what was actually sent, which was the raw text.
