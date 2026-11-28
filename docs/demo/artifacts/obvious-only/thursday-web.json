@@ -132,7 +132,7 @@
     "engine": "demo-driver",
     "mode": "obvious-only",
     "offline": true,
-    "runtime_ms": 1.6,
+    "runtime_ms": 1.7,
     "note": "blind acceptance of the obvious explanation; no model calls"
   }
 }

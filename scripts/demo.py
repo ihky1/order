@@ -184,7 +184,9 @@ def full_result(scn: scenario.Scenario, events: list, offline: bool) -> tuple[di
     confidence = ranked[0].p
     claims: tuple[Claim, ...] = ()
     try:
-        llm = verify.LLMClient()
+        # Jev replays from the shared cache (offline); System 2 is cache-first
+        # and goes live on a miss, recording its answers so later runs replay.
+        llm = verify.LLMClient(cache_dir=ROOT / "data" / "cache" / "verify")
         verification = verify.verify(scn, ranked, events, llm)
         verdict_id = verification.hypothesis_id
         confidence = verification.confidence

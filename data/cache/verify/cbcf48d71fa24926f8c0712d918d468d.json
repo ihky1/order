@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"slow_read\",\n  \"verdict\": \"rejected\",\n  \"confidence\": 0.86,\n  \"rejected\": [\"flash_crowd\", \"backup_spike\"],\n  \"discriminator\": null,\n  \"chain\": []\n}"
+}

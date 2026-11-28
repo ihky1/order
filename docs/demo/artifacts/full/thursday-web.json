@@ -19,89 +19,49 @@
       "id": "xss_attack",
       "cause": "Low-and-slow cross-site scripting probe against the web app (652 labelled flows, 10:15-10:35).",
       "role": "true",
-      "p_jev": 0.12,
+      "p_jev": 0.95,
       "rarity": 4.347,
       "genericness": 0.0129,
-      "score": -0.8291,
+      "score": 1.2399,
       "refuted": null
     },
     {
       "id": "flaky_deploy",
       "cause": "A bad deploy or certificate expiry destabilizing the web server.",
       "role": "distractor",
-      "p_jev": 0.82,
+      "p_jev": 0.04,
       "rarity": 0.013,
       "genericness": 0.9871,
-      "score": -1.1816,
+      "score": -4.202,
       "refuted": null
     },
     {
       "id": "sql_injection",
       "cause": "A SQL injection probe (21 labelled flows at 10:40-10:42, just outside the window).",
       "role": "alternative",
-      "p_jev": 0.06,
+      "p_jev": 0.01,
       "rarity": 4.347,
       "genericness": 0.0129,
-      "score": -1.5222,
+      "score": -3.314,
       "refuted": null
     }
   ],
   "verdict": {
     "root_cause": "Low-and-slow cross-site scripting probe against the web app (652 labelled flows, 10:15-10:35).",
-    "confidence": 0.12,
+    "confidence": 0.2,
     "citations": [
       {
-        "claim": "Scenario evidence supporting xss_attack",
-        "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1024",
-        "effect_at": null
-      },
-      {
-        "claim": "Scenario evidence supporting xss_attack",
-        "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1022",
-        "effect_at": null
-      },
-      {
-        "claim": "Scenario evidence supporting xss_attack",
-        "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1020",
-        "effect_at": null
-      },
-      {
-        "claim": "Scenario evidence supporting xss_attack",
-        "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1021",
-        "effect_at": null
-      },
-      {
-        "claim": "Scenario evidence supporting xss_attack",
-        "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1027",
-        "effect_at": null
+        "claim": "Observed HTTP flows show normal payload sizes and no injection patterns; e.g., the large flow at 10:14:00 is consistent with regular web traffic.",
+        "record_id": "192.168.10.9-80-104.28.30.110-benign-20170706T1014",
+        "effect_at": "2017-07-06T10:14:00"
       }
     ]
   },
   "citations": [
     {
-      "claim": "Scenario evidence supporting xss_attack",
-      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1024",
-      "effect_at": null
-    },
-    {
-      "claim": "Scenario evidence supporting xss_attack",
-      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1022",
-      "effect_at": null
-    },
-    {
-      "claim": "Scenario evidence supporting xss_attack",
-      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1020",
-      "effect_at": null
-    },
-    {
-      "claim": "Scenario evidence supporting xss_attack",
-      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1021",
-      "effect_at": null
-    },
-    {
-      "claim": "Scenario evidence supporting xss_attack",
-      "record_id": "172.16.0.1-80-192.168.10.50-web_attack_xss-20170706T1027",
-      "effect_at": null
+      "claim": "Observed HTTP flows show normal payload sizes and no injection patterns; e.g., the large flow at 10:14:00 is consistent with regular web traffic.",
+      "record_id": "192.168.10.9-80-104.28.30.110-benign-20170706T1014",
+      "effect_at": "2017-07-06T10:14:00"
     }
   ],
   "events": {
@@ -1071,16 +1031,16 @@
   "meta": {
     "engine": "demo-driver",
     "mode": "full",
-    "offline": false,
-    "runtime_ms": 4863.2,
+    "offline": true,
+    "runtime_ms": 6230.9,
     "jev": {
-      "model": "jev-1.14.0",
-      "fits_anything": 0.32,
-      "explains_all": 0.04,
+      "model": "jev-recorded-2026-11-28",
+      "fits_anything": 0.19,
+      "explains_all": 0.02,
       "shown_events": 60,
       "total_events": 711,
       "estimated_tokens": 2738
     },
-    "system2": "fallback"
+    "system2": "verified"
   }
 }

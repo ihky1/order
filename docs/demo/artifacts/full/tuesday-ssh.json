@@ -19,20 +19,20 @@
       "id": "ssh_patator",
       "cause": "Coordinated SSH brute force from one external host against 192.168.10.50:22 (5,897 labelled flows, 14:09-15:11).",
       "role": "true",
-      "p_jev": 0.97,
+      "p_jev": 0.96,
       "rarity": 4.623,
       "genericness": 0.0098,
-      "score": 1.3466,
+      "score": 1.3362,
       "refuted": null
     },
     {
       "id": "user_typo",
       "cause": "One user repeatedly failing their own password.",
       "role": "distractor",
-      "p_jev": 0.03,
+      "p_jev": 0.04,
       "rarity": 0.0099,
       "genericness": 0.9902,
-      "score": -4.4938,
+      "score": -4.2061,
       "refuted": null
     },
     {
@@ -48,10 +48,10 @@
   ],
   "verdict": {
     "root_cause": "Coordinated SSH brute force from one external host against 192.168.10.50:22 (5,897 labelled flows, 14:09-15:11).",
-    "confidence": 0.95,
+    "confidence": 0.96,
     "citations": [
       {
-        "claim": "High volume of SSH connection attempts from internal source indicates password-guessing activity",
+        "claim": "Large number of SSH flows (104) from a single source to port 22 indicates automated password guessing rather than a single user typo",
         "record_id": "172.16.0.1-22-192.168.10.50-ssh_patator-20170704T1420",
         "effect_at": "2017-07-04T14:20:00"
       }
@@ -59,7 +59,7 @@
   },
   "citations": [
     {
-      "claim": "High volume of SSH connection attempts from internal source indicates password-guessing activity",
+      "claim": "Large number of SSH flows (104) from a single source to port 22 indicates automated password guessing rather than a single user typo",
       "record_id": "172.16.0.1-22-192.168.10.50-ssh_patator-20170704T1420",
       "effect_at": "2017-07-04T14:20:00"
     }
@@ -1031,11 +1031,11 @@
   "meta": {
     "engine": "demo-driver",
     "mode": "full",
-    "offline": false,
-    "runtime_ms": 2782.4,
+    "offline": true,
+    "runtime_ms": 3313.3,
     "jev": {
-      "model": "jev-1.14.0",
-      "fits_anything": 0.29,
+      "model": "jev-recorded-2026-11-28",
+      "fits_anything": 0.42,
       "explains_all": 0.02,
       "shown_events": 60,
       "total_events": 2769,

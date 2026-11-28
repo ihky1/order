@@ -19,59 +19,59 @@
       "id": "slow_read",
       "cause": "Slow-read exhaustion (DoS slowloris / DoS Slowhttptest): thousands of near-idle connections at minimal bandwidth (11,289 labelled flows in 09:48-10:37).",
       "role": "true",
-      "p_jev": 0.04,
+      "p_jev": 0.81,
       "rarity": 5.0172,
       "genericness": 0.0066,
-      "score": -1.7203,
+      "score": 1.2878,
       "refuted": null
     },
     {
       "id": "backup_spike",
       "cause": "The backup job saturating the link with bulk traffic.",
       "role": "distractor",
-      "p_jev": 0.95,
+      "p_jev": 0.07,
       "rarity": 0.0066,
       "genericness": 0.9934,
-      "score": -1.0427,
+      "score": -3.6506,
       "refuted": null
     },
     {
       "id": "flash_crowd",
       "cause": "A sudden crowd of legitimate users overwhelming the web server.",
       "role": "alternative",
-      "p_jev": 0.01,
+      "p_jev": 0.12,
       "rarity": 0.0066,
       "genericness": 0.9934,
-      "score": -5.5966,
+      "score": -3.1116,
       "refuted": null
     }
   ],
   "verdict": {
-    "root_cause": "The backup job saturating the link with bulk traffic.",
-    "confidence": 0.95,
+    "root_cause": "Slow-read exhaustion (DoS slowloris / DoS Slowhttptest): thousands of near-idle connections at minimal bandwidth (11,289 labelled flows in 09:48-10:37).",
+    "confidence": 0.81,
     "citations": [
       {
-        "claim": "Scenario evidence supporting backup_spike",
+        "claim": "Scenario evidence supporting slow_read",
         "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1022",
         "effect_at": null
       },
       {
-        "claim": "Scenario evidence supporting backup_spike",
+        "claim": "Scenario evidence supporting slow_read",
         "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1033",
         "effect_at": null
       },
       {
-        "claim": "Scenario evidence supporting backup_spike",
+        "claim": "Scenario evidence supporting slow_read",
         "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1015",
         "effect_at": null
       },
       {
-        "claim": "Scenario evidence supporting backup_spike",
+        "claim": "Scenario evidence supporting slow_read",
         "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1026",
         "effect_at": null
       },
       {
-        "claim": "Scenario evidence supporting backup_spike",
+        "claim": "Scenario evidence supporting slow_read",
         "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1025",
         "effect_at": null
       }
@@ -79,27 +79,27 @@
   },
   "citations": [
     {
-      "claim": "Scenario evidence supporting backup_spike",
+      "claim": "Scenario evidence supporting slow_read",
       "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1022",
       "effect_at": null
     },
     {
-      "claim": "Scenario evidence supporting backup_spike",
+      "claim": "Scenario evidence supporting slow_read",
       "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1033",
       "effect_at": null
     },
     {
-      "claim": "Scenario evidence supporting backup_spike",
+      "claim": "Scenario evidence supporting slow_read",
       "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1015",
       "effect_at": null
     },
     {
-      "claim": "Scenario evidence supporting backup_spike",
+      "claim": "Scenario evidence supporting slow_read",
       "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1026",
       "effect_at": null
     },
     {
-      "claim": "Scenario evidence supporting backup_spike",
+      "claim": "Scenario evidence supporting slow_read",
       "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1025",
       "effect_at": null
     }
@@ -1055,12 +1055,12 @@
   "meta": {
     "engine": "demo-driver",
     "mode": "full",
-    "offline": false,
-    "runtime_ms": 5454.4,
+    "offline": true,
+    "runtime_ms": 5143.4,
     "jev": {
-      "model": "jev-1.14.0",
-      "fits_anything": 0.67,
-      "explains_all": 0.07,
+      "model": "jev-recorded-2026-11-28",
+      "fits_anything": 0.4,
+      "explains_all": 0.06,
       "shown_events": 59,
       "total_events": 2263,
       "estimated_tokens": 2707

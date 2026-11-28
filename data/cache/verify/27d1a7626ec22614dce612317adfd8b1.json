@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"provider_outage\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.92,\n  \"rejected\": [\"cache_eviction\", \"traffic_spike\"],\n  \"discriminator\": \"129\",\n  \"chain\": [\n    {\n      \"claim\": \"payment provider status page reports degraded performance\",\n      \"record_id\": \"129\",\n      \"effect_at\": \"2026-11-27T10:44:00Z\"\n    }\n  ]\n}"
+}
