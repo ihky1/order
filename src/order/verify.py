@@ -156,10 +156,21 @@ class LLMClient:
         return self.cache_dir / f"{digest}.json"
 
     def chat(self, messages: list[dict]) -> str:
-        """Cache hit, offline miss, or one completion; raises when no key is set."""
+        """Cache hit, offline miss, or one completion.
+
+        A cache file that does not parse is a **miss** while online (the answer is fetched again
+        and the file rewritten). Offline it raises `VerificationError` naming the file: there is
+        nothing left to fall back to, and a raw `KeyError` would escape the repair loop.
+        """
         path = self._cache_path(messages)
         if path is not None and path.exists():
-            return json.loads(path.read_text(encoding="utf-8"))["content"]
+            cached = _read_cached(path)
+            if cached is not None:
+                return cached
+            if self.offline:
+                raise VerificationError(
+                    f"offline and cached reasoning answer {path.name} is unreadable"
+                )
         if path is not None and self.offline:
             raise VerificationError(f"offline and no cached reasoning answer for {path.name}")
 
@@ -172,11 +183,23 @@ class LLMClient:
 
         if path is not None:
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(
+            # tmp + replace, like jev.py: a crash must not leave a half-written answer to be read.
+            temporary = path.with_suffix(".part")
+            temporary.write_text(
                 json.dumps({"model": self.model, "content": content}, ensure_ascii=False, indent=2),
                 encoding="utf-8",
             )
+            temporary.replace(path)
         return content
+
+
+def _read_cached(path: Path) -> str | None:
+    """The cached answer text, or None when the file is unreadable or is not an answer."""
+    try:
+        content = json.loads(path.read_text(encoding="utf-8"))["content"]
+    except (OSError, json.JSONDecodeError, KeyError, TypeError):
+        return None
+    return content if isinstance(content, str) else None
 
 
 def _parse_json(text: str) -> dict:

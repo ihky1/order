@@ -466,6 +466,40 @@ def check_transports():
         server.server_close()
 
 
+def check_llm_cache():
+    """#42: a poisoned System 2 cache entry is a miss online and a named error offline."""
+    with tempfile.TemporaryDirectory() as tmp:
+        calls = []
+
+        def transport(*_args):
+            calls.append(1)
+            return _answer()
+
+        client = LLMClient(transport=transport, cache_dir=tmp)
+        first = client.chat([{"role": "user", "content": "hi"}])
+        assert first == _answer() and len(calls) == 1
+        path = next(Path(tmp).glob("*.json"))
+        assert json.loads(path.read_text(encoding="utf-8"))["content"] == _answer()
+        assert not list(Path(tmp).glob("*.part")), "no temp file may survive a completed write"
+
+        # Half a file on disk: online it must be a miss (fetch + rewrite), not a KeyError.
+        path.write_text('{"model": "m", "con', encoding="utf-8")
+        second = client.chat([{"role": "user", "content": "hi"}])
+        assert second == _answer() and len(calls) == 2, "a corrupt entry must be a miss online"
+        assert json.loads(path.read_text(encoding="utf-8"))["content"] == _answer(), "the miss must rewrite it"
+
+        # Offline nothing can replace it: the error names the file instead of escaping raw.
+        path.write_text("not json at all", encoding="utf-8")
+        offline = LLMClient(transport=transport, cache_dir=tmp, offline=True)
+        try:
+            offline.chat([{"role": "user", "content": "hi"}])
+        except VerificationError as e:
+            assert path.name in str(e) and "unreadable" in str(e), str(e)
+        else:
+            raise AssertionError("a corrupt cache entry offline must raise VerificationError")
+        assert len(calls) == 2, "offline must not call the transport"
+
+
 if __name__ == "__main__":
     events = fixture_events()
     scenario = parse(SCENARIO_DATA)
@@ -481,4 +515,5 @@ if __name__ == "__main__":
     check_bias_guard(scenario, events)
     check_refutation_threshold()
     check_transports()
+    check_llm_cache()
     print("core: ok")
