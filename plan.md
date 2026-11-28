@@ -12,18 +12,40 @@ Two systems, borrowed from dual-process theory: a fast screener proposes, a slow
 
 ### System 1 — fast intuitive screening & candidate retrieval
 
-- **Model:** open-source contrastive bi-encoder / Contrastive-LM-style (CLM) scoring, e.g. a
-  bi-encoder such as `bge-m3` (available as an embedding model on the local AI endpoint) or a
-  sentence-transformer baseline. One encoder pass per event, cached vectors, cheap repeated scoring.
-- **What it does:** scores semantic and contextual relatedness between heterogeneous events
-  (logs, alerts, tickets, metrics) without an LLM in the loop, so it can run over the whole noisy
-  timeline.
-- **Anti-bias by construction:** a candidate that "explains everything" is usually the obvious
-  distractor. Ranking combines similarity with **rarity / inverse frequency** and penalizes
-  explanations that are too generic, so frequent, superficial causes sink and rare co-occurring
-  signals surface.
+**Model: [Contrastive-LM (CLM-8B)](https://github.com/Contrastive-LM/CLM)** — an open-source
+(Apache-2.0, code and weights) contrastive state–action model explicitly built as a System One.
+A frozen Qwen3-8B encoder plus a 20M-parameter projection head, trained with a bidirectional
+InfoNCE objective on state–action pairs: it scores how well a candidate action explains a state.
+States and actions are embedded separately and cached, so repeated scoring is a dot product.
+
+- **Why it fits:** it is literally a System-1 scorer, returns calibrated probabilities (softmax
+  over candidate scores), needs one encoder pass per new event, and its heads can be fine-tuned
+  on our scenarios in minutes on a frozen encoder.
+- **How we call it:** `pip install contrastive-lm`, then
+  - `POST /v1/rank` with `{context, question, answers}` — one call ranks all candidate root causes
+    for a failure window; or
+  - `POST /v1/systemone` with typed questions for hypothesis-shaped checks, e.g.
+    `Noul("The outage was caused by the disk filling up")` → `p_true`, or
+    `Choice` over competing causes.
+- **State / action mapping:** state = a compact **prose** failure window (one `source | timestamp |
+  entity | message` line per event — CLM is trained on prose, never JSON); action = one candidate
+  root-cause statement. Windows are capped at ~1.5k tokens (default truncation is 2048, raise
+  `--max-tokens` only if the GPU allows), which forces us to keep only the evidence that matters.
+- **Anti-bias layer (ours, not CLM's):** CLM gives alignment, not novelty. A generic cause that
+  "explains everything" scores high, so final ranking is
+  `log p_CLM + λ·rarity − μ·genericness`, where rarity is inverse document frequency of the
+  candidate's supporting event types and genericness penalizes candidates matching a large share
+  of the timeline. This is what pushes the obvious distractor down and the rare hidden cause up.
+- **Serving locally:** `vllm serve Qwen/Qwen3-8B --runner pooling --port 8090` for the encoder and
+  `clm-serve` on `:8700` for the heads (head is a 75 MB checkpoint, downloaded on first run).
+  The 8B encoder wants a GPU (reference runs on one RTX 4090); no GPU → `tools/playground_mock.py`
+  fake encoder for UI work, or fall back to the `bge-m3` embeddings available on the hackathon
+  endpoint with the same scoring interface.
+- **Adaptation:** fine-tune only the projection heads on our labelled scenarios
+  (`{"state", "candidates", "label"}` records, `choice` task) — one embedding pass plus seconds of
+  head training, no encoder training.
 - **Output:** a short list of candidate root causes, each with the events that pulled it up and a
-  score breakdown (similarity, rarity, temporal proximity).
+  score breakdown (CLM probability, rarity, temporal proximity).
 
 ### System 2 — hypothesis verification & explainability
 
@@ -79,9 +101,11 @@ can be replayed with noise on or off.
 
 ### Step 3 — System 1 retrieval & anti-bias ranking
 
-Embed events, score candidate-to-evidence similarity, then rank candidates with the rarity /
-inverse-frequency penalty. Output top-N candidates with their evidence windows and score
-breakdown. Evaluate: did the true root cause land in the top-N, and did the distractor rank lower?
+Stand up CLM locally (vLLM encoder + `clm-serve`), render each failure window as prose, and call
+`/v1/rank` once per window with the scenario's candidate causes. Apply the rarity / genericness
+adjustment on top of CLM's probabilities. Output top-N candidates with their evidence windows and
+score breakdown. Evaluate: did the true root cause land in the top-N, and did the distractor rank
+lower? If CLM cannot be served in time, the same interface runs on `bge-m3` embeddings.
 
 ### Step 4 — System 2 hypothesis checker & evidence chain
 
@@ -121,5 +145,5 @@ before/after evidence for each scenario: obvious-only vs. full pipeline.
 ## 5. Non-Goals (for the hackathon slice)
 
 - No production-scale streaming ingestion, no real-time alerting.
-- No fine-tuning; pretrained encoders + prompting only.
+- No encoder fine-tuning — only CLM's projection heads may be trained on our scenarios.
 - No broad dataset zoo — three solid scenarios beat thirty shaky ones.

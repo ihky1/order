@@ -8,9 +8,9 @@ noise, and surfaces the hidden root cause with an evidence chain you can check.
 
 A dual-process pipeline:
 
-- **System 1 — fast screening.** An open-source contrastive bi-encoder scores relationships across
-  noisy multi-source events, then anti-bias ranking penalizes generic "obvious" explanations and
-  promotes rare co-occurring signals.
+- **System 1 — fast screening.** Contrastive-LM (CLM-8B), an open-source contrastive state–action
+  model, scores each candidate root cause against a compact prose timeline, then our anti-bias
+  ranking penalizes generic "obvious" explanations and promotes rare co-occurring signals.
 - **System 2 — verification.** A reasoning LLM tests the top candidates, tries to falsify the
   obvious hypothesis, checks temporal/causal consistency, and returns a transparent chain of
   evidence tied to concrete records and timestamps.
