@@ -11,12 +11,21 @@ from .scenario import Scenario
 MAX_EVENTS = 60
 MAX_MESSAGE = 160
 TOKEN_BUDGET = 2500
+PER_KIND = 3
 
 
 def _line(n: int, e: Event) -> str:
     """One numbered timeline line; the bracket number is the only citation the reasoner can copy."""
     message = e.message if len(e.message) <= MAX_MESSAGE else e.message[: MAX_MESSAGE - 1] + "…"
     return f"[{n}] {e.timestamp:%H:%M:%S} [{e.source}] {e.entity}: {message}"
+
+
+def _even(indexes: list[int], n: int) -> list[int]:
+    """Up to `n` of the indexes, evenly spread: the first and last of a kind are usually its best."""
+    if n >= len(indexes):
+        return list(indexes)
+    step = len(indexes) / n
+    return [indexes[int(i * step)] for i in range(n)]
 
 
 def render(
@@ -26,18 +35,39 @@ def render(
     max_events: int = MAX_EVENTS,
     budget: int = TOKEN_BUDGET,
 ) -> dict:
-    """Evidence events are always kept; the rest are evenly sampled. Truncation is reported."""
+    """Evidence is always kept; the rest is an even slice, plus up to `PER_KIND` lines of any kind
+    the slice misses — a kind that survives only as a count is the defect this project exists for.
+    """
     window = timeline(events, scenario.start, scenario.end)
     position = {e.record_id: i for i, e in enumerate(window)}
 
     keep = {position[r] for r in evidence_ids if r in position}
-    if len(keep) < max_events and len(window) > max_events:
+    if len(window) <= max_events:
+        keep.update(range(len(window)))
+    elif len(keep) < max_events:
         rest = [i for i in range(len(window)) if i not in keep]
         slots = max_events - len(keep)
         step = max(1, ceil(len(rest) / slots))
-        keep.update(rest[::step][:slots])
-    elif len(window) <= max_events:
-        keep.update(range(len(window)))
+        uniform = rest[::step][:slots]
+        kinds = {e.kind for e in window}
+        covered = {window[i].kind for i in keep} | {window[i].kind for i in uniform}
+        # A kind the even slice misses reaches the model as a count with no example (#26).
+        # Only the missing kinds cost slots: remixing kinds that are already shown measurably
+        # hurt accuracy on Thursday, and a window with nothing missing must not change at all.
+        missing: dict[str, list[int]] = {}
+        for kind in kinds - covered:
+            missing[kind] = [i for i in rest if window[i].kind == kind]
+        quota = sum(min(len(indexes), PER_KIND) for indexes in missing.values())
+        if missing:
+            slots = max(slots - quota, 0)
+            step = max(1, ceil(len(rest) / slots)) if slots else 1
+            uniform = rest[::step][:slots]
+        keep.update(uniform)
+        # Rarest kinds first, so a one-off status line is not crowded out by the busiest kind.
+        for indexes in sorted(missing.values(), key=len):
+            keep.update(_even(indexes, PER_KIND)[: max_events - len(keep)])
+        if max_events >= len(kinds):
+            assert {window[i].kind for i in keep} == kinds, "every kind must keep an example"
 
     chosen = sorted(keep)
     counts: dict[str, int] = {}

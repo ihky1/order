@@ -113,6 +113,32 @@ def check_state(scenario, events):
     assert {"silent-0", "burst-0"} <= set(out["id_map"].values())
     assert out["state"]["event_counts"]["burst"] == 100
 
+    # #26: 1,200 routine events and 3 rare ones — the rare kind must not survive only as a count.
+    routine = [
+        Event(START + timedelta(seconds=i), "fixture", "svc", "flow", f"routine event {i}", f"routine-{i}")
+        for i in range(1200)
+    ]
+    rare = [
+        Event(START + timedelta(seconds=600 + i), "fixture", "web", "sqli", f"rare event {i}", f"rare-{i}")
+        for i in range(3)
+    ]
+    mixed = render(scenario, routine + rare)
+    lines = mixed["state"]["events"]
+    assert all(any(f"rare event {j}" in line for line in lines) for j in range(3)), lines
+    assert sum("routine event" in line for line in lines) >= 50, "the routine mass must survive too"
+
+    # A window where the even slice already covers every kind must stay byte-identical: the
+    # recorded Jev answers are keyed by this state, so remixing them would break every replay.
+    covered = render(scenario, events, scenario.evidence)
+    window = timeline(events, scenario.start, scenario.end)
+    position = {e.record_id: i for i, e in enumerate(window)}
+    keep = {position[r] for r in scenario.evidence}
+    rest = [i for i in range(len(window)) if i not in keep]
+    step = max(1, -(-len(rest) // (60 - len(keep))))
+    keep.update(rest[::step][: 60 - len(keep)])
+    assert covered["state"]["events"] == [f"[{i + 1}] {window[i].timestamp:%H:%M:%S} [{window[i].source}] "
+                                          f"{window[i].entity}: {window[i].message}" for i in sorted(keep)]
+
 
 
 def check_rank(scenario, events):
