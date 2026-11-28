@@ -1,0 +1,38 @@
+# Scenario schema
+
+One JSON file per scenario. It is the contract between data, the engine, the UI and the evaluator:
+if it is not in here, the core does not see it.
+
+```json
+{
+  "id": "tuesday-ssh",
+  "title": "Tuesday: SSH brute force",
+  "sources": ["cicids", "sshd", "deploy"],
+  "window": { "start": "2017-07-04T14:00:00", "end": "2017-07-04T15:20:00" },
+  "obvious_explanation": "A user keeps mistyping the password.",
+  "candidates": [
+    { "id": "ssh_patator", "role": "true",
+      "description": "Coordinated SSH brute force from many source IPs." },
+    { "id": "user_typo", "role": "distractor",
+      "description": "One user repeatedly failing their own password." },
+    { "id": "expired_key", "role": "alternative",
+      "description": "An expired client key rejecting logins." }
+  ],
+  "evidence": ["192.168.10.50-22-192.168.10.14-49222-6"],
+  "noise": { "duplicates": 0.05, "skew_seconds": 30, "unrelated_incident": false }
+}
+```
+
+## Rules (enforced by `python -m order.scenario check`)
+
+| Field | Rule |
+|---|---|
+| `id` | non-empty, unique per file; used in the UI and cache keys |
+| `sources` | ≥1 adapter name |
+| `window` | ISO timestamps, `start < end` |
+| `obvious_explanation` | non-empty; the hypothesis a human would stop at |
+| `candidates` | unique `id`s; **exactly one** `role: "true"`; **≥1** `role: "distractor"`; rest `"alternative"` |
+| `evidence` | ≥1 `record_id`; every id must resolve in the sources |
+| `noise` | optional; defaults `duplicates=0`, `skew_seconds=0`, `unrelated_incident=false` |
+
+Ground truth never comes from generated text — only from dataset labels plus window bounds.
