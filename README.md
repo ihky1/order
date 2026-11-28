@@ -8,9 +8,9 @@ noise, and surfaces the hidden root cause with an evidence chain you can check.
 
 A dual-process pipeline:
 
-- **System 1 — fast screening.** Contrastive-LM (CLM-8B), an open-source contrastive state–action
-  model, scores each candidate root cause against a compact prose timeline, then our anti-bias
-  ranking penalizes generic "obvious" explanations and promotes rare co-occurring signals.
+- **System 1 — fast screening.** Jev (TypeSafe's hosted System One API) scores each candidate root
+  cause against a compact structured failure window with calibrated probabilities, then our
+  anti-bias ranking penalizes generic "obvious" explanations and promotes rare co-occurring signals.
 - **System 2 — verification.** A reasoning LLM tests the top candidates, tries to falsify the
   obvious hypothesis, checks temporal/causal consistency, and returns a transparent chain of
   evidence tied to concrete records and timestamps.
@@ -22,6 +22,7 @@ Planning stage — this repository currently contains the implementation plan, n
 ## Run
 
 Nothing to run yet. The reproducible run command will land here once Step 6 of the plan is done.
+Configuration so far: put `TYPESAFE_API_KEY` in `.env` (git-ignored).
 
 ## Plan
 

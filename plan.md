@@ -12,40 +12,42 @@ Two systems, borrowed from dual-process theory: a fast screener proposes, a slow
 
 ### System 1 — fast intuitive screening & candidate retrieval
 
-**Model: [Contrastive-LM (CLM-8B)](https://github.com/Contrastive-LM/CLM)** — an open-source
-(Apache-2.0, code and weights) contrastive state–action model explicitly built as a System One.
-A frozen Qwen3-8B encoder plus a 20M-parameter projection head, trained with a bidirectional
-InfoNCE objective on state–action pairs: it scores how well a candidate action explains a state.
-States and actions are embedded separately and cached, so repeated scoring is a dot product.
+**Model: [Jev](https://docs.typesafe.ai) (TypeSafe System One API)** — a hosted System One model
+that answers typed questions about a supplied state with calibrated probabilities. No GPU, no
+local inference, no model server: one HTTPS call per failure window.
 
-- **Why it fits:** it is literally a System-1 scorer, returns calibrated probabilities (softmax
-  over candidate scores), needs one encoder pass per new event, and its heads can be fine-tuned
-  on our scenarios in minutes on a frozen encoder.
-- **How we call it:** `pip install contrastive-lm`, then
-  - `POST /v1/rank` with `{context, question, answers}` — one call ranks all candidate root causes
-    for a failure window; or
-  - `POST /v1/systemone` with typed questions for hypothesis-shaped checks, e.g.
-    `Noul("The outage was caused by the disk filling up")` → `p_true`, or
-    `Choice` over competing causes.
-- **State / action mapping:** state = a compact **prose** failure window (one `source | timestamp |
-  entity | message` line per event — CLM is trained on prose, never JSON); action = one candidate
-  root-cause statement. Windows are capped at ~1.5k tokens (default truncation is 2048, raise
-  `--max-tokens` only if the GPU allows), which forces us to keep only the evidence that matters.
-- **Anti-bias layer (ours, not CLM's):** CLM gives alignment, not novelty. A generic cause that
-  "explains everything" scores high, so final ranking is
-  `log p_CLM + λ·rarity − μ·genericness`, where rarity is inverse document frequency of the
-  candidate's supporting event types and genericness penalizes candidates matching a large share
-  of the timeline. This is what pushes the obvious distractor down and the rare hidden cause up.
-- **Serving locally:** `vllm serve Qwen/Qwen3-8B --runner pooling --port 8090` for the encoder and
-  `clm-serve` on `:8700` for the heads (head is a 75 MB checkpoint, downloaded on first run).
-  The 8B encoder wants a GPU (reference runs on one RTX 4090); no GPU → `tools/playground_mock.py`
-  fake encoder for UI work, or fall back to the `bge-m3` embeddings available on the hackathon
-  endpoint with the same scoring interface.
-- **Adaptation:** fine-tune only the projection heads on our labelled scenarios
-  (`{"state", "candidates", "label"}` records, `choice` task) — one embedding pass plus seconds of
-  head training, no encoder training.
+- **How we call it:** `POST https://api.typesafe.ai/v1/systemone`, `Authorization: Bearer
+  $TYPESAFE_API_KEY`, `model: jev-latest`. State is a structured failure window; every question is
+  answered in one request, in parallel, with the state paid once.
+- **Questions per window** (named, so answers map back by key):
+  - `best_explanation` — a `choice` over the candidate root causes, each described by when it
+    applies; option names are descriptive (`disk_full`, `expired_tls_cert`, `bad_deploy`), never
+    `A`/`B`/`C`.
+  - `fits_anything` — a `noul`: "Does any candidate explain the events in `window`?" Catches the
+    case where the real cause is not in the candidate list; a low value means widen the pool.
+  - `explains_all` — a `noul` on the obvious explanation: would it alone account for every event
+    in the window? An easy "yes" is the anti-bias alarm.
+- **State design:** named fields (`window`, `events[]` with `timestamp`, `source`, `entity`,
+  `message`, plus `obvious_explanation`), only what a person would need to judge the window.
+  ~1.5k tokens per window; long-context requests need the `TypeSafe-Danger-Zone-Long-Context`
+  header, so we stay small instead.
+- **Who generates candidates:** our code, from event-type templates plus entity/time proximity. Jev
+  judges a shortlist; it is not a retriever and never sees the raw firehose.
+- **Anti-bias layer (ours, not Jev's):** Jev gives alignment, not novelty. Final ranking is
+  `log p_Jev + λ·rarity − μ·genericness`, where rarity is inverse document frequency of the
+  candidate's supporting event types and genericness penalizes candidates matching a large share of
+  the timeline. Plus an explicit rule: `explains_all > 0.7` while a rare candidate holds
+  `p > 0.2` marks the window as "too-easy" and promotes the rare candidate for System 2.
+- **Reading answers:** top `choice` option by default; for `noul`, > 0.7 reads yes, < 0.3 no, the
+  band between means undecided and gets its own row in the logic. `confidence` is never a gate.
+- **Failure handling:** an API error is an error, never "no explanation". Responses are cached per
+  scenario so the demo replays without the network.
+- **Secrets:** `TYPESAFE_API_KEY` lives in `.env` (git-ignored), server-side only — never in the
+  demo frontend, never in a committed file.
+- **Fallback:** if the API is unavailable, self-hosted CLM-8B behind the same scoring interface
+  (needs a GPU box; see git history for the research).
 - **Output:** a short list of candidate root causes, each with the events that pulled it up and a
-  score breakdown (CLM probability, rarity, temporal proximity).
+  score breakdown (Jev probability, rarity, temporal proximity).
 
 ### System 2 — hypothesis verification & explainability
 
@@ -62,8 +64,9 @@ States and actions are embedded separately and cached, so repeated scoring is a 
 
 ### Handoff
 
-System 1 narrows thousands of noisy events to a handful of candidates; System 2 never sees the
-raw firehose, only the candidate plus its evidence window. That keeps reasoning fast and grounded.
+Our pipeline narrows thousands of noisy events to a handful of candidates and Jev scores that
+shortlist; System 2 never sees the raw firehose, only the candidate plus its evidence window. That
+keeps reasoning fast and grounded.
 
 ---
 
@@ -99,13 +102,14 @@ Load all sources into one normalized event schema (timestamp, source, entity, ty
 raw record ID). Add noise injection / filtering and a clock-skew normalization pass so scenarios
 can be replayed with noise on or off.
 
-### Step 3 — System 1 retrieval & anti-bias ranking
+### Step 3 — System 1 candidate generation & anti-bias ranking
 
-Stand up CLM locally (vLLM encoder + `clm-serve`), render each failure window as prose, and call
-`/v1/rank` once per window with the scenario's candidate causes. Apply the rarity / genericness
-adjustment on top of CLM's probabilities. Output top-N candidates with their evidence windows and
-score breakdown. Evaluate: did the true root cause land in the top-N, and did the distractor rank
-lower? If CLM cannot be served in time, the same interface runs on `bge-m3` embeddings.
+Generate candidates from event-type templates plus entity/time proximity, render each failure
+window as a structured state, and make one `POST /v1/systemone` call per window with
+`best_explanation`, `fits_anything` and `explains_all`. Apply the rarity / genericness adjustment
+and the "too-easy" rule on top of Jev's probabilities. Output top-N candidates with their evidence
+windows and score breakdown. Evaluate: did the true root cause land in the top-N, and did the
+distractor rank lower? Cache each response so the demo can replay offline.
 
 ### Step 4 — System 2 hypothesis checker & evidence chain
 
@@ -145,5 +149,5 @@ before/after evidence for each scenario: obvious-only vs. full pipeline.
 ## 5. Non-Goals (for the hackathon slice)
 
 - No production-scale streaming ingestion, no real-time alerting.
-- No encoder fine-tuning — only CLM's projection heads may be trained on our scenarios.
+- No self-hosted model infrastructure — System 1 is the hosted Jev API.
 - No broad dataset zoo — three solid scenarios beat thirty shaky ones.
