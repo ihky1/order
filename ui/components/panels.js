@@ -77,11 +77,13 @@ export const renderVerified = (container, result, onOpen) => {
   const validation = validateCitations(citations, events);
 
   container.append(
-    el("p", { class: "panel__kicker" }, "Verified by System 2"),
-    el("h3", { class: "panel__headline panel__headline--solved" }, verdict.root_cause),
-    noulCaveat(result),
-    confidenceRow(verdict.confidence, "ok", "verified confidence"),
-    el("p", { class: "panel__text" }, verdict.reasoning),
+    ...[
+      el("p", { class: "panel__kicker" }, "Verified by System 2"),
+      el("h3", { class: "panel__headline panel__headline--solved" }, verdict.root_cause),
+      noulCaveat(result),
+      confidenceRow(verdict.confidence, "ok", "verified confidence"),
+      el("p", { class: "panel__text" }, verdict.reasoning),
+    ].filter(Boolean),
   );
 
   if (verdict.alternatives?.length) {

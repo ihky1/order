@@ -116,17 +116,19 @@ export const renderSignals = (container, result, onOpen) => {
 
   const banner = tooEasyBanner(tooEasy, candidates);
   container.append(
-    ...(banner ? [banner] : []),
-    el(
-      "ol",
-      { class: "cands" },
-      candidates.map((candidate) => candidateCard(candidate, candidates, events, onOpen)),
-    ),
-    el(
-      "p",
-      { class: "footnote" },
-      `rank = log p_Jev + λ·rarity − μ·genericity, λ=${fmtDecimal(weights.lambda)}, μ=${fmtDecimal(weights.mu)}.`,
-    ),
-    noulRow(result),
+    ...[
+      banner,
+      el(
+        "ol",
+        { class: "cands" },
+        candidates.map((candidate) => candidateCard(candidate, candidates, events, onOpen)),
+      ),
+      el(
+        "p",
+        { class: "footnote" },
+        `rank = log p_Jev + λ·rarity − μ·genericity, λ=${fmtDecimal(weights.lambda)}, μ=${fmtDecimal(weights.mu)}.`,
+      ),
+      noulRow(result),
+    ].filter(Boolean),
   );
 };
