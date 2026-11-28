@@ -1,0 +1,4 @@
+ts,service,level,change,id
+04/07/2017 13:20,checkout-api,INFO,v1.9.2 ships new eviction policy,d_001
+04/07/2017 14:55,checkout-api,INFO,rollback to allkeys-lru,d_002
+05/07/2017 09:10,payments,ERROR,charge webhook failing,d_003

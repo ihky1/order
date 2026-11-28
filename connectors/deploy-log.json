@@ -1,0 +1,17 @@
+{
+  "input": "connectors/samples/checkout-deploy.csv",
+  "format": "csv",
+  "source": "deploy",
+  "field_map": {
+    "timestamp": "ts",
+    "time_format": "%d/%m/%Y %H:%M",
+    "entity": "service",
+    "message": "change",
+    "record_id": "id"
+  },
+  "kind_rules": [
+    { "level": "ERROR", "kind": "error" },
+    { "message": "/rollback/i", "kind": "rollback" },
+    { "default": "deploy" }
+  ]
+}

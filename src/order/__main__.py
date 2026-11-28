@@ -3,6 +3,8 @@
     python -m order fetch --day tuesday
     python -m order run --scenario tuesday-ssh --noise on
     python -m order run --scenario tuesday-ssh --noise on --offline
+    python -m order convert --connector app-log --out scenarios/app/events.jsonl
+    python -m order convert --connector app-log --check
 
 `run` prints exactly one JSON object on stdout. Logs and errors go to stderr, so
 the UI can pipe stdout straight into its contract check.
@@ -16,6 +18,7 @@ import sys
 from pathlib import Path
 
 from . import fetch
+from .adapters import logfile
 from .env import load_dotenv
 from .events import MissingEvidence
 from .jev import JevError
@@ -23,7 +26,8 @@ from .runner import DEFAULT_CACHE_DIR, RunError, list_scenarios, run_scenario
 from .scenario import ScenarioError
 from .verify import VerificationError
 
-USAGE = "usage: python -m order <fetch|run|scenarios> [options]"
+ROOT = Path(__file__).resolve().parents[2]
+USAGE = "usage: python -m order <fetch|run|scenarios|convert> [options]"
 
 
 def _on_off(value: str) -> bool:
@@ -85,6 +89,84 @@ def _scenarios(args: argparse.Namespace) -> int:
     return 0
 
 
+def _connector_path(value: str) -> Path:
+    """`--connector app-log` -> connectors/app-log.json (cwd first, then the repo root); a path passes through."""
+    candidate = Path(value)
+    if candidate.suffix == ".json":
+        return candidate
+    for base in (Path.cwd(), ROOT):
+        path = base / "connectors" / f"{value}.json"
+        if path.exists():
+            return path
+    raise FileNotFoundError(f"no connector {value!r} (looked for connectors/{value}.json in cwd and {ROOT})")
+
+
+def _convert(args: argparse.Namespace) -> int:
+    """`order convert`: a connector config -> events.jsonl rows; every skipped row is reported with its line number.
+
+    `--check` validates against the sample and exits non-zero naming the exact config
+    field; it writes nothing. A convert with zero events fails rather than writing an
+    empty file - an empty events.jsonl is a silently broken scenario, not a result.
+    """
+    try:
+        config = logfile.read_connector(_connector_path(args.connector))
+    except (logfile.ConnectorError, FileNotFoundError) as e:
+        print(f"convert failed: {e}", file=sys.stderr)
+        return 1
+
+    if args.check:
+        errors = logfile.check_connector(config, root=ROOT)
+        for error in errors:
+            print(f"check failed: {error}", file=sys.stderr)
+        if errors:
+            return 1
+        print(f"check ok: {config.name} ({config.input})")
+        return 0
+
+    if not args.out:
+        print("convert failed: --out is required (or use --check to validate only)", file=sys.stderr)
+        return 2
+    result = logfile.run_connector(config, root=ROOT)
+    for problem in result.problems:
+        print(f"skipped {problem}", file=sys.stderr)
+    if not result.events:
+        skipped = f", {len(result.problems)} row(s) skipped" if result.problems else ""
+        print(f"convert failed: 0 events from {config.input}{skipped}", file=sys.stderr)
+        return 1
+    target = Path(args.out)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open("w", encoding="utf-8") as handle:
+        for event in result.events:
+            row = {
+                "timestamp": event.timestamp.isoformat(),
+                "source": event.source,
+                "entity": event.entity,
+                "kind": event.kind,
+                "message": event.message,
+                "record_id": event.record_id,
+            }
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+    print(f"wrote {len(result.events)} events -> {target} ({len(result.problems)} row(s) skipped)", file=sys.stderr)
+    return 0
+
+
+def _convert_command(rest: list[str]) -> int:
+    """`order convert` never touches the network APIs, so `.env` is not loaded for it."""
+    parser = argparse.ArgumentParser(
+        prog="order convert",
+        description="Convert a connector's source into scenario events.jsonl rows (#59).",
+    )
+    parser.add_argument("--connector", required=True, help="connector name (connectors/<name>.json) or a path")
+    parser.add_argument("--out", help="write events.jsonl rows here, e.g. scenarios/<id>/events.jsonl")
+    parser.add_argument("--check", action="store_true", help="validate the config against the sample and exit")
+    args = parser.parse_args(rest)
+    try:
+        return _convert(args)
+    except OSError as e:
+        print(f"convert failed: {e}", file=sys.stderr)
+        return 1
+
+
 def main(argv: list[str] | None = None) -> int:
     """Command dispatch; `.env` is loaded only for the commands that call an API."""
     argv = list(sys.argv[1:] if argv is None else argv)
@@ -98,6 +180,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if command == "fetch":
         return fetch.main(rest)
+    if command == "convert":
+        return _convert_command(rest)
     if command not in ("run", "scenarios"):
         print(f"unknown command {command!r}\n{USAGE}", file=sys.stderr)
         return 2

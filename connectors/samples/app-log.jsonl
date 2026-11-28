@@ -1,0 +1,6 @@
+{"ts": "2026-11-27T10:00:00", "service": "checkout-api", "level": "INFO", "msg": "started", "id": "app-001"}
+{"ts": "2026-11-27T10:01:00", "service": "payments", "level": "ERROR", "msg": "charge failed after 3 retries", "id": "app-002"}
+{"ts": "2026-11-27T10:02:00", "service": "payments", "level": "WARN", "msg": "provider timeout after 30s", "id": "app-003"}
+this line is not JSON
+{"ts": "2026-11-27T10:03:00", "service": "checkout-api", "level": "INFO", "msg": "deploy v1.9.2 released by alice", "id": "app-004"}
+{"ts": "2026-11-27T10:04:00", "service": "redis-cache", "level": "INFO", "msg": "hit ratio 96% over 4,100 lookups", "id": "app-005"}

@@ -1,0 +1,16 @@
+{
+  "input": "connectors/samples/app-log.jsonl",
+  "source": "checkout-api",
+  "field_map": {
+    "timestamp": "ts",
+    "entity": "service",
+    "message": "msg",
+    "record_id": "id"
+  },
+  "kind_rules": [
+    { "level": "ERROR", "kind": "error" },
+    { "message": "/timeout/i", "kind": "timeout" },
+    { "message": "/deploy|release/i", "kind": "deploy" },
+    { "default": "info" }
+  ]
+}
