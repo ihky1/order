@@ -53,6 +53,8 @@ aggregate over 4 window(s):
   distractor-below-truth rate   0/4 = 0.00
   obvious-hypothesis rejection  0/4 = 0.00
   citation validity             n/a
+  citation precedence           n/a
+  citation effect unstated      0 claim(s) without effect_at
   runtime (mean)                3 ms
 ```
 
@@ -81,6 +83,8 @@ aggregate over 4 window(s):
   distractor-below-truth rate   4/4 = 1.00
   obvious-hypothesis rejection  4/4 = 1.00
   citation validity             n/a
+  citation precedence           n/a
+  citation effect unstated      0 claim(s) without effect_at
   runtime (mean)                60 ms
 ```
 
@@ -112,6 +116,8 @@ aggregate over 4 window(s):
   distractor-below-truth rate   4/4 = 1.00
   obvious-hypothesis rejection  4/4 = 1.00
   citation validity             20/20 = 1.00
+  citation precedence           0/20 = 0.00
+  citation effect unstated      20 claim(s) without effect_at
   runtime (mean)                54 ms
 ```
 
@@ -183,7 +189,7 @@ fails the build if this window ever returns `confirmed`.
 |---|---|---|
 | Hidden-cause accuracy | top-1 4/4 (baseline 0/4, raw Jev also 4/4); top-3 4/4; distractor below truth 4/4 (baseline 0/4) | 35% |
 | Bias & hypotheses | obvious rejected 4/4 (baseline 0/4), each by explicit falsification, not by score alone; raw Jev's own `noul.explains_all` puts the obvious story at 0.02–0.06 per window — it accounts for almost nothing | 25% |
-| Explainability | citation validity 20/20 = 100%; chains validated in `verify.py` before display; only rendered lines are citable (#34) | 20% |
+| Explainability | citation validity 20/20 = 100%; precedence is measured since #74 - the scoreboard has 15 claims resolving and preceding their `effect_at`, and 31 more (the recorded demo artifacts and the three CIC cache entries) state none, so their precedence is reported as unstated, never as a pass; chains validated in `verify.py` before display; only rendered lines are citable (#34) | 20% |
 | Prototype | one command (`py scripts/demo.py`) produced all three artifact sets and scored them; both model layers replay from the committed caches (`--offline`) from any working directory; the middle lane adds zero model calls (byte-identical payload, same cache entry) | 20% |
 
 Claims with no number behind them were deleted: there is no "user study", no

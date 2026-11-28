@@ -120,6 +120,30 @@ def check_score_precedence():
     assert candidate_score({"id": "x", "p_jev": 0.5, "refuted": "ends too early"}, {}) < computed - 4.0
 
 
+def check_citation_precedence():
+    """#74: precedence is measured, and a claim with no effect_at is unstated, not a pass."""
+    data = copy.deepcopy(result_a())
+    data["events"] = {"e1": {"record_id": "e1"}, "e2": {"record_id": "e2"}}
+    data["verdict"]["citations"] = [
+        # record 30 s after the effect: inside the one-minute slack the gate allows (#47)
+        {"claim": "within slack", "record_id": "e1",
+         "timestamp": "2026-01-01T10:05:30Z", "effect_at": "2026-01-01T10:05:00"},
+        # record 4 min after the effect: an anachronism, must not count as preceded
+        {"claim": "after the effect", "record_id": "e2",
+         "timestamp": "2026-01-01T10:09:00Z", "effect_at": "2026-01-01T10:05:00"},
+        # no effect_at: precedence is unstated
+        {"claim": "unstated", "record_id": "e1", "timestamp": "2026-01-01T10:05:00Z"},
+        # does not resolve: counted by validity, never by precedence
+        {"claim": "missing", "record_id": "missing", "effect_at": "2026-01-01T10:05:00"},
+    ]
+    w = evaluate_result(data, name="synthetic-a")
+    assert (w.citations_valid, w.citations_total) == (3, 4), w
+    assert w.citations_preceded == 1, w
+    assert w.citations_unstated == 1, w
+    agg = aggregate([w])
+    assert (agg.citations_preceded, agg.citations_unstated) == (1, 1), agg
+
+
 if __name__ == "__main__":
     check_window_a()
     check_window_b_distractor_wins()
@@ -128,4 +152,5 @@ if __name__ == "__main__":
     check_deterministic()
     check_unresolvable_truth()
     check_score_precedence()
+    check_citation_precedence()
     print("evaluate: ok")

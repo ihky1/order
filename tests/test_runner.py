@@ -73,7 +73,8 @@ def llm_transport(messages, *_):
             "confidence": 0.86,
             "rejected": ["burst"],
             "discriminator": None,
-            "chain": [{"claim": "TLS handshakes stall before the burst ends.", "record_id": "s-1"}],
+            "chain": [{"claim": "TLS handshakes stall before the burst ends.", "record_id": "s-1",
+                       "effect_at": "2017-07-04T14:02:30"}],
         }
     )
 
@@ -107,6 +108,8 @@ def check_live_and_replay(tmp: Path):
     assert live["candidates"][0]["id"] == "stall", live["candidates"]
     assert live["verdict"]["confidence"] == 0.86
     assert live["citations"][0]["record_id"] == "s-1"
+    # #74: the claimed effect time rides into the result, so evaluate can score precedence.
+    assert live["citations"][0]["effect_at"] == "2017-07-04T14:02:30Z", live["citations"][0]
     assert live["events"]["s-1"]["kind"] == "silent"
     assert live["obvious"]["cause"] == "A backup burst saturates the link."
     assert any(row["noise"] for row in live["window"]), "background flow must be labelled noise"
@@ -127,6 +130,7 @@ def check_live_and_replay(tmp: Path):
     )
     assert replayed["verdict"]["root_cause"] == live["verdict"]["root_cause"]
     assert replayed["meta"]["offline"] is True
+    assert replayed["citations"][0]["effect_at"] == live["citations"][0]["effect_at"]
     assert [c["id"] for c in replayed["candidates"]] == [c["id"] for c in live["candidates"]]
 
     # A missing cache is an explicit error, never an empty board.

@@ -10,6 +10,8 @@ in aggregate:
   distractor-below-truth rate   every distractor-role candidate ranked below the truth
   obvious-hypothesis rejection  the pipeline's final answer is not the obvious cause
   citation validity             citations whose record_id resolves in the window's events
+  citation precedence           citations that resolve AND precede their claimed effect_at;
+                                claims with no effect_at are reported separately (#74)
   runtime                       mean ``meta.runtime_ms`` across windows
 
 Deterministic by construction: files are read in sorted order, ranking ties
@@ -28,9 +30,11 @@ from __future__ import annotations
 import json
 import sys
 from dataclasses import dataclass
+from datetime import datetime
 from math import isfinite, log
 from pathlib import Path
 
+from .citations import follows_effect
 from .rank import LAMBDA_RARITY, MU_GENERICNESS, P_FLOOR, REFUTE_PENALTY
 from .runner import validate_result
 from .scenario import load as load_scenario
@@ -117,9 +121,48 @@ class WindowResult:
     obvious_rejected: bool | None = None
     citations_valid: int = 0
     citations_total: int = 0
+    # #74: the temporal half of explainability. `citations_unstated` counts resolving claims the
+    # model left without `effect_at` - no temporal evidence, so they never read as "preceded".
+    citations_preceded: int = 0
+    citations_unstated: int = 0
     runtime_ms: float | None = None
     truth_p: float | None = None
     notes: tuple[str, ...] = ()
+
+
+def _at(value: object) -> datetime | None:
+    """Parse an ISO timestamp from a result row; junk or absence is None, never an exception.
+
+    Results come from several producers (#37 lane), so one unreadable row must not stop the
+    report - the claim lands in the unstated bucket instead. An offset is dropped, not
+    converted: the comparison is wall-clock, same rule as `citations._effect_at`.
+    """
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed.replace(tzinfo=None) if parsed.tzinfo is not None else parsed
+
+
+def _citation_precedence(citations: list, events: dict) -> tuple[int, int]:
+    """(resolving claims that precede their effect, resolving claims with no `effect_at`).
+
+    A record may sit up to `citations.PRECEDENCE_SLACK` past the effect, exactly as the gate in
+    `validate_chain` allows (#47) - both call `follows_effect`, so they cannot drift.
+    """
+    preceded = unstated = 0
+    for c in citations:
+        if not isinstance(c, dict) or c.get("record_id") not in events:
+            continue
+        effect = _at(c.get("effect_at"))
+        record_at = _at(c.get("timestamp"))
+        if effect is None or record_at is None:
+            unstated += 1
+        elif not follows_effect(record_at, effect):
+            preceded += 1
+    return preceded, unstated
 
 
 def evaluate_result(result: dict, name: str = "<unnamed>") -> WindowResult:
@@ -172,6 +215,7 @@ def evaluate_result(result: dict, name: str = "<unnamed>") -> WindowResult:
         1 for c in citations if isinstance(c, dict) and c.get("record_id") in events
     )
     citations_total = len(citations)
+    citations_preceded, citations_unstated = _citation_precedence(citations, events)
     if citations_total == 0:
         notes.append("no citations")
 
@@ -186,6 +230,8 @@ def evaluate_result(result: dict, name: str = "<unnamed>") -> WindowResult:
         obvious_rejected=obvious_rejected,
         citations_valid=citations_valid,
         citations_total=citations_total,
+        citations_preceded=citations_preceded,
+        citations_unstated=citations_unstated,
         runtime_ms=runtime_ms,
         truth_p=truth_p,
         notes=tuple(notes),
@@ -205,6 +251,8 @@ class Aggregate:
     obvious_total: int
     citations_valid: int
     citations_total: int
+    citations_preceded: int
+    citations_unstated: int
     runtime_ms: float | None
 
 
@@ -232,6 +280,8 @@ def aggregate(windows: list[WindowResult]) -> Aggregate:
         obvious_total=obvious_total,
         citations_valid=sum(w.citations_valid for w in windows),
         citations_total=sum(w.citations_total for w in windows),
+        citations_preceded=sum(w.citations_preceded for w in windows),
+        citations_unstated=sum(w.citations_unstated for w in windows),
         runtime_ms=sum(runtimes) / len(runtimes) if runtimes else None,
     )
 
@@ -259,15 +309,16 @@ def print_report(windows: list[WindowResult], agg: Aggregate, source: str) -> No
     """The human table plus aggregate: this text is what the demo and docs quote."""
     print(f"results: {agg.windows} window(s) from {source}")
     print()
-    print(f"{'window':<26} {'top-1':<7} {'top-3':<7} {'distr':<7} {'obvious':<9} {'cit':<7} {'truth p':<8} runtime")
+    print(f"{'window':<26} {'top-1':<7} {'top-3':<7} {'distr':<7} {'obvious':<9} {'cit':<7} {'prec':<8} {'truth p':<8} runtime")
     for w in windows:
         truth_p = f"{w.truth_p:.2f}" if w.truth_p is not None else "n/a"
         runtime = f"{w.runtime_ms:.0f} ms" if w.runtime_ms is not None else "n/a"
         citations = f"{w.citations_valid}/{w.citations_total}" if w.citations_total else "n/a"
+        preceded = f"{w.citations_preceded}/{w.citations_total}" if w.citations_total else "n/a"
         print(
             f"{w.name:<26.26} {_fmt_yn(w.top1):<7} {_fmt_yn(w.top3):<7} "
             f"{_fmt_yn(w.distractor_below):<7} {_fmt_yn(w.obvious_rejected):<9} "
-            f"{citations:<7} {truth_p:<8} {runtime}"
+            f"{citations:<7} {preceded:<8} {truth_p:<8} {runtime}"
         )
         for note in w.notes:
             print(f"{'':<26} note: {note}")
@@ -278,6 +329,8 @@ def print_report(windows: list[WindowResult], agg: Aggregate, source: str) -> No
     print(f"  distractor-below-truth rate   {_fmt_rate(agg.distractor_hits, agg.distractor_total)}")
     print(f"  obvious-hypothesis rejection  {_fmt_rate(agg.obvious_rejections, agg.obvious_total)}")
     print(f"  citation validity             {_fmt_rate(agg.citations_valid, agg.citations_total)}")
+    print(f"  citation precedence           {_fmt_rate(agg.citations_preceded, agg.citations_total)}")
+    print(f"  citation effect unstated      {agg.citations_unstated} claim(s) without effect_at")
     if agg.runtime_ms is None:
         print("  runtime (mean)                n/a")
     else:

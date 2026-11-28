@@ -13,6 +13,20 @@ class CitationError(ValueError):
     pass
 
 
+# A cited record may sit up to a minute past the claimed effect: the reasoner can name the second
+# an effect began, which is legitimately just before the line that reports it (#47).
+PRECEDENCE_SLACK = timedelta(minutes=1)
+
+
+def follows_effect(record_at: datetime, effect_at: datetime) -> bool:
+    """True when the cited record sits a minute or more after the claimed effect (an anachronism).
+
+    One rule, two readers: `validate_chain` rejects it and `evaluate` reports it (#74); a second
+    copy of this comparison would let the metric and the gate drift apart.
+    """
+    return record_at - effect_at >= PRECEDENCE_SLACK
+
+
 @dataclass(frozen=True)
 class Claim:
     text: str
@@ -60,19 +74,17 @@ def parse_chain(raw: object, where: str = "chain") -> tuple[Claim, ...]:
 def validate_chain(claims: Sequence[Claim], events: Iterable[Event]) -> list[str]:
     """Empty list means every citation resolves and is ordered correctly.
 
-    A cited record may sit up to a minute past the claimed effect: the reasoner can name the second
-    an effect began, which is legitimately just before the line that reports it (#47). Anything a
-    minute or more out is still an anachronism, and every cited record must resolve.
+    A cited record may sit up to `PRECEDENCE_SLACK` past the claimed effect (#47). Anything
+    further out is an anachronism, and every cited record must resolve.
     """
     index = by_record(events)
-    slack = timedelta(minutes=1)
     errors: list[str] = []
     for i, c in enumerate(claims):
         event = index.get(c.record_id)
         if event is None:
             errors.append(f"chain[{i}]: unknown record_id {c.record_id!r}")
             continue
-        if c.effect_at is not None and event.timestamp - c.effect_at >= slack:
+        if c.effect_at is not None and follows_effect(event.timestamp, c.effect_at):
             errors.append(
                 f"chain[{i}]: record {c.record_id!r} at {event.timestamp:%H:%M:%S} "
                 f"comes after the claimed effect at {c.effect_at:%H:%M:%S}"

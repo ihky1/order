@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-28T20:24:42Z",
+  "generated_at": "2026-11-28T20:28:17Z",
   "mode": "offline replay",
   "floors_pass": true,
   "baseline": {
@@ -26,8 +26,10 @@
       },
       "citations_valid": 9,
       "citations_total": 9,
+      "citations_preceded": 9,
+      "citations_unstated": 0,
       "tokens": 1864,
-      "runtime_ms": 2,
+      "runtime_ms": 3,
       "obvious_top1": false,
       "floors": []
     },
@@ -47,8 +49,10 @@
       },
       "citations_valid": 5,
       "citations_total": 5,
+      "citations_preceded": 5,
+      "citations_unstated": 0,
       "tokens": 2614,
-      "runtime_ms": 8,
+      "runtime_ms": 9,
       "obvious_top1": false,
       "floors": []
     },
@@ -68,6 +72,8 @@
       },
       "citations_valid": 1,
       "citations_total": 1,
+      "citations_preceded": 1,
+      "citations_unstated": 0,
       "tokens": 1080,
       "runtime_ms": 3,
       "obvious_top1": false,
@@ -93,8 +99,10 @@
       },
       "citations_valid": 5,
       "citations_total": 5,
+      "citations_preceded": 0,
+      "citations_unstated": 5,
       "tokens": 2631,
-      "runtime_ms": 1602,
+      "runtime_ms": 1501,
       "obvious_top1": false,
       "floors": []
     },
@@ -114,8 +122,10 @@
       },
       "citations_valid": 3,
       "citations_total": 3,
+      "citations_preceded": 0,
+      "citations_unstated": 3,
       "tokens": 2754,
-      "runtime_ms": 3657,
+      "runtime_ms": 4129,
       "obvious_top1": false,
       "floors": []
     },
@@ -135,8 +145,10 @@
       },
       "citations_valid": 3,
       "citations_total": 3,
+      "citations_preceded": 0,
+      "citations_unstated": 3,
       "tokens": 2711,
-      "runtime_ms": 13442,
+      "runtime_ms": 8297,
       "obvious_top1": false,
       "floors": []
     }

@@ -276,10 +276,15 @@ def _citations(
     *,
     break_citation: bool,
     fallback_at: datetime,
-) -> list[dict[str, str]]:
-    """Verified claims -> UI rows; `break_citation` appends a bogus id so the UI can show a failure."""
+) -> list[dict[str, Any]]:
+    """Verified claims -> UI rows; `break_citation` appends a bogus id so the UI can show a failure.
+
+    `effect_at` is carried through (#74) so the result itself says when the claimed effect happened:
+    `order.evaluate` and the scoreboard score precedence from it, instead of trusting the gate that
+    already ran. Claims the model left without `effect_at` keep `None` - unstated, not assumed.
+    """
     index = by_record(window)
-    out: list[dict[str, str]] = []
+    out: list[dict[str, Any]] = []
     for claim in verification.claims:
         record = index.get(claim.record_id)
         if record is None:
@@ -290,6 +295,7 @@ def _citations(
                 "record_id": record.record_id,
                 "timestamp": _iso(record.timestamp),
                 "source": record.source,
+                "effect_at": None if claim.effect_at is None else _iso(claim.effect_at),
             }
         )
     if break_citation:
@@ -299,6 +305,7 @@ def _citations(
                 "record_id": "evt-missing-0000",
                 "timestamp": _iso(fallback_at),
                 "source": "unknown",
+                "effect_at": None,
             }
         )
     return out
