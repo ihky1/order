@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-28T20:34:24Z",
+  "generated_at": "2026-11-28T23:09:17Z",
   "mode": "offline replay",
   "floors_pass": true,
   "baseline": {
     "obvious_top1_hits": 0,
-    "obvious_top1_total": 5,
-    "pipeline_top1_hits": 5,
-    "pipeline_top1_total": 5
+    "obvious_top1_total": 6,
+    "pipeline_top1_hits": 6,
+    "pipeline_top1_total": 6
   },
   "scenarios": [
     {
@@ -52,7 +52,7 @@
       "citations_preceded": 5,
       "citations_unstated": 0,
       "tokens": 2614,
-      "runtime_ms": 8,
+      "runtime_ms": 7,
       "obvious_top1": false,
       "floors": []
     },
@@ -75,13 +75,36 @@
       "citations_preceded": 1,
       "citations_unstated": 0,
       "tokens": 1080,
-      "runtime_ms": 2,
+      "runtime_ms": 1,
       "obvious_top1": false,
       "floors": [],
       "honest_no_cause": true,
       "notes": [
         "truth: no ground truth found"
       ]
+    },
+    {
+      "id": "synthetic-lab",
+      "verdict": "confirmed",
+      "top1_id": "calibration_drift",
+      "truth_id": "calibration_drift",
+      "truth_p": 0.98,
+      "score_margin": 3.9157,
+      "top3": true,
+      "distractor_below": true,
+      "obvious_rejected": true,
+      "noul": {
+        "fits_anything": 0.6,
+        "explains_all": 0.03
+      },
+      "citations_valid": 2,
+      "citations_total": 2,
+      "citations_preceded": 2,
+      "citations_unstated": 0,
+      "tokens": 1372,
+      "runtime_ms": 1,
+      "obvious_top1": false,
+      "floors": []
     },
     {
       "id": "thursday-web",
@@ -102,7 +125,7 @@
       "citations_preceded": 0,
       "citations_unstated": 5,
       "tokens": 2631,
-      "runtime_ms": 22,
+      "runtime_ms": 30,
       "obvious_top1": false,
       "floors": []
     },
@@ -148,7 +171,7 @@
       "citations_preceded": 0,
       "citations_unstated": 3,
       "tokens": 2711,
-      "runtime_ms": 53,
+      "runtime_ms": 64,
       "obvious_top1": false,
       "floors": []
     }

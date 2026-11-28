@@ -1,0 +1,35 @@
+{
+  "id": "synthetic-lab",
+  "title": "Synthetic lab — potassium drift after maintenance",
+  "description": "Critical potassium results blamed on a new reagent lot; one analyzer was never recalibrated after service.",
+  "domain": "healthcare",
+  "domain_label": "Healthcare / clinical lab",
+  "illustrative": true,
+  "sources": ["analyzer", "lis", "maintenance", "qc", "tickets"],
+  "window": { "start": "2026-11-29T07:30:00", "end": "2026-11-29T11:30:00" },
+  "obvious_explanation": "The new reagent lot LOT-7C is bad: potassium reads falsely high across the lab.",
+  "candidates": [
+    { "id": "calibration_drift", "role": "true", "kinds": ["maintenance", "calibration", "qc_flag"],
+      "description": "Chemistry analyzer AU-2 returned from preventive maintenance at 07:35 without post-maintenance calibration; its potassium channel drifted +0.42 mV, so normal samples were reported critical, auto-repeated and held." },
+    { "id": "bad_reagent_lot", "role": "distractor", "kinds": ["reagent_lot"],
+      "description": "Reagent lot LOT-7C is defective and produces falsely high potassium on both analyzers." },
+    { "id": "sample_hemolysis", "role": "alternative", "kinds": ["hemolysis"],
+      "description": "A few hemolyzed specimens released potassium, producing falsely high results." }
+  ],
+  "evidence": [
+    "lab-0003",
+    "lab-0004",
+    "lab-0005",
+    "lab-0007",
+    "lab-0008",
+    "lab-0009",
+    "lab-0022",
+    "lab-0023"
+  ],
+  "noise": {
+    "duplicates": 0.06,
+    "skew_seconds": 30,
+    "unrelated_incident": true,
+    "background_kinds": ["result_normal"]
+  }
+}
