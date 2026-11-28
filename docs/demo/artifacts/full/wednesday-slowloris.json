@@ -23,6 +23,10 @@
     "lambda": 0.3,
     "mu": 1.0
   },
+  "noul": {
+    "fits_anything": 0.4,
+    "explains_all": 0.06
+  },
   "options": {
     "source": "all",
     "noise": true,
@@ -21543,10 +21547,10 @@
   ],
   "meta": {
     "engine": "order/0.1 (Jev + System 2)",
-    "runtime_ms": 115,
+    "runtime_ms": 95,
     "offline": true,
     "token_estimate": 2711,
-    "generated_at": "2026-11-28T18:06:06Z",
+    "generated_at": "2026-11-28T18:57:59Z",
     "jev_model": "jev-recorded-2026-11-28",
     "evidentiary": "recorded replay"
   }

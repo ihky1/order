@@ -43,6 +43,10 @@
     "lambda": 0.3,
     "mu": 1.0
   },
+  "noul": {
+    "fits_anything": 0.64,
+    "explains_all": 0.04
+  },
   "options": {
     "source": "all",
     "noise": true,
@@ -51,7 +55,7 @@
   },
   "obvious": {
     "cause": "The payment provider is degraded and rejecting charges.",
-    "confidence": 0.05,
+    "confidence": 0.02,
     "reason": "\"The payment provider is having an outage.\" is the first explanation a human reaches for.",
     "verdict": "rejected",
     "rejection_note": "System 2 rejected it after trying to falsify it."
@@ -61,12 +65,12 @@
       "id": "cache_eviction",
       "cause": "Deploy v1.9.2 (40 min before the incident) switched redis to volatile-ttl; mass evictions collapsed the hit ratio and cache misses flooded the payments API into rate limiting.",
       "role": "true",
-      "p_jev": 0.93,
+      "p_jev": 0.98,
       "rarity": 3.764579,
       "genericness": 0.122727,
       "explains_all": 0.0,
-      "fits_anything": 0.88,
-      "score": 0.934076,
+      "fits_anything": 0.64,
+      "score": 0.986444,
       "rank": 1,
       "supporting_event_ids": []
     },
@@ -74,26 +78,13 @@
       "id": "provider_outage",
       "cause": "The payment provider is degraded and rejecting charges.",
       "role": "distractor",
-      "p_jev": 0.05,
+      "p_jev": 0.02,
       "rarity": 2.215574,
       "genericness": 0.109091,
-      "explains_all": 0.03,
-      "fits_anything": 0.88,
-      "score": -2.440151,
+      "explains_all": 0.04,
+      "fits_anything": 0.64,
+      "score": -3.356442,
       "rank": 2,
-      "supporting_event_ids": []
-    },
-    {
-      "id": "traffic_spike",
-      "cause": "A marketing campaign sent a traffic surge that overloaded checkout.",
-      "role": "alternative",
-      "p_jev": 0.02,
-      "rarity": 1.960161,
-      "genericness": 0.290909,
-      "explains_all": 0.0,
-      "fits_anything": 0.88,
-      "score": -3.614884,
-      "rank": 3,
       "supporting_event_ids": []
     },
     {
@@ -104,9 +95,9 @@
       "rarity": 3.447717,
       "genericness": 0.031818,
       "explains_all": 0.0,
-      "fits_anything": 0.88,
+      "fits_anything": 0.64,
       "score": -12.813014,
-      "rank": 4,
+      "rank": 3,
       "supporting_event_ids": [
         "chk-0185",
         "chk-0200",
@@ -121,9 +112,9 @@
       "rarity": 1.730066,
       "genericness": 0.177273,
       "explains_all": 0.0,
-      "fits_anything": 0.88,
+      "fits_anything": 0.64,
       "score": -13.473764,
-      "rank": 5,
+      "rank": 4,
       "supporting_event_ids": [
         "chk-0004",
         "chk-0007",
@@ -133,6 +124,19 @@
       ]
     },
     {
+      "id": "traffic_spike",
+      "cause": "A marketing campaign sent a traffic surge that overloaded checkout.",
+      "role": "alternative",
+      "p_jev": 1e-06,
+      "rarity": 1.960161,
+      "genericness": 0.290909,
+      "explains_all": 0.0,
+      "fits_anything": 0.64,
+      "score": -13.518371,
+      "rank": 5,
+      "supporting_event_ids": []
+    },
+    {
       "id": "cache_hit:redis-cache",
       "cause": "cache hit affecting redis-cache",
       "role": "candidate",
@@ -140,7 +144,7 @@
       "rarity": 1.564986,
       "genericness": 0.209091,
       "explains_all": 0.0,
-      "fits_anything": 0.88,
+      "fits_anything": 0.64,
       "score": -13.555106,
       "rank": 6,
       "supporting_event_ids": [
@@ -159,7 +163,7 @@
       "rarity": 3.314186,
       "genericness": 0.036364,
       "explains_all": 0.0,
-      "fits_anything": 0.88,
+      "fits_anything": 0.64,
       "score": -17.857618,
       "rank": 7,
       "supporting_event_ids": [
@@ -174,8 +178,8 @@
   "too_easy": null,
   "verdict": {
     "root_cause": "Deploy v1.9.2 (40 min before the incident) switched redis to volatile-ttl; mass evictions collapsed the hit ratio and cache misses flooded the payments API into rate limiting.",
-    "confidence": 0.9,
-    "reasoning": "System 2 confirmed 'Deploy v1.9.2 (40 min before the incident) switched redis to volatile-ttl; mass evictions collapsed the hit ratio and cache misses flooded the payments API into rate limiting.' at confidence 0.90. Rejected after falsification: provider_outage, traffic_spike. 3 claim(s) resolve to records in the window; the obvious explanation fits everything with probability 0.03.",
+    "confidence": 0.97,
+    "reasoning": "System 2 confirmed 'Deploy v1.9.2 (40 min before the incident) switched redis to volatile-ttl; mass evictions collapsed the hit ratio and cache misses flooded the payments API into rate limiting.' at confidence 0.97. Rejected after falsification: provider_outage, ticket:user_b, payment_ok:payments-api, traffic_spike. 9 claim(s) resolve to records in the window; the obvious explanation fits everything with probability 0.04.",
     "alternatives": [
       {
         "cause": "The payment provider is degraded and rejecting charges.",
@@ -183,13 +187,8 @@
         "evidence_ids": []
       },
       {
-        "cause": "A marketing campaign sent a traffic surge that overloaded checkout.",
-        "rejected_because": "System 2 rejected this hypothesis after failing to confirm it.",
-        "evidence_ids": []
-      },
-      {
         "cause": "ticket affecting user_b",
-        "rejected_because": "Ranked below the confirmed cause (rank #4, score -12.81).",
+        "rejected_because": "System 2 rejected this hypothesis after failing to confirm it.",
         "evidence_ids": [
           "chk-0185",
           "chk-0200",
@@ -198,12 +197,17 @@
       },
       {
         "cause": "payment ok affecting payments-api",
-        "rejected_because": "Ranked below the confirmed cause (rank #5, score -13.47).",
+        "rejected_because": "System 2 rejected this hypothesis after failing to confirm it.",
         "evidence_ids": [
           "chk-0004",
           "chk-0007",
           "chk-0010"
         ]
+      },
+      {
+        "cause": "A marketing campaign sent a traffic surge that overloaded checkout.",
+        "rejected_because": "System 2 rejected this hypothesis after failing to confirm it.",
+        "evidence_ids": []
       },
       {
         "cause": "cache hit affecting redis-cache",
@@ -226,43 +230,115 @@
     ],
     "citations": [
       {
-        "claim": "checkout-api v1.9.2 released by alice; redis config change: maxmemory-policy allkeys-lru -> volatile-ttl, maxmemory 512mb",
+        "claim": "checkout-api deployment changed Redis policy to volatile-ttl, enabling key expiration",
         "record_id": "chk-0001",
         "timestamp": "2026-11-27T10:00:00Z",
         "source": "deploy"
       },
       {
-        "claim": "12,904 keys expired within 60 s (volatile-ttl reached steady state)",
+        "claim": "12,904 keys expired within 60 s after policy change",
         "record_id": "chk-0116",
         "timestamp": "2026-11-27T10:40:00Z",
         "source": "redis-cache"
       },
       {
-        "claim": "hit ratio collapsed to 62%; 3,900 lookups missed cache in 60 s",
+        "claim": "Redis cache hit ratio collapsed from ~95 % to ~62 % indicating massive eviction impact",
         "record_id": "chk-0117",
         "timestamp": "2026-11-27T10:40:05Z",
         "source": "redis-cache"
+      },
+      {
+        "claim": "Payments API received 429 rate‑limit responses from provider (30/118 charges) with high latency",
+        "record_id": "chk-0118",
+        "timestamp": "2026-11-27T10:40:15Z",
+        "source": "payments"
+      },
+      {
+        "claim": "Checkout service error rate spiked to 5 xx (6 % → 12 %) as cache misses increased load on payments",
+        "record_id": "chk-0134",
+        "timestamp": "2026-11-27T10:45:25Z",
+        "source": "checkout-api"
+      },
+      {
+        "claim": "On‑call noted Redis evicted_keys counter spike at 10:40 and linked it to the v1.9.2 config change",
+        "record_id": "chk-0190",
+        "timestamp": "2026-11-27T10:55:00Z",
+        "source": "checkout-api"
+      },
+      {
+        "claim": "Rollback deployment restored Redis policy to allkeys‑lru",
+        "record_id": "chk-0191",
+        "timestamp": "2026-11-27T11:00:00Z",
+        "source": "deploy"
+      },
+      {
+        "claim": "Payments API rate limits cleared; latency returned to normal",
+        "record_id": "chk-0198",
+        "timestamp": "2026-11-27T11:02:00Z",
+        "source": "payments"
+      },
+      {
+        "claim": "Checkout error rate returned to baseline (0.2 %)",
+        "record_id": "chk-0199",
+        "timestamp": "2026-11-27T11:10:25Z",
+        "source": "checkout-api"
       }
     ]
   },
   "citations": [
     {
-      "claim": "checkout-api v1.9.2 released by alice; redis config change: maxmemory-policy allkeys-lru -> volatile-ttl, maxmemory 512mb",
+      "claim": "checkout-api deployment changed Redis policy to volatile-ttl, enabling key expiration",
       "record_id": "chk-0001",
       "timestamp": "2026-11-27T10:00:00Z",
       "source": "deploy"
     },
     {
-      "claim": "12,904 keys expired within 60 s (volatile-ttl reached steady state)",
+      "claim": "12,904 keys expired within 60 s after policy change",
       "record_id": "chk-0116",
       "timestamp": "2026-11-27T10:40:00Z",
       "source": "redis-cache"
     },
     {
-      "claim": "hit ratio collapsed to 62%; 3,900 lookups missed cache in 60 s",
+      "claim": "Redis cache hit ratio collapsed from ~95 % to ~62 % indicating massive eviction impact",
       "record_id": "chk-0117",
       "timestamp": "2026-11-27T10:40:05Z",
       "source": "redis-cache"
+    },
+    {
+      "claim": "Payments API received 429 rate‑limit responses from provider (30/118 charges) with high latency",
+      "record_id": "chk-0118",
+      "timestamp": "2026-11-27T10:40:15Z",
+      "source": "payments"
+    },
+    {
+      "claim": "Checkout service error rate spiked to 5 xx (6 % → 12 %) as cache misses increased load on payments",
+      "record_id": "chk-0134",
+      "timestamp": "2026-11-27T10:45:25Z",
+      "source": "checkout-api"
+    },
+    {
+      "claim": "On‑call noted Redis evicted_keys counter spike at 10:40 and linked it to the v1.9.2 config change",
+      "record_id": "chk-0190",
+      "timestamp": "2026-11-27T10:55:00Z",
+      "source": "checkout-api"
+    },
+    {
+      "claim": "Rollback deployment restored Redis policy to allkeys‑lru",
+      "record_id": "chk-0191",
+      "timestamp": "2026-11-27T11:00:00Z",
+      "source": "deploy"
+    },
+    {
+      "claim": "Payments API rate limits cleared; latency returned to normal",
+      "record_id": "chk-0198",
+      "timestamp": "2026-11-27T11:02:00Z",
+      "source": "payments"
+    },
+    {
+      "claim": "Checkout error rate returned to baseline (0.2 %)",
+      "record_id": "chk-0199",
+      "timestamp": "2026-11-27T11:10:25Z",
+      "source": "checkout-api"
     }
   ],
   "events": {
@@ -428,6 +504,24 @@
       "message": "hit ratio collapsed to 62%; 3,900 lookups missed cache in 60 s",
       "noise": false
     },
+    "chk-0118": {
+      "record_id": "chk-0118",
+      "timestamp": "2026-11-27T10:40:15Z",
+      "source": "payments",
+      "entity": "payments-api",
+      "kind": "payment_error",
+      "message": "provider returned 429 rate-limit on 30/118 charges, p95 latency 4.1 s",
+      "noise": false
+    },
+    "chk-0134": {
+      "record_id": "chk-0134",
+      "timestamp": "2026-11-27T10:45:25Z",
+      "source": "checkout-api",
+      "entity": "checkout-edge",
+      "kind": "http_5xx",
+      "message": "checkout 5xx rate 6.0% (baseline 0.2%)",
+      "noise": false
+    },
     "chk-0185": {
       "record_id": "chk-0185",
       "timestamp": "2026-11-27T10:47:30Z",
@@ -436,6 +530,42 @@
       "kind": "ticket",
       "message": "card payment fails at checkout, error mentions the payment provider",
       "noise": false
+    },
+    "chk-0190": {
+      "record_id": "chk-0190",
+      "timestamp": "2026-11-27T10:55:00Z",
+      "source": "checkout-api",
+      "entity": "oncall",
+      "kind": "oncall_note",
+      "message": "redis evicted_keys counter spiked at 10:40; v1.9.2 diff shows maxmemory-policy allkeys-lru -> volatile-ttl",
+      "noise": false
+    },
+    "chk-0191": {
+      "record_id": "chk-0191",
+      "timestamp": "2026-11-27T11:00:00Z",
+      "source": "deploy",
+      "entity": "checkout-api",
+      "kind": "deploy",
+      "message": "checkout-api v1.9.3 released by alice; rollback: maxmemory-policy restored to allkeys-lru",
+      "noise": false
+    },
+    "chk-0198": {
+      "record_id": "chk-0198",
+      "timestamp": "2026-11-27T11:02:00Z",
+      "source": "payments",
+      "entity": "payments-api",
+      "kind": "payment_ok",
+      "message": "rate limits cleared: 0 of 121 charges rejected, p95 back to 220 ms",
+      "noise": true
+    },
+    "chk-0199": {
+      "record_id": "chk-0199",
+      "timestamp": "2026-11-27T11:10:25Z",
+      "source": "checkout-api",
+      "entity": "checkout-edge",
+      "kind": "http_200",
+      "message": "checkout 5xx rate 0.2% - back to baseline",
+      "noise": true
     },
     "chk-0200": {
       "record_id": "chk-0200",
@@ -2440,11 +2570,11 @@
   ],
   "meta": {
     "engine": "order/0.1 (Jev + System 2)",
-    "runtime_ms": 7,
+    "runtime_ms": 5,
     "offline": true,
-    "token_estimate": 1746,
-    "generated_at": "2026-11-28T18:06:12Z",
-    "jev_model": "jev-recorded-2026-11-28",
+    "token_estimate": 1864,
+    "generated_at": "2026-11-28T18:58:05Z",
+    "jev_model": "jev-1.14.0",
     "evidentiary": "recorded replay"
   }
 }
