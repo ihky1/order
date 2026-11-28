@@ -5,7 +5,9 @@
 
 Stdlib only, no build step. `/api/scenarios` and `/api/run` call the same runner
 the CLI uses, so the screen and `python -m order run` show identical numbers.
-Caching is on by default (offline replay); pass `--live` to call Jev/System 2.
+`/api/upload` (#50) runs the pipeline on a user's own file and exists only in
+`--live` mode. Caching is on by default (offline replay); pass `--live` to call
+Jev/System 2.
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ UI_ROOT = Path(__file__).resolve().parent
 PROJECT_ROOT = UI_ROOT.parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
-from order import runner  # noqa: E402  (path is set up above)
+from order import custom, runner  # noqa: E402  (path is set up above)
 from order.env import load_dotenv  # noqa: E402
 
 MIME_OVERRIDES = {
@@ -127,6 +129,41 @@ class DemoRequestHandler(SimpleHTTPRequestHandler):
             return
         self._json(200, result)
 
+    def _upload(self) -> None:
+        """POST /api/upload: a user's event file + one blame line -> the full pipeline (#50).
+
+        User data has no recorded caches, so this endpoint exists only in `--live` mode;
+        offline it refuses with the reason instead of failing mid-run. Uploads stay
+        ephemeral: parsed from memory into a temp file, nothing is written under `data/`.
+        """
+        if self.offline:
+            self._json(400, {
+                "error": "upload needs live model access (user data has no recorded caches); restart the server with --live",
+                "code": "offline_upload",
+            })
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length > custom.MAX_UPLOAD_BYTES * 2:
+                self._json(400, {"error": "upload body is too large", "code": "too_large"})
+                return
+            payload = json.loads(self.rfile.read(length) or b"{}")
+        except (ValueError, TypeError):
+            self._json(400, {"error": "request body must be a JSON object", "code": "bad_json"})
+            return
+        name = str(payload.get("name") or "")
+        text = payload.get("events")
+        blame = payload.get("blame")
+        if not name or not isinstance(text, str) or not isinstance(blame, str):
+            self._json(400, {"error": "`name`, `events` (file text) and `blame` are required", "code": "bad_request"})
+            return
+        try:
+            result = custom.run_upload(name, text, blame, cache_dir=PROJECT_ROOT / "data/cache")
+        except Exception as e:  # the board must show the reason, never an empty board
+            self._json(500, {"error": str(e), "code": "upload_failed"})
+            return
+        self._json(200, result)
+
     def _api(self) -> None:
         """Route /api/* paths; anything unknown answers JSON 404, never the static handler."""
         path = urlparse(self.path).path
@@ -138,6 +175,12 @@ class DemoRequestHandler(SimpleHTTPRequestHandler):
                 self._json(405, {"error": "use POST", "code": "method"})
             else:
                 self._run()
+            return
+        if path == "/api/upload":
+            if self.command != "POST":
+                self._json(405, {"error": "use POST", "code": "method"})
+            else:
+                self._upload()
             return
         self._json(404, {"error": f"unknown API path {path}", "code": "not_found"})
 

@@ -40,14 +40,20 @@ export const citationButton = (citation, record, onOpen) =>
 
 export const renderCitationSummary = (validation) => {
   const { total, broken, ok } = validation;
+  // The product's core promise - "every claim opens the raw record" - is the badge's
+  // first words, not a footnote (#51). The broken state borrows the broken-citation look.
   return el(
     "p",
     { class: `citation-summary ${ok ? "is-ok" : "is-broken"}`, role: ok ? "status" : "alert" },
-    ok
-      ? `${total}/${total} citations resolve to records in this window`
-      : `${total - broken.length}/${total} citations resolve — ${broken.length} broken: ${broken
-          .map((citation) => citation.record_id)
-          .join(", ")}`,
+    svgIcon(ok ? ICONS.check : ICONS.warning, 14),
+    el("strong", {}, ok ? "Every claim opens the raw record" : "Broken citation"),
+    el(
+      "span",
+      {},
+      ok
+        ? ` — ${total}/${total} citations resolve to records in this window`
+        : ` — ${total - broken.length}/${total} resolve: ${broken.map((citation) => citation.record_id).join(", ")}`,
+    ),
   );
 };
 

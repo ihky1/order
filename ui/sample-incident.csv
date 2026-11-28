@@ -1,0 +1,94 @@
+record_id,timestamp,source,entity,kind,message
+up-0001,2026-11-28T14:00:30,checkout-api,checkout-edge,http_200,"checkout 200 rate 99.9%, p95 185 ms"
+up-0002,2026-11-28T14:00:30,payments,payments-api,payment_ok,"110 charges ok, p95 215 ms"
+up-0003,2026-11-28T14:00:30,redis-cache,redis-cache,cache_hit,"hit ratio 96% over 4,000 lookups (baseline)"
+up-0004,2026-11-28T14:01:15,checkout-api,checkout-edge,http_200,"checkout 200 rate 99.9%, p95 185 ms"
+up-0005,2026-11-28T14:02:00,checkout-api,checkout-edge,http_200,"checkout 200 rate 99.9%, p95 185 ms"
+up-0006,2026-11-28T14:02:00,payments,payments-api,payment_ok,"110 charges ok, p95 215 ms"
+up-0007,2026-11-28T14:02:45,checkout-api,checkout-edge,http_200,"checkout 200 rate 99.9%, p95 185 ms"
+up-0008,2026-11-28T14:02:45,redis-cache,redis-cache,cache_hit,"hit ratio 96% over 4,000 lookups (baseline)"
+up-0009,2026-11-28T14:03:30,checkout-api,checkout-edge,http_200,"checkout 200 rate 99.9%, p95 185 ms"
+up-0010,2026-11-28T14:03:30,payments,payments-api,payment_ok,"110 charges ok, p95 215 ms"
+up-0011,2026-11-28T14:04:15,checkout-api,checkout-edge,http_200,"checkout 200 rate 99.9%, p95 185 ms"
+up-0012,2026-11-28T14:05:00,checkout-api,checkout-edge,http_200,"checkout 200 rate 99.9%, p95 185 ms"
+up-0013,2026-11-28T14:05:00,payments,payments-api,payment_ok,"110 charges ok, p95 215 ms"
+up-0014,2026-11-28T14:05:00,redis-cache,redis-cache,cache_hit,"hit ratio 96% over 4,000 lookups (baseline)"
+up-0015,2026-11-28T14:05:45,checkout-api,checkout-edge,http_200,"checkout 200 rate 99.9%, p95 185 ms"
+up-0016,2026-11-28T14:06:30,checkout-api,checkout-edge,http_200,"checkout 200 rate 99.9%, p95 185 ms"
+up-0017,2026-11-28T14:06:30,payments,payments-api,payment_ok,"110 charges ok, p95 215 ms"
+up-0018,2026-11-28T14:07:15,checkout-api,checkout-edge,http_200,"checkout 200 rate 99.9%, p95 185 ms"
+up-0019,2026-11-28T14:07:15,redis-cache,redis-cache,cache_hit,"hit ratio 96% over 4,000 lookups (baseline)"
+up-0020,2026-11-28T14:08:00,checkout-api,checkout-edge,http_200,"checkout 200 rate 99.9%, p95 185 ms"
+up-0021,2026-11-28T14:08:00,payments,payments-api,payment_ok,"110 charges ok, p95 215 ms"
+up-0022,2026-11-28T14:08:45,checkout-api,checkout-edge,http_200,"checkout 200 rate 99.9%, p95 185 ms"
+up-0023,2026-11-28T14:11:00,deploy,checkout-api,deploy,checkout-api v2.4.1 released by bob; note: no config change
+up-0024,2026-11-28T14:15:00,redis-cache,redis-cache,eviction,9300 keys expired within 60 s (maxmemory 512mb reached)
+up-0025,2026-11-28T14:15:00,redis-cache,redis-cache,cache_miss,hit ratio collapsed to 58%; lookups missing cache
+up-0026,2026-11-28T14:15:00,payments,payments-api,payment_error,provider latency p95 1.2 s on charge endpoints
+up-0027,2026-11-28T14:15:00,checkout-api,checkout-edge,http_5xx,checkout 5xx rate 2.1% (baseline 0.1%)
+up-0028,2026-11-28T14:15:40,redis-cache,redis-cache,eviction,10000 keys expired within 60 s (maxmemory 512mb reached)
+up-0029,2026-11-28T14:15:40,redis-cache,redis-cache,cache_miss,hit ratio collapsed to 55%; lookups missing cache
+up-0030,2026-11-28T14:15:40,payments,payments-api,payment_error,provider latency p95 1.4 s on charge endpoints
+up-0031,2026-11-28T14:15:40,checkout-api,checkout-edge,http_5xx,checkout 5xx rate 2.8% (baseline 0.1%)
+up-0032,2026-11-28T14:16:20,redis-cache,redis-cache,eviction,10700 keys expired within 60 s (maxmemory 512mb reached)
+up-0033,2026-11-28T14:16:20,redis-cache,redis-cache,cache_miss,hit ratio collapsed to 52%; lookups missing cache
+up-0034,2026-11-28T14:16:20,payments,payments-api,payment_error,provider latency p95 1.7 s on charge endpoints
+up-0035,2026-11-28T14:16:20,checkout-api,checkout-edge,http_5xx,checkout 5xx rate 3.5% (baseline 0.1%)
+up-0036,2026-11-28T14:17:00,redis-cache,redis-cache,eviction,11400 keys expired within 60 s (maxmemory 512mb reached)
+up-0037,2026-11-28T14:17:00,redis-cache,redis-cache,cache_miss,hit ratio collapsed to 49%; lookups missing cache
+up-0038,2026-11-28T14:17:00,payments,payments-api,payment_error,provider latency p95 1.9 s on charge endpoints
+up-0039,2026-11-28T14:17:00,checkout-api,checkout-edge,http_5xx,checkout 5xx rate 4.2% (baseline 0.1%)
+up-0040,2026-11-28T14:17:40,redis-cache,redis-cache,eviction,12100 keys expired within 60 s (maxmemory 512mb reached)
+up-0041,2026-11-28T14:17:40,redis-cache,redis-cache,cache_miss,hit ratio collapsed to 46%; lookups missing cache
+up-0042,2026-11-28T14:17:40,payments,payments-api,payment_error,provider latency p95 2.2 s on charge endpoints
+up-0043,2026-11-28T14:17:40,checkout-api,checkout-edge,http_5xx,checkout 5xx rate 4.9% (baseline 0.1%)
+up-0044,2026-11-28T14:18:20,redis-cache,redis-cache,eviction,12800 keys expired within 60 s (maxmemory 512mb reached)
+up-0045,2026-11-28T14:18:20,redis-cache,redis-cache,cache_miss,hit ratio collapsed to 43%; lookups missing cache
+up-0046,2026-11-28T14:18:20,payments,payments-api,payment_error,provider latency p95 2.5 s on charge endpoints
+up-0047,2026-11-28T14:18:20,checkout-api,checkout-edge,http_5xx,checkout 5xx rate 5.6% (baseline 0.1%)
+up-0048,2026-11-28T14:19:00,redis-cache,redis-cache,eviction,13500 keys expired within 60 s (maxmemory 512mb reached)
+up-0049,2026-11-28T14:19:00,redis-cache,redis-cache,cache_miss,hit ratio collapsed to 40%; lookups missing cache
+up-0050,2026-11-28T14:19:00,payments,payments-api,payment_error,provider latency p95 2.7 s on charge endpoints
+up-0051,2026-11-28T14:19:00,checkout-api,checkout-edge,http_5xx,checkout 5xx rate 6.3% (baseline 0.1%)
+up-0052,2026-11-28T14:19:40,redis-cache,redis-cache,eviction,14200 keys expired within 60 s (maxmemory 512mb reached)
+up-0053,2026-11-28T14:19:40,redis-cache,redis-cache,cache_miss,hit ratio collapsed to 37%; lookups missing cache
+up-0054,2026-11-28T14:19:40,payments,payments-api,payment_error,provider latency p95 3.0 s on charge endpoints
+up-0055,2026-11-28T14:19:40,checkout-api,checkout-edge,http_5xx,checkout 5xx rate 7.0% (baseline 0.1%)
+up-0056,2026-11-28T14:20:20,redis-cache,redis-cache,eviction,14900 keys expired within 60 s (maxmemory 512mb reached)
+up-0057,2026-11-28T14:20:20,redis-cache,redis-cache,cache_miss,hit ratio collapsed to 34%; lookups missing cache
+up-0058,2026-11-28T14:20:20,payments,payments-api,payment_error,provider latency p95 3.2 s on charge endpoints
+up-0059,2026-11-28T14:20:20,checkout-api,checkout-edge,http_5xx,checkout 5xx rate 7.7% (baseline 0.1%)
+up-0060,2026-11-28T14:21:00,redis-cache,redis-cache,eviction,15600 keys expired within 60 s (maxmemory 512mb reached)
+up-0061,2026-11-28T14:21:00,redis-cache,redis-cache,cache_miss,hit ratio collapsed to 31%; lookups missing cache
+up-0062,2026-11-28T14:21:00,payments,payments-api,payment_error,provider latency p95 3.5 s on charge endpoints
+up-0063,2026-11-28T14:21:00,checkout-api,checkout-edge,http_5xx,checkout 5xx rate 8.4% (baseline 0.1%)
+up-0064,2026-11-28T14:21:40,redis-cache,redis-cache,eviction,16300 keys expired within 60 s (maxmemory 512mb reached)
+up-0065,2026-11-28T14:21:40,redis-cache,redis-cache,cache_miss,hit ratio collapsed to 28%; lookups missing cache
+up-0066,2026-11-28T14:21:40,payments,payments-api,payment_error,provider latency p95 3.7 s on charge endpoints
+up-0067,2026-11-28T14:21:40,checkout-api,checkout-edge,http_5xx,checkout 5xx rate 9.1% (baseline 0.1%)
+up-0068,2026-11-28T14:22:20,redis-cache,redis-cache,eviction,17000 keys expired within 60 s (maxmemory 512mb reached)
+up-0069,2026-11-28T14:22:20,redis-cache,redis-cache,cache_miss,hit ratio collapsed to 25%; lookups missing cache
+up-0070,2026-11-28T14:22:20,payments,payments-api,payment_error,provider latency p95 4.0 s on charge endpoints
+up-0071,2026-11-28T14:22:20,checkout-api,checkout-edge,http_5xx,checkout 5xx rate 9.8% (baseline 0.1%)
+up-0072,2026-11-28T14:23:00,redis-cache,redis-cache,eviction,17700 keys expired within 60 s (maxmemory 512mb reached)
+up-0073,2026-11-28T14:23:00,redis-cache,redis-cache,cache_miss,hit ratio collapsed to 22%; lookups missing cache
+up-0074,2026-11-28T14:23:00,payments,payments-api,payment_error,provider latency p95 4.2 s on charge endpoints
+up-0075,2026-11-28T14:23:00,checkout-api,checkout-edge,http_5xx,checkout 5xx rate 10.5% (baseline 0.1%)
+up-0076,2026-11-28T14:23:40,redis-cache,redis-cache,eviction,18400 keys expired within 60 s (maxmemory 512mb reached)
+up-0077,2026-11-28T14:23:40,redis-cache,redis-cache,cache_miss,hit ratio collapsed to 19%; lookups missing cache
+up-0078,2026-11-28T14:23:40,payments,payments-api,payment_error,provider latency p95 4.5 s on charge endpoints
+up-0079,2026-11-28T14:23:40,checkout-api,checkout-edge,http_5xx,checkout 5xx rate 11.2% (baseline 0.1%)
+up-0080,2026-11-28T14:15:30,payments,payments-provider,status,provider status page: all systems operational
+up-0081,2026-11-28T14:24:40,checkout-api,oncall,oncall_note,redis evicted_keys counter spiked at 14:15; maxmemory-policy volatile-ttl reached steady state
+up-0082,2026-11-28T14:36:00,redis-cache,redis-cache,cache_hit,hit ratio recovered to 40% (baseline 96%)
+up-0083,2026-11-28T14:36:00,checkout-api,checkout-edge,http_200,checkout 200 rate 99.8% - back to baseline
+up-0084,2026-11-28T14:37:00,redis-cache,redis-cache,cache_hit,hit ratio recovered to 51% (baseline 96%)
+up-0085,2026-11-28T14:37:00,checkout-api,checkout-edge,http_200,checkout 200 rate 99.8% - back to baseline
+up-0086,2026-11-28T14:38:00,redis-cache,redis-cache,cache_hit,hit ratio recovered to 62% (baseline 96%)
+up-0087,2026-11-28T14:38:00,checkout-api,checkout-edge,http_200,checkout 200 rate 99.8% - back to baseline
+up-0088,2026-11-28T14:39:00,redis-cache,redis-cache,cache_hit,hit ratio recovered to 73% (baseline 96%)
+up-0089,2026-11-28T14:39:00,checkout-api,checkout-edge,http_200,checkout 200 rate 99.8% - back to baseline
+up-0090,2026-11-28T14:40:00,redis-cache,redis-cache,cache_hit,hit ratio recovered to 84% (baseline 96%)
+up-0091,2026-11-28T14:40:00,checkout-api,checkout-edge,http_200,checkout 200 rate 99.8% - back to baseline
+up-0092,2026-11-28T14:41:00,redis-cache,redis-cache,cache_hit,hit ratio recovered to 95% (baseline 96%)
+up-0093,2026-11-28T14:41:00,checkout-api,checkout-edge,http_200,checkout 200 rate 99.8% - back to baseline

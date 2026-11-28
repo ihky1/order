@@ -48,11 +48,40 @@
           <span class="switch__track" aria-hidden="true"></span>
           <span class="switch__text">break citation</span>
         </label>
+        <button type="button" class="btn" id="copy-link" title="Copy the current board state — scenario and toggles included — as a URL">Copy link</button>
+        <button type="button" class="btn" id="how" hidden title="Replay the three-step intro">How it works</button>
         <button type="submit" class="btn btn--run" id="run">Run</button>
       </form>
     </header>
 
     <main>
+      <details class="upload" id="upload-box">
+        <summary class="upload__summary">
+          Bring your own incident
+          <span class="upload__hint">your event file (.csv / .jsonl) + one line: what did humans blame first?</span>
+        </summary>
+        <form class="upload__form" id="upload-form">
+          <label class="field">
+            <span class="field__label">Event file</span>
+            <input type="file" id="upload-file" accept=".csv,.jsonl,.json" />
+          </label>
+          <label class="field field--grow">
+            <span class="field__label">What did humans blame first?</span>
+            <input type="text" id="upload-blame" maxlength="300" placeholder="e.g. the v2.4.1 deploy broke checkout" />
+          </label>
+          <button type="button" class="btn" id="upload-sample" title="Fill the form with the shipped sample incident">Use sample file</button>
+          <button type="submit" class="btn btn--run" id="upload-run">Run my incident</button>
+          <p class="upload__status" id="upload-status" role="status" hidden></p>
+          <p class="upload__note">
+            Needs the live pipeline: <code>python ui/serve.py --live</code> and <code>?api=1</code> — user data has no
+            recorded caches to replay. Columns: <code>timestamp, source, entity, kind, message, record_id</code>
+            (<a href="./sample-incident.csv" download>sample file</a>). ISO timestamps, no offsets; max 5000 rows.
+          </p>
+        </form>
+      </details>
+
+      <section class="guide" id="guide" hidden aria-label="How the board works"></section>
+
       <div class="banner banner--error" id="run-error" role="alert" hidden></div>
       <div class="banner banner--warn" id="contract-warning" role="status" hidden></div>
       <div class="banner banner--error" id="citation-warning" role="alert" hidden></div>

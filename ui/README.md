@@ -17,9 +17,34 @@ Then open <http://127.0.0.1:8765/>.
 | #18 scenario / source / noise / distractor switches | done | `state.js`, `app.js`, `components/panels.js` |
 | #19 wire to real pipeline output | done | `adapters/`, `serve.py` (`/api/scenarios`, `/api/run`) |
 | #31 fixtures vs demo story | done | `fixtures/`, `illustrative` badge in `app.js` |
+| #44 Jev's window-level answers on the board | done | `components/noul.js`, `noul` in the contract, caveat in panel 03 |
+| #48 guided first run | done | `components/guide.js`, `#guide` strip |
+| #49 plain-language tooltips | done | `title` attrs in `candidates.js`, `app.js`, legend line |
+| #50 bring your own incident | done | `#upload-box`, `adapters/*.js upload()`, `serve.py /api/upload`, `src/order/custom.py` |
+| #51 permalink, trust badge, layout check | done | `#copy-link`, `renderCitationSummary`, "Known gaps" below |
 
 Selection lives in the URL (`?scenario=…&source=…&noise=0&distractor=0`), so any
-demo state is a shareable link and switching never reloads the page.
+demo state is a shareable link and switching never reloads the page; the
+**Copy link** button next to *Run* just advertises it (#51).
+
+## Bring your own incident (#50)
+
+**Bring your own incident** above the board takes any `.csv`/`.jsonl`
+(`timestamp, source, entity, kind, message, record_id`; ISO timestamps without
+offsets; ≤5000 rows, ≤5 MB) plus one line — *what did humans blame first?*.
+`order.custom` builds an ephemeral scenario from it: the blame line becomes the
+obvious explanation and the only seeded candidate (a distractor with no declared
+event kinds — a story that claims the whole window), the candidates are
+generated bursts, and everything downstream (Jev → anti-bias rank → System 2 →
+citations) runs unchanged. No truth is invented; the result is labeled
+`domain_label: "your data"`.
+
+Uploads need the **live** pipeline (`python ui/serve.py --live`, board with
+`?api=1`) because user data has no recorded caches to replay; an offline server
+refuses `/api/upload` with that reason. A broken row fails the upload with its
+line number — a silently partial analysis is worse than a named error. The
+shipped `sample-incident.csv` (93 rows: a deploy everyone blames, a redis
+eviction burst nobody noticed) is one click away via **Use sample file**.
 
 ## The seam: one adapter, one contract
 
@@ -50,6 +75,7 @@ core is a diagnostic, not a guessing game.
                 "window": { "start", "end" } },
   "sources": [{ "id", "label", "kind" }],
   "weights": { "lambda", "mu" },
+  "noul": { "fits_anything", "explains_all" },
   "obvious": { "cause", "confidence", "reason", "verdict", "rejection_note" } | null,
   "candidates": [{ "id", "cause", "role", "p_jev", "rarity", "genericness",
                    "explains_all", "fits_anything", "score", "rank",
@@ -82,6 +108,8 @@ fixture weights, which is also how the real ranking should be displayed.
 GET  /api/scenarios   -> { scenarios: [{id, label, domain, domain_label}] }
 POST /api/run         -> result shape above
      body: { scenario, source, noise, distractor, breakCitation }
+POST /api/upload      -> the same result shape, for a user's own file (#50)
+     body: { name, blame, events (file text) }   — --live only
 ```
 
 Both call `order.runner`, the same code as `python -m order run`. The server
@@ -138,7 +166,14 @@ grep -c "172.16.0.1,.*,192.168.10.50,22,6,4/7/2017 3:09,.*SSH-Patator" \
 
 ## Known gaps
 
-- Panels were verified at 912×670 (single column). The 3-column demo layout
-  (≥1100px) is CSS-only and not visually confirmed in this environment.
+- Layout check (#51): the ≤1100px single-column stacking was verified visually at
+  1000 CSS px (panels expand, `max-height` released). The 3-column board at
+  ≥1100px is still CSS-only: this environment's browser cannot open a 1920px
+  window, so confirm it once on the demo machine — open any scenario fullscreen
+  and check the three panels sit side by side.
 - `http.js` is exercised against `serve.py` manually; there is no browser test
   runner in this environment.
+- Uploads were verified through `order.custom` end-to-end with stubbed model
+  transports (`tests/test_custom.py`) and through the UI in mock mode (the named
+  "needs the live pipeline" error); a real live upload needs API keys, which this
+  environment does not have (see `data/cache/README.md`).

@@ -557,6 +557,188 @@ main {
   font-weight: 700;
 }
 
+/* ---------- first-run guide (#48) ---------- */
+
+.guide {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--signal);
+  border-radius: var(--radius);
+  background: var(--panel);
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+}
+
+.guide__steps {
+  display: grid;
+  flex: 1;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.guide__step {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 10px;
+  padding: 9px 12px;
+  text-align: left;
+}
+
+.guide__step:hover {
+  border-color: var(--line-strong);
+}
+
+.guide__step.is-active {
+  border-color: var(--signal);
+}
+
+.guide__num {
+  align-items: center;
+  background: var(--panel-2);
+  border-radius: 999px;
+  display: inline-flex;
+  flex: none;
+  height: 22px;
+  justify-content: center;
+  width: 22px;
+}
+
+.guide__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.guide__text {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.guide__dismiss {
+  align-self: flex-start;
+  background: transparent;
+  border: none;
+  color: var(--dim);
+  cursor: pointer;
+  flex: none;
+  font: inherit;
+  font-size: 12px;
+  padding: 4px;
+  text-decoration: underline;
+}
+
+.guide__dismiss:hover {
+  color: var(--text);
+}
+
+.panel--spot {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
+/* ---------- bring your own incident (#50) ---------- */
+
+.upload {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  margin-bottom: 12px;
+}
+
+.upload__summary {
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 14px;
+}
+
+.upload__summary:hover {
+  color: var(--text);
+}
+
+.upload__hint {
+  color: var(--dim);
+  font-weight: 400;
+  margin-left: 8px;
+}
+
+.upload__form {
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  padding: 12px 14px;
+}
+
+.upload__form .field {
+  margin: 0;
+}
+
+.field--grow {
+  flex: 1;
+  min-width: 260px;
+}
+
+.upload__form input[type="text"] {
+  background: var(--panel-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+  min-height: 38px;
+  padding: 6px 12px;
+  width: 100%;
+}
+
+.upload__form input[type="file"] {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.upload__note {
+  color: var(--dim);
+  flex-basis: 100%;
+  font-size: 12px;
+  margin: 0;
+}
+
+.upload__status {
+  color: var(--ok);
+  flex-basis: 100%;
+  font-size: 12.5px;
+  margin: 0;
+}
+
+.upload__note a {
+  color: var(--signal);
+}
+
+.upload__note code {
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+@media (max-width: 1100px) {
+  .guide {
+    flex-direction: column;
+  }
+
+  .guide__steps {
+    grid-template-columns: 1fr;
+  }
+}
+
 .empty {
   border: 1px dashed var(--line-strong);
   border-radius: 8px;
@@ -744,20 +926,34 @@ main {
 }
 
 .citation-summary {
-  border-radius: 6px;
-  font-size: 11.5px;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  display: flex;
+  font-size: 12.5px;
+  gap: 7px;
   margin: 0 0 8px;
-  padding: 6px 9px;
+  padding: 8px 12px;
 }
 
 .citation-summary.is-ok {
   background: rgb(61 220 151 / 8%);
+  border-color: rgb(61 220 151 / 35%);
   color: #a9eccd;
+}
+
+.citation-summary.is-ok svg {
+  color: var(--ok);
 }
 
 .citation-summary.is-broken {
   background: rgb(255 93 120 / 10%);
+  border-color: rgb(255 93 120 / 55%);
   color: #ffbfca;
+}
+
+.citation-summary.is-broken svg {
+  color: var(--danger);
 }
 
 .evidence {

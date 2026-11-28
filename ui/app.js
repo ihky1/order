@@ -13,6 +13,7 @@ import { createRecordDrawer } from "./components/record-drawer.js";
 import { renderSignals } from "./components/candidates.js";
 import { renderObvious, renderVerified, renderWindow } from "./components/panels.js";
 import { validateCitations } from "./components/citations.js";
+import { initGuide } from "./components/guide.js";
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -69,6 +70,38 @@ const setBusy = (busy) => {
   ui.board.setAttribute("aria-busy", String(busy));
   ui.run.disabled = busy;
   ui.run.textContent = busy ? "Running…" : "Run";
+};
+
+/**
+ * The board state already lives in the URL (#51); the button only advertises it.
+ * `syncUrl` runs on every run, so `location.href` is always the current selection.
+ */
+const copyLink = async (button) => {
+  const original = "Copy link";
+  const flash = (text) => {
+    button.textContent = text;
+    setTimeout(() => {
+      button.textContent = original;
+    }, 1600);
+  };
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    flash("Copied ✓");
+  } catch {
+    // Clipboard API needs a secure context; the execCommand fallback keeps file:// and
+    // plain-http demos working instead of failing silently.
+    const scratch = el("textarea", { style: { opacity: "0", position: "fixed" } }, window.location.href);
+    document.body.append(scratch);
+    scratch.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    scratch.remove();
+    flash(ok ? "Copied ✓" : "Copy failed");
+  }
 };
 
 const hideBanners = () => {
@@ -258,12 +291,74 @@ $("#controls").addEventListener("submit", (event) => {
   run();
 });
 
+$("#copy-link").addEventListener("click", (event) => copyLink(event.currentTarget));
+
+/**
+ * Bring your own incident (#50). The upload bypasses the scenario picker: the server
+ * builds an ephemeral scenario from the file + the blame line and returns the same
+ * contract shape, so the board renders it unchanged. Mock mode cannot run a file the
+ * pipeline has never seen — the adapter's named error lands in the usual banner.
+ */
+const readUpload = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new AdapterError(`Cannot read ${file.name}`, { code: "upload_read" }));
+    reader.readAsText(file);
+  });
+
+const runUpload = async () => {
+  const file = $("#upload-file").files[0];
+  const blame = $("#upload-blame").value;
+  if (!file) {
+    showBanner(ui.runError, el("strong", {}, "Choose an event file first"), el("span", { class: "banner__detail" }, "or press “Use sample file”"));
+    return;
+  }
+  const token = ++runToken;
+  setBusy(true);
+  hideBanners();
+  try {
+    const events = await readUpload(file);
+    const raw = await adapter.upload({ name: file.name, blame, events });
+    if (token !== runToken) return;
+    setBusy(false);
+    render(normalizeResult(raw));
+  } catch (error) {
+    if (token !== runToken) return;
+    setBusy(false);
+    renderFailure(toAdapterError(error));
+  }
+};
+
+$("#upload-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  runUpload();
+});
+
+$("#upload-sample").addEventListener("click", async () => {
+  // Fills the form from the shipped sample so the flow is one click, not a file hunt.
+  const text = await fetch("./sample-incident.csv").then((r) => r.text());
+  const chooser = new DataTransfer();
+  chooser.items.add(new File([text], "sample-incident.csv", { type: "text/csv" }));
+  $("#upload-file").files = chooser.files;
+  $("#upload-blame").value = "The v2.4.1 deploy broke checkout";
+  const status = $("#upload-status");
+  status.hidden = false;
+  status.textContent = "Sample incident loaded — press “Run my incident”.";
+});
+
 document.addEventListener("keydown", (event) => {
   const tag = event.target.tagName;
   if (["INPUT", "SELECT", "TEXTAREA"].includes(tag) || event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.key.toLowerCase() !== "r") return;
   event.preventDefault();
   run();
+});
+
+initGuide($("#guide"), $("#how"), {
+  "panel-obvious": ui.panelObvious.closest(".panel"),
+  "panel-signals": ui.panelSignals.closest(".panel"),
+  "panel-verified": ui.panelVerified.closest(".panel"),
 });
 
 boot();

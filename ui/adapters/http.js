@@ -3,6 +3,7 @@
  *
  *   GET  {base}/api/scenarios        -> { scenarios: [{id, label, domain, domain_label}] }
  *   POST {base}/api/run  {state}     -> result shape validated by contract.js
+ *   POST {base}/api/upload {name, blame, events}  -> the same shape, for a user's own file (#50)
  *
  * Errors are always raised, never swallowed: the UI must be able to say why a
  * run failed instead of showing an empty board.
@@ -63,6 +64,14 @@ export const createHttpAdapter = ({ baseUrl = "", fetchImpl = fetch } = {}) => {
         method: "POST",
         headers: { "content-type": "application/json", accept: "application/json" },
         body: JSON.stringify(state),
+      });
+    },
+    // #50: user data has no recorded caches, so this only works against a `--live` server.
+    async upload({ name, blame, events }) {
+      return request(fetchImpl, `${root}/api/upload`, {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ name, blame, events }),
       });
     },
   };

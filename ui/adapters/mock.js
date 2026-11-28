@@ -121,6 +121,12 @@ export const createMockAdapter = ({ latencyMs = 0 } = {}) => ({
     const fixture = await loadJson(new URL(entry.fixture, FIXTURE_BASE));
     return applyOptions(fixture, { ...state, scenario: entry.id });
   },
+  // #50: fixtures cannot run a file the pipeline has never seen — say so instead of faking it.
+  async upload() {
+    throw new AdapterError("Upload needs the real pipeline: run `python ui/serve.py` and open the board with ?api=1", {
+      code: "upload_unavailable",
+    });
+  },
 });
 
 /** Exposed for tooling: the fixture files are the reference implementation of the contract. */

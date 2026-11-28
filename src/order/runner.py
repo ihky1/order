@@ -656,7 +656,7 @@ def validate_result(result: Mapping[str, Any]) -> list[str]:
 
 
 def run_scenario(
-    name_or_path: str | Path,
+    name_or_path: str | Path | Scenario,
     *,
     options: Mapping[str, Any] | None = None,
     offline: bool = False,
@@ -668,10 +668,14 @@ def run_scenario(
     llm_transport=None,
     seed: int = DEFAULT_SEED,
 ) -> dict[str, Any]:
-    """The whole pipeline for one scenario: load -> window -> Jev -> rank -> verify -> result."""
+    """The whole pipeline for one scenario: load -> window -> Jev -> rank -> verify -> result.
+
+    `name_or_path` may be an already-built `Scenario` (the upload lane, #50): the pipeline
+    never re-reads authored scenario files for it, so `events` must be given too.
+    """
     started = time.perf_counter()
     options = dict(options or {})
-    scenario = load(name_or_path, root)
+    scenario = name_or_path if isinstance(name_or_path, Scenario) else load(name_or_path, root)
     window = prepare_events(
         scenario,
         events if events is not None else load_events(scenario, root=root, events_path=events_path, offline=offline),
