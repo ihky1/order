@@ -11,11 +11,11 @@ if it is not in here, the core does not see it.
   "window": { "start": "2017-07-04T14:00:00", "end": "2017-07-04T15:20:00" },
   "obvious_explanation": "A user keeps mistyping the password.",
   "candidates": [
-    { "id": "ssh_patator", "role": "true",
+    { "id": "ssh_patator", "role": "true", "kinds": ["auth_failure"],
       "description": "Coordinated SSH brute force from many source IPs." },
-    { "id": "user_typo", "role": "distractor",
+    { "id": "user_typo", "role": "distractor", "kinds": ["flow"],
       "description": "One user repeatedly failing their own password." },
-    { "id": "expired_key", "role": "alternative",
+    { "id": "expired_key", "role": "alternative", "kinds": ["tls_error"],
       "description": "An expired client key rejecting logins." }
   ],
   "evidence": ["192.168.10.50-22-192.168.10.14-49222-6"],
@@ -32,6 +32,7 @@ if it is not in here, the core does not see it.
 | `window` | ISO timestamps, `start < end` |
 | `obvious_explanation` | non-empty; the hypothesis a human would stop at |
 | `candidates` | unique `id`s; **exactly one** `role: "true"`; **≥1** `role: "distractor"`; rest `"alternative"` |
+| `candidates[].kinds` | optional; event `kind`s that support this cause — drives rarity and genericity in ranking |
 | `evidence` | ≥1 `record_id`; every id must resolve in the sources |
 | `noise` | optional; defaults `duplicates=0`, `skew_seconds=0`, `unrelated_incident=false` |
 

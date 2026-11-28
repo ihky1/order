@@ -1,0 +1,176 @@
+"""Self-checks for the core. Run: uv run python tests/test_core.py"""
+import json
+import tempfile
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from order.candidates import generate, pool
+from order.citations import Claim, validate_chain
+from order.events import Event, MissingEvidence, resolve, timeline
+from order.jev import JevClient, JevError, build_questions
+from order.rank import Ranked, promote, rank, too_easy
+from order.scenario import parse
+from order.state import render
+from order.verify import LLMClient, VerificationError, verify
+
+START = datetime(2017, 7, 4, 14, 0)
+CANDIDATES = [
+    {"id": "hidden", "role": "true", "kinds": ["silent"],
+     "description": "Requests stall silently with no errors."},
+    {"id": "obvious", "role": "distractor", "kinds": ["burst"],
+     "description": "A burst of traffic from the backup job."},
+    {"id": "other", "role": "alternative", "kinds": ["flow"],
+     "description": "Ordinary traffic volume."},
+]
+SCENARIO_DATA = {
+    "id": "unit",
+    "title": "unit fixture",
+    "sources": ["fixture"],
+    "window": {"start": "2017-07-04T14:00:00", "end": "2017-07-04T15:30:00"},
+    "obvious_explanation": "The nightly backup is saturating the link.",
+    "candidates": CANDIDATES,
+    "evidence": ["silent-0", "burst-0"],
+}
+PROBS = {"obvious": 0.45, "hidden": 0.35, "other": 0.20}
+
+
+def fixture_events() -> list[Event]:
+    events = []
+    for i in range(100):
+        events.append(Event(START + timedelta(seconds=i), "fixture", "svc", "burst", f"burst event {i}", f"burst-{i}"))
+    for i in range(98):
+        events.append(Event(START + timedelta(seconds=200 + i), "fixture", "svc", "flow", f"flow event {i}", f"flow-{i}"))
+    for i in range(2):
+        events.append(Event(START + timedelta(minutes=5 + i), "fixture", "gateway", "silent",
+                            f"tls handshake stalled #{i}", f"silent-{i}"))
+    return events
+
+
+def check_events(events):
+    ordered = timeline(events)
+    assert len(ordered) == 200
+    assert ordered[0].timestamp <= ordered[-1].timestamp
+    assert len(timeline(events, START + timedelta(minutes=1), START + timedelta(minutes=2))) == 40
+    assert resolve(events, ["silent-0"])[0].kind == "silent"
+    try:
+        resolve(events, ["silent-0", "nope"])
+    except MissingEvidence as e:
+        assert "nope" in str(e)
+    else:
+        raise AssertionError("unknown evidence id must raise")
+
+
+def check_scenario_kinds():
+    s = parse(SCENARIO_DATA)
+    assert s.candidates[0].kinds == ("silent",)
+    assert s.true_candidate.id == "hidden"
+
+
+def check_candidates(events, scenario):
+    generated = generate(events)
+    assert generated[0].id == "burst:svc" and generated[0].burst == 100, generated[0]
+    hypotheses = pool(scenario, events, generated)
+    assert [h.id for h in hypotheses] == ["hidden", "obvious", "other"], [h.id for h in hypotheses]
+    assert all(h.seed for h in hypotheses)
+
+
+def check_state(scenario, events):
+    out = render(scenario, events, scenario.evidence, max_events=5)
+    assert out["shown"] == 5 and out["total"] == 200 and out["truncated"] is True
+    assert out["estimated_tokens"] > 0 and out["over_budget"] is False
+    text = "\n".join(out["state"]["events"])
+    assert "tls handshake stalled #0" in text and "burst event 0" in text
+    assert out["state"]["event_counts"]["burst"] == 100
+
+
+def check_rank(scenario, events):
+    hypotheses = pool(scenario, events, generate(events))
+    ranked = rank(hypotheses, PROBS, events)
+    assert ranked[0].id == "hidden", [(r.id, round(r.score, 2)) for r in ranked]
+    assert ranked[-1].id == "other", [(r.id, round(r.score, 2)) for r in ranked]
+    promoted = too_easy(0.95, ranked)
+    assert promoted == "hidden", promoted
+    assert too_easy(0.2, ranked) is None
+    reordered = promote(ranked, "other")
+    assert reordered[0].id == "other"
+
+
+def check_citations():
+    events = [Event(START, "f", "svc", "x", "boom", "r-1")]
+    ok = [Claim("boom happened", "r-1", START + timedelta(minutes=1))]
+    assert validate_chain(ok, events) == []
+    assert validate_chain([Claim("boom", "r-missing")], events)
+    after = [Claim("boom", "r-1", START - timedelta(minutes=1))]
+    assert "comes after" in validate_chain(after, events)[0]
+
+
+def check_jev():
+    calls = []
+
+    def transport(payload):
+        calls.append(payload)
+        return 200, {"model": "jev-latest", "answers": {"fits_anything": {"type": "noul", "noul": 0.9}}, "usage": {}}
+
+    with tempfile.TemporaryDirectory() as tmp:
+        s = parse(SCENARIO_DATA)
+        hypotheses = pool(s, fixture_events(), generate(fixture_events()))
+        questions = build_questions(hypotheses, s.obvious_explanation)
+        assert set(questions) == {"best_explanation", "fits_anything", "explains_all"}
+        assert set(questions["best_explanation"]["criteria"]) == {"hidden", "obvious", "other"}
+
+        client = JevClient(api_key="k", cache_dir=tmp, transport=transport)
+        first = client.system_one({"events": []}, questions)
+        second = client.system_one({"events": []}, questions)
+        assert first == second and len(calls) == 1, "second call must come from cache"
+
+        offline = JevClient(api_key="k", cache_dir=Path(tmp) / "other", offline=True)
+        try:
+            offline.system_one({"events": []}, questions)
+        except JevError as e:
+            assert "offline" in str(e)
+        else:
+            raise AssertionError("offline miss must raise")
+
+
+def _answer(hypothesis_id="hidden", record_id="silent-0"):
+    return json.dumps({
+        "hypothesis_id": hypothesis_id,
+        "verdict": "confirmed",
+        "confidence": 0.8,
+        "rejected": ["obvious"],
+        "chain": [{"claim": "Silence precedes the burst", "record_id": record_id,
+                   "effect_at": "2017-07-04T14:30:00"}],
+    })
+
+
+def check_verify(scenario, events):
+    hypotheses = pool(scenario, events, generate(events))
+    ranked = rank(hypotheses, PROBS, events)
+
+    ok = verify(scenario, ranked, events, LLMClient(transport=lambda *a: _answer()))
+    assert ok.hypothesis_id == "hidden" and ok.explained and len(ok.claims) == 1
+
+    replies = [_answer(record_id="ghost"), _answer()]
+    retried = verify(scenario, ranked, events, LLMClient(transport=lambda *a: replies.pop(0)))
+    assert retried.explained
+
+    try:
+        verify(scenario, ranked, events, LLMClient(transport=lambda *a: _answer(hypothesis_id="nope")))
+    except VerificationError as e:
+        assert "hypothesis_id" in str(e)
+    else:
+        raise AssertionError("invalid hypothesis id must raise after retries")
+
+
+if __name__ == "__main__":
+    events = fixture_events()
+    scenario = parse(SCENARIO_DATA)
+    check_events(events)
+    check_scenario_kinds()
+    check_candidates(events, scenario)
+    check_state(scenario, events)
+    check_rank(scenario, events)
+    check_citations()
+    check_jev()
+    check_verify(scenario, events)
+    print("core: ok")

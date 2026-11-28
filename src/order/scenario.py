@@ -25,6 +25,7 @@ class Candidate:
     id: str
     description: str
     role: str
+    kinds: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -91,6 +92,7 @@ def parse(data: dict, where: str = "<scenario>") -> Scenario:
                 id=str(_require(raw, "id", cw)),
                 description=str(_require(raw, "description", cw)),
                 role=role,
+                kinds=tuple(str(k) for k in (raw.get("kinds") or [])),
             )
         )
     if len({c.id for c in candidates}) != len(candidates):

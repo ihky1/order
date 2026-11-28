@@ -1,26 +1,46 @@
 {
   "id": "example",
   "title": "Example scenario (not a demo case)",
-  "sources": ["cicids"],
-  "window": { "start": "2017-07-04T14:00:00", "end": "2017-07-04T15:20:00" },
+  "sources": [
+    "cicids"
+  ],
+  "window": {
+    "start": "2017-07-04T14:00:00",
+    "end": "2017-07-04T15:20:00"
+  },
   "obvious_explanation": "A user keeps mistyping the password.",
   "candidates": [
     {
       "id": "ssh_patator",
       "role": "true",
+      "kinds": [
+        "auth_failure"
+      ],
       "description": "Coordinated SSH brute force from many source IPs."
     },
     {
       "id": "user_typo",
       "role": "distractor",
-      "description": "One user repeatedly failing their own password."
+      "description": "One user repeatedly failing their own password.",
+      "kinds": [
+        "flow"
+      ]
     },
     {
       "id": "expired_key",
       "role": "alternative",
-      "description": "An expired client key rejecting logins."
+      "description": "An expired client key rejecting logins.",
+      "kinds": [
+        "tls_error"
+      ]
     }
   ],
-  "evidence": ["192.168.10.50-22-192.168.10.14-49222-6"],
-  "noise": { "duplicates": 0.05, "skew_seconds": 30, "unrelated_incident": false }
+  "evidence": [
+    "192.168.10.50-22-192.168.10.14-49222-6"
+  ],
+  "noise": {
+    "duplicates": 0.05,
+    "skew_seconds": 30,
+    "unrelated_incident": false
+  }
 }
