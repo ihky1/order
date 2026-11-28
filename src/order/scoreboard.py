@@ -63,6 +63,9 @@ class Row:
     distractor_below: bool | None = None
     obvious_rejected: bool | None = None
     noul: tuple[float, float] | None = None  # (fits_anything, explains_all), the bias numbers
+    # #73: would a stop-at-the-obvious pipeline have named the truth? Derived from the
+    # scenario file alone (the obvious explanation vs the labeled truth) - no model call.
+    obvious_top1: bool = False
 
 
 def verdict_status(result: dict) -> str:
@@ -101,6 +104,11 @@ def score_result(result: dict, scenario: Scenario) -> Row:
     top1_id = ranked[0][0] if ranked else None
     truth_p = next((float(c.get("p_jev") or 0.0) for cid, c, _ in ranked if cid == truth_id), None)
     margin = (ranked[0][2] - ranked[1][2]) if len(ranked) >= 2 else None
+    # the obvious-only baseline (#73): that pipeline answers with `obvious_explanation`, so it
+    # hits exactly when the labeled truth IS the obvious story. No truth (#68) -> it confirmed
+    # a story that is not the truth: a miss, honestly framed, never a straw man.
+    truth_candidate = scenario.true_candidate
+    obvious_top1 = truth_candidate is not None and truth_candidate.description == scenario.obvious_explanation
 
     noul_raw = result.get("noul")
     noul = None
@@ -175,11 +183,16 @@ def score_result(result: dict, scenario: Scenario) -> Row:
         distractor_below=window.distractor_below,
         obvious_rejected=window.obvious_rejected,
         noul=noul,
+        obvious_top1=obvious_top1,
     )
 
 
 def failed_row(scenario: Scenario, error: Exception) -> Row:
-    """The row for a scenario that could not replay: an error is a floor failure, not a skip."""
+    """The row for a scenario that could not replay: an error is a floor failure, not a skip.
+
+    `obvious_top1` is still derived from the scenario file - the baseline does not need a run.
+    """
+    truth = scenario.true_candidate
     return Row(
         scenario_id=scenario.id,
         verdict="error",
@@ -193,7 +206,20 @@ def failed_row(scenario: Scenario, error: Exception) -> Row:
         runtime_ms=None,
         honest_no_cause=scenario.honest_no_cause,
         floors=(f"offline run failed: {error}",),
+        obvious_top1=truth is not None and truth.description == scenario.obvious_explanation,
     )
+
+
+def baseline_aggregate(rows: list[Row]) -> tuple[int, int, int, int]:
+    """Top-1 hits, obvious-only baseline vs the full pipeline, over windows with a labeled truth.
+
+    An honest_no_cause window has no truth to hit for either pipeline - it is excluded from
+    the denominator, not silently folded into someone's score (#73).
+    """
+    with_truth = [row for row in rows if row.truth_id is not None]
+    obvious_hits = sum(1 for row in with_truth if row.obvious_top1)
+    pipeline_hits = sum(1 for row in with_truth if row.top1_id == row.truth_id)
+    return obvious_hits, len(with_truth), pipeline_hits, len(with_truth)
 
 
 def discover(root: Path = Path(".")) -> list[Scenario]:
@@ -259,6 +285,7 @@ def row_dict(row: Row) -> dict[str, Any]:
         "citations_total": row.citations_total,
         "tokens": row.tokens,
         "runtime_ms": row.runtime_ms,
+        "obvious_top1": row.obvious_top1,
         "floors": list(row.floors),
     }
     if row.honest_no_cause:
@@ -271,11 +298,20 @@ def row_dict(row: Row) -> dict[str, Any]:
 def write_artifacts(rows: list[Row], *, json_path: Path, md_path: Path) -> None:
     """`docs/quality.json` for the machines, `docs/quality.md` for the humans; both committed."""
     now = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    obvious_hits, obvious_total, pipeline_hits, pipeline_total = baseline_aggregate(rows)
     payload = {
         "schema_version": 1,
         "generated_at": now,
         "mode": "offline replay",
         "floors_pass": not any(row.floors for row in rows),
+        # #73: the before/after the plan's Step 6 promises - what stopping at the obvious
+        # explanation would score, next to the full pipeline, on windows with a labeled truth.
+        "baseline": {
+            "obvious_top1_hits": obvious_hits,
+            "obvious_top1_total": obvious_total,
+            "pipeline_top1_hits": pipeline_hits,
+            "pipeline_top1_total": pipeline_total,
+        },
         "scenarios": [row_dict(row) for row in rows],
     }
     json_path.parent.mkdir(parents=True, exist_ok=True)
@@ -290,8 +326,13 @@ def write_artifacts(rows: list[Row], *, json_path: Path, md_path: Path) -> None:
         "every citation resolves, and a scenario marked `honest_no_cause` must return "
         "`rejected` (#72).",
         "",
-        "| scenario | verdict | top-1 | top-3 | distr | obvious | truth p | margin | noul f/e | citations | tokens | runtime ms |",
-        "|---|---|---|---|---|---|---:|---:|---:|---:|---:|---:|",
+        f"`obv-1` is the obvious-only baseline (#73): what a pipeline that stops at the "
+        "obvious explanation would score. Labeled windows are built so the obvious answer "
+        "is wrong, so 0 is the expected honest baseline - the gap to the full pipeline is "
+        "the measured size of the bias this system overcomes (the 25% criterion).",
+        "",
+        "| scenario | verdict | top-1 | obv-1 | top-3 | distr | obvious | truth p | margin | noul f/e | citations | tokens | runtime ms |",
+        "|---|---|---|---|---|---|---|---:|---:|---:|---:|---:|---:|",
     ]
     for row in rows:
         truth_p = "-" if row.truth_p is None else f"{row.truth_p:.2f}"
@@ -304,11 +345,16 @@ def write_artifacts(rows: list[Row], *, json_path: Path, md_path: Path) -> None:
         # is just whoever fit least badly, and naming it would read as a verdict.
         leader = row.top1_id if row.truth_id else None
         lines.append(
-            f"| {row.scenario_id} | {row.verdict} | {leader or '-'} | {_yn(row.top3)} "
-            f"| {_yn(row.distractor_below)} | {_yn(row.obvious_rejected)} | {truth_p} "
+            f"| {row.scenario_id} | {row.verdict} | {leader or '-'} | {_yn(row.obvious_top1)} "
+            f"| {_yn(row.top3)} | {_yn(row.distractor_below)} | {_yn(row.obvious_rejected)} | {truth_p} "
             f"| {margin} | {noul} | {citations} | {tokens} | {runtime} |"
         )
     broken = [row for row in rows if row.floors]
+    lines.append("")
+    lines.append(
+        f"Obvious-only baseline: {obvious_hits}/{obvious_total} top-1 vs full pipeline "
+        f"{pipeline_hits}/{pipeline_total} (windows with a labeled truth)."
+    )
     lines.append("")
     if broken:
         lines.append("Floor failures:")
@@ -325,11 +371,12 @@ def write_artifacts(rows: list[Row], *, json_path: Path, md_path: Path) -> None:
 def print_report(rows: list[Row]) -> None:
     """The human table: one line per scenario, then every broken floor named with its evidence."""
     passed = sum(1 for row in rows if not row.floors)
+    obvious_hits, obvious_total, pipeline_hits, pipeline_total = baseline_aggregate(rows)
     print(f"quality scoreboard: {len(rows)} scenario(s), offline replay")
     print()
     header = (
-        f"{'scenario':<24} {'verdict':<10} {'top-1':<15} {'top-3':<6} {'distr':<6} {'obvious':<8} "
-        f"{'truth p':<8} {'margin':<7} {'noul f/e':<11} {'cit':<6} {'tokens':<7} runtime"
+        f"{'scenario':<24} {'verdict':<10} {'top-1':<15} {'obv-1':<6} {'top-3':<6} {'distr':<6} "
+        f"{'obvious':<8} {'truth p':<8} {'margin':<7} {'noul f/e':<11} {'cit':<6} {'tokens':<7} runtime"
     )
     print(header)
     for row in rows:
@@ -343,11 +390,18 @@ def print_report(rows: list[Row]) -> None:
         leader = row.top1_id if row.truth_id else None
         print(
             f"{row.scenario_id:<24.24} {row.verdict:<10.10} {(leader or '-'):<15.15} "
-            f"{_yn(row.top3):<6} {_yn(row.distractor_below):<6} {_yn(row.obvious_rejected):<8} "
+            f"{_yn(row.obvious_top1):<6} {_yn(row.top3):<6} {_yn(row.distractor_below):<6} "
+            f"{_yn(row.obvious_rejected):<8} "
             f"{truth_p:<8} {margin:<7} {noul:<11} {citations:<6} {tokens:<7} {runtime}"
         )
         for note in row.notes:
             print(f"{'':<24} note: {note}")
+    print()
+    # #73: the before/after plan.md Step 6 promises, measured on the same windows.
+    print(
+        f"obvious-only baseline: {obvious_hits}/{obvious_total} top-1 "
+        f"vs full pipeline {pipeline_hits}/{pipeline_total} (windows with a labeled truth)"
+    )
     print()
     for row in rows:
         for floor in row.floors:

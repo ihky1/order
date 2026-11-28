@@ -6,6 +6,7 @@ from pathlib import Path
 from order.runner import load as load_scenario
 from order.scenario import parse as parse_scenario
 from order.scoreboard import (
+    baseline_aggregate,
     collect,
     failed_row,
     score_result,
@@ -67,6 +68,8 @@ def check_happy_row():
     # the rest of the judge table (#72): all checks hold, the bias numbers ride along
     assert row.top3 is True and row.distractor_below is True and row.obvious_rejected is True, row
     assert row.noul == (0.4, 0.9), row
+    # the #73 baseline: the demo truth ("The real cause") is not the obvious story
+    assert row.obvious_top1 is False, row
     assert not row.floors and not row.notes, row
 
 
@@ -156,9 +159,44 @@ def check_marker_parses():
     assert marked.honest_no_cause is True
 
 
+def twin_scenario():
+    """A window whose labeled truth IS the obvious explanation - the baseline must score it."""
+    data = raw_scenario()
+    data["candidates"] = [
+        {"id": "truth", "description": "The obvious story", "role": "true", "kinds": ["k"]},
+        {"id": "noise", "description": "A different wrong story", "role": "distractor", "kinds": ["k"]},
+    ]
+    return parse_scenario(data, "twin.json")
+
+
+def no_truth_scenario():
+    """An honest_no_cause window with no truth candidate (#68): outside the baseline denominator."""
+    data = raw_scenario()
+    data["honest_no_cause"] = True
+    data["candidates"] = [c for c in data["candidates"] if c["role"] != "true"]
+    return parse_scenario(data, "no-truth.json")
+
+
+def check_obvious_baseline_math():
+    """#73's required math: when the truth IS the obvious story, the baseline scores 1, not 0."""
+    assert score_result(base_result(), twin_scenario()).obvious_top1 is True
+    assert score_result(base_result(), base_scenario()).obvious_top1 is False
+
+
+def check_baseline_aggregate():
+    """Denominator counts windows with a labeled truth; a no-truth window (#68) is excluded."""
+    rows = [
+        score_result(base_result(), twin_scenario()),  # obvious-only hits
+        score_result(base_result(), base_scenario()),  # obvious-only misses
+        failed_row(no_truth_scenario(), RuntimeError("cache miss")),  # no truth: excluded
+    ]
+    assert baseline_aggregate(rows) == (1, 2, 2, 2), baseline_aggregate(rows)
+
+
 def check_error_row_fails():
     row = failed_row(base_scenario(), RuntimeError("cache miss"))
     assert row.verdict == "error" and row.floors and "cache miss" in row.floors[0], row
+    assert row.obvious_top1 is False, row  # the demo truth is not the obvious story
 
 
 def check_artifacts(tmp: Path):
@@ -172,8 +210,17 @@ def check_artifacts(tmp: Path):
     assert row_json["top3"] is True and row_json["distractor_below"] is True, row_json
     assert row_json["obvious_rejected"] is True, row_json
     assert row_json["noul"] == {"fits_anything": 0.4, "explains_all": 0.9}, row_json
+    assert row_json["obvious_top1"] is False, row_json
+    # the #73 baseline block: obvious-only vs full pipeline on the labeled windows
+    assert payload["baseline"] == {
+        "obvious_top1_hits": 0,
+        "obvious_top1_total": 1,
+        "pipeline_top1_hits": 1,
+        "pipeline_top1_total": 1,
+    }, payload["baseline"]
     md = (tmp / "quality.md").read_text(encoding="utf-8")
-    assert "| demo | confirmed | truth | yes | yes | yes | 0.90 | 1.60 | 0.40/0.90 |" in md, md
+    assert "| demo | confirmed | truth | NO | yes | yes | yes | 0.90 | 1.60 | 0.40/0.90 |" in md, md
+    assert "Obvious-only baseline: 0/1 top-1 vs full pipeline 1/1" in md, md
 
     broken = failed_row(base_scenario(), RuntimeError("cache miss"))
     write_artifacts(rows + [broken], json_path=tmp / "q2.json", md_path=tmp / "q2.md")
@@ -198,6 +245,8 @@ def check_live_replay():
     # the judge-table floors hold on the real lane (#72)
     assert row.top3 is True and row.distractor_below is True and row.obvious_rejected is True, row
     assert row.noul is not None and 0.0 <= row.noul[0] <= 1.0 and 0.0 <= row.noul[1] <= 1.0, row
+    # the shipped windows are built so the obvious answer is wrong - the baseline scores 0 (#73)
+    assert row.obvious_top1 is False, row
     assert not row.floors, row.floors
     assert row.tokens and row.tokens > 0 and row.runtime_ms is not None, row
 
@@ -220,6 +269,8 @@ if __name__ == "__main__":
         check_verdict_fallback_prefix()
         check_honest_no_cause_floor()
         check_marker_parses()
+        check_obvious_baseline_math()
+        check_baseline_aggregate()
         check_error_row_fails()
         check_artifacts(tmp)
         check_live_replay()

@@ -1,8 +1,14 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-28T20:09:14Z",
+  "generated_at": "2026-11-28T20:14:41Z",
   "mode": "offline replay",
   "floors_pass": true,
+  "baseline": {
+    "obvious_top1_hits": 0,
+    "obvious_top1_total": 5,
+    "pipeline_top1_hits": 5,
+    "pipeline_top1_total": 5
+  },
   "scenarios": [
     {
       "id": "checkout-cache",
@@ -21,7 +27,8 @@
       "citations_valid": 9,
       "citations_total": 9,
       "tokens": 1864,
-      "runtime_ms": 4,
+      "runtime_ms": 8,
+      "obvious_top1": false,
       "floors": []
     },
     {
@@ -41,7 +48,8 @@
       "citations_valid": 5,
       "citations_total": 5,
       "tokens": 2614,
-      "runtime_ms": 13,
+      "runtime_ms": 16,
+      "obvious_top1": false,
       "floors": []
     },
     {
@@ -62,6 +70,7 @@
       "citations_total": 1,
       "tokens": 1080,
       "runtime_ms": 2,
+      "obvious_top1": false,
       "floors": [],
       "honest_no_cause": true,
       "notes": [
@@ -85,7 +94,8 @@
       "citations_valid": 5,
       "citations_total": 5,
       "tokens": 2631,
-      "runtime_ms": 1958,
+      "runtime_ms": 2066,
+      "obvious_top1": false,
       "floors": []
     },
     {
@@ -105,7 +115,8 @@
       "citations_valid": 3,
       "citations_total": 3,
       "tokens": 2754,
-      "runtime_ms": 10618,
+      "runtime_ms": 10364,
+      "obvious_top1": false,
       "floors": []
     },
     {
@@ -125,7 +136,8 @@
       "citations_valid": 3,
       "citations_total": 3,
       "tokens": 2711,
-      "runtime_ms": 22507,
+      "runtime_ms": 22368,
+      "obvious_top1": false,
       "floors": []
     }
   ]

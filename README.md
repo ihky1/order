@@ -48,10 +48,14 @@ a miss. See [data/cache/README.md](data/cache/README.md).
 floors (#55, #72): the `role: true` candidate wins top-1 and top-3, every
 distractor stays ranked below the truth, the obvious story is rejected, every
 citation resolves, and a scenario marked `honest_no_cause` returns `rejected`.
-It prints one line per scenario (verdict, top-1, top-3, distractor, obvious,
-truth p, margin, noul bias numbers, citations, tokens, runtime) and writes
-the committed artifact `docs/quality.json` / `docs/quality.md`; a floor failure
-exits non-zero and names the scenario.
+It prints one line per scenario (verdict, top-1, obvious-only baseline, top-3,
+distractor, obvious, truth p, margin, noul bias numbers, citations, tokens,
+runtime) and writes the committed artifact `docs/quality.json` /
+`docs/quality.md`; a floor failure exits non-zero and names the scenario. The
+obvious-only baseline (#73) is what a pipeline that stops at the obvious
+explanation would score - labeled windows are built so the obvious answer is
+wrong, so the gap to the full pipeline is the measured size of the bias this
+system overcomes (the 25% criterion).
 
 ```bash
 python -m order scoreboard
