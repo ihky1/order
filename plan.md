@@ -51,6 +51,11 @@ local inference, no model server: one HTTPS call per failure window.
   candidate's supporting event types and genericness penalizes candidates matching a large share of
   the timeline. Plus an explicit rule: `explains_all > 0.7` while a rare candidate holds
   `p > 0.2` marks the window as "too-easy" and promotes the rare candidate for System 2.
+- **Mechanical refutation (the part that survived contact with the model):** if a candidate's
+  evidence *ends* before another candidate's evidence *begins*, it cannot have produced those
+  events, so it is ranked out and System 2 may not confirm it. This is computed from timestamps
+  only — no domain knowledge. On a live run the reasoning model confirmed the obvious
+  "backup saturation" cause twice despite the data, and only this check stopped it.
 - **Reading answers:** top `choice` option by default; for `noul`, > 0.7 reads yes, < 0.3 no, the
   band between means undecided and gets its own row in the logic. `confidence` is never a gate.
 - **Failure handling:** an API error is an error, never "no explanation". Responses are cached per
