@@ -1,5 +1,6 @@
 """Self-checks for the core. Run: uv run python tests/test_core.py"""
 import json
+import os
 import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -9,7 +10,7 @@ from pathlib import Path
 from order.candidates import generate, pool
 from order.citations import Claim, parse_chain, validate_chain
 from order.events import Event, MissingEvidence, resolve, timeline
-from order.jev import JevClient, JevError, build_questions
+from order.jev import DEFAULT_BASE_URL, JevClient, JevError, build_questions
 from order.rank import Ranked, promote, rank, too_easy
 from order.scenario import parse
 from order.state import render
@@ -195,6 +196,20 @@ def check_jev():
             assert "offline" in str(e)
         else:
             raise AssertionError("offline miss must raise")
+
+
+def check_jev_base_url():
+    saved = os.environ.get("JEV_BASE_URL")
+    try:
+        os.environ["JEV_BASE_URL"] = "http://127.0.0.1:1"
+        assert JevClient().base_url == "http://127.0.0.1:1", "the documented env override must win over the default"
+        assert JevClient(base_url="http://localhost:9").base_url == "http://localhost:9", "an explicit argument beats env"
+    finally:
+        if saved is None:
+            os.environ.pop("JEV_BASE_URL", None)
+        else:
+            os.environ["JEV_BASE_URL"] = saved
+    assert JevClient().base_url == DEFAULT_BASE_URL, "without the env var the default applies"
 
 
 def _answer(hypothesis_id="hidden", record_id="silent-0", discriminator=None, verdict="confirmed"):
@@ -417,6 +432,7 @@ if __name__ == "__main__":
     check_rank(scenario, events)
     check_citations()
     check_jev()
+    check_jev_base_url()
     check_verify(scenario, events)
     check_bias_guard(scenario, events)
     check_refutation_threshold()

@@ -102,14 +102,14 @@ class JevClient:
     def __init__(
         self,
         api_key: str | None = None,
-        base_url: str = DEFAULT_BASE_URL,
+        base_url: str | None = None,
         model: str = DEFAULT_MODEL,
         cache_dir: Path | str = DEFAULT_CACHE_DIR,
         offline: bool = False,
         transport: Transport | None = None,
         timeout: float = 60.0,
     ) -> None:
-        """Configure the client; the key falls back to TYPESAFE_API_KEY, answers cache on disk."""
+        """Configure the client; `api_key` falls back to TYPESAFE_API_KEY, `base_url` to JEV_BASE_URL/ORDER_JEV_BASE_URL then the default, answers cache on disk."""
         self.api_key = api_key or os.environ.get("TYPESAFE_API_KEY", "")
         self.base_url = base_url or os.environ.get("JEV_BASE_URL") or os.environ.get("ORDER_JEV_BASE_URL") or DEFAULT_BASE_URL
         self.model = model
