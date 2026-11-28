@@ -527,6 +527,9 @@ def build_result(
         "candidates": candidates,
         "too_easy": too_easy_info,
         "verdict": {
+            # #55: the confirmed/rejected word itself, so the scoreboard (and the UI) never
+            # have to parse it out of `root_cause`. Additive: older results simply lack it.
+            "status": verification.verdict,
             "root_cause": root_cause,
             "confidence": round(verification.confidence, 6),
             "reasoning": " ".join(reasoning_parts),

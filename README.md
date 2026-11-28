@@ -44,6 +44,17 @@ Recorded responses live in `data/cache/jev/` (System 1) and `data/cache/verify/`
 (System 2). A live run fills both; `--offline` only reads them and fails loudly on
 a miss. See [data/cache/README.md](data/cache/README.md).
 
+**Quality scoreboard** replays every labeled scenario offline and gates on hard
+floors (#55): the `role: true` candidate wins top-1, every citation resolves, and
+a scenario marked `honest_no_cause` returns `rejected`. It prints one line per
+scenario (verdict, top-1, truth p, margin, citations, tokens, runtime) and writes
+the committed artifact `docs/quality.json` / `docs/quality.md`; a floor failure
+exits non-zero and names the scenario.
+
+```bash
+python -m order scoreboard
+```
+
 **What leaves the machine** — `--redact` replaces emails, IPs, credential URLs,
 UUIDs, tokens and 7+ digit ids with stable `<kind:n>` placeholders in every payload,
 keys included (a candidate id becomes `timeout:<ip:1>`, and the real id is restored

@@ -5,6 +5,7 @@
     python -m order run --scenario tuesday-ssh --noise on --offline
     python -m order convert --connector app-log --out scenarios/app/events.jsonl
     python -m order convert --connector app-log --check
+    python -m order scoreboard
 
 `run` prints exactly one JSON object on stdout. Logs and errors go to stderr, so
 the UI can pipe stdout straight into its contract check.
@@ -27,7 +28,7 @@ from .scenario import ScenarioError
 from .verify import VerificationError
 
 ROOT = Path(__file__).resolve().parents[2]
-USAGE = "usage: python -m order <fetch|run|scenarios|convert> [options]"
+USAGE = "usage: python -m order <fetch|run|scenarios|convert|scoreboard> [options]"
 
 
 def _on_off(value: str) -> bool:
@@ -208,6 +209,10 @@ def main(argv: list[str] | None = None) -> int:
         return fetch.main(rest)
     if command == "convert":
         return _convert_command(rest)
+    if command == "scoreboard":
+        from . import scoreboard
+
+        return scoreboard.main(rest)
     if command not in ("run", "scenarios"):
         print(f"unknown command {command!r}\n{USAGE}", file=sys.stderr)
         return 2

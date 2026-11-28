@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-28T19:33:45Z",
+  "mode": "offline replay",
+  "floors_pass": true,
+  "scenarios": [
+    {
+      "id": "checkout-cache",
+      "verdict": "confirmed",
+      "top1_id": "cache_eviction",
+      "truth_id": "cache_eviction",
+      "truth_p": 0.98,
+      "score_margin": 4.3429,
+      "citations_valid": 9,
+      "citations_total": 9,
+      "tokens": 1864,
+      "runtime_ms": 4,
+      "floors": []
+    },
+    {
+      "id": "hadoop-disk-full",
+      "verdict": "confirmed",
+      "top1_id": "disk_full",
+      "truth_id": "disk_full",
+      "truth_p": 0.95,
+      "score_margin": 3.3703,
+      "citations_valid": 5,
+      "citations_total": 5,
+      "tokens": 2614,
+      "runtime_ms": 12,
+      "floors": []
+    },
+    {
+      "id": "thursday-web",
+      "verdict": "confirmed",
+      "top1_id": "xss_attack",
+      "truth_id": "xss_attack",
+      "truth_p": 0.95,
+      "score_margin": 4.5539,
+      "citations_valid": 5,
+      "citations_total": 5,
+      "tokens": 2631,
+      "runtime_ms": 1931,
+      "floors": []
+    },
+    {
+      "id": "tuesday-ssh",
+      "verdict": "confirmed",
+      "top1_id": "ssh_patator",
+      "truth_id": "ssh_patator",
+      "truth_p": 0.96,
+      "score_margin": 5.268,
+      "citations_valid": 3,
+      "citations_total": 3,
+      "tokens": 2754,
+      "runtime_ms": 10406,
+      "floors": []
+    },
+    {
+      "id": "wednesday-slowloris",
+      "verdict": "confirmed",
+      "top1_id": "slow_read",
+      "truth_id": "slow_read",
+      "truth_p": 0.81,
+      "score_margin": 4.0193,
+      "citations_valid": 3,
+      "citations_total": 3,
+      "tokens": 2711,
+      "runtime_ms": 21860,
+      "floors": []
+    }
+  ]
+}

@@ -47,6 +47,9 @@ class Scenario:
     description: str = ""
     background_kinds: tuple[str, ...] = ()
     illustrative: bool = False
+    # #55: the window's honest answer is "no confirmed cause". The scoreboard floors such a
+    # scenario to a `rejected` verdict instead of the top-1 floor; ranking and the UI ignore it.
+    honest_no_cause: bool = False
 
     @property
     def true_candidate(self) -> Candidate:
@@ -156,6 +159,7 @@ def parse(data: dict, where: str = "<scenario>") -> Scenario:
         description=str(data.get("description", "")),
         background_kinds=tuple(str(k) for k in (noise.get("background_kinds") or [])),
         illustrative=bool(data.get("illustrative", False)),
+        honest_no_cause=bool(data.get("honest_no_cause", False)),
     )
     if not scenario.sources:
         raise ScenarioError(f"{where}.sources: at least one adapter name required")

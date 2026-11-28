@@ -1,0 +1,318 @@
+"""The quality scoreboard: one number line per labeled scenario, gated by hard floors (#55).
+
+    python -m order scoreboard
+
+Runs every scenario in ``scenarios/*.json`` through the recorded replay lane
+(``run_scenario`` with ``offline=True`` - the same defaults as
+``order run --scenario X --offline``), scores each result with the machinery
+``order.evaluate`` already trusts, and writes ``docs/quality.json`` plus
+``docs/quality.md``. The command exits non-zero when a floor fails:
+
+  - a scenario whose ``role: true`` candidate loses top-1;
+  - a citation whose ``record_id`` does not resolve in the result's events;
+  - a scenario marked ``honest_no_cause`` whose verdict is not ``rejected``.
+
+A scenario that cannot replay offline (missing raw events or cache entries) is
+itself a floor failure: a labeled window that only works live is a regression.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Sequence
+
+from .evaluate import evaluate_result, rank_candidates, resolve_truth
+from .jev import JevError
+from .runner import RunError, SCENARIOS_DIR, load as load_scenario, run_scenario
+from .scenario import Scenario, ScenarioError
+from .verify import VerificationError
+
+DEFAULT_QUALITY_JSON = Path("docs/quality.json")
+DEFAULT_QUALITY_MD = Path("docs/quality.md")
+NO_CAUSE_PREFIX = "No confirmed cause"
+
+# Exactly the option dict `order run --scenario X --offline` builds, so every row is
+# comparable with that command by construction (issue #55, check-by-hand item 1).
+_RUN_OPTIONS = {"source": "all", "noise": True, "distractor": True}
+
+
+@dataclass(frozen=True)
+class Row:
+    """One scenario's scoreboard line; `floors` carries every broken gate with its evidence."""
+
+    scenario_id: str
+    verdict: str  # "confirmed" | "rejected" | "error"
+    top1_id: str | None
+    truth_id: str | None
+    truth_p: float | None
+    score_margin: float | None
+    citations_valid: int
+    citations_total: int
+    tokens: int | None
+    runtime_ms: float | None
+    honest_no_cause: bool = False
+    floors: tuple[str, ...] = ()
+    notes: tuple[str, ...] = ()
+
+
+def verdict_status(result: dict) -> str:
+    """`confirmed`/`rejected` from the verdict block; results recorded before the `status`
+    field shipped only carry the documented `No confirmed cause` root_cause prefix."""
+    verdict = result.get("verdict") or {}
+    status = verdict.get("status")
+    if status in ("confirmed", "rejected"):
+        return str(status)
+    root_cause = str(verdict.get("root_cause") or "")
+    return "rejected" if root_cause.startswith(NO_CAUSE_PREFIX) else "confirmed"
+
+
+def _finite(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def score_result(result: dict, scenario: Scenario) -> Row:
+    """One offline result -> one row; the floors are judged here so no caller can forget them.
+
+    The top-1 floor is waived for `honest_no_cause` scenarios: the truth losing its rank is
+    the *expected* shape there (falsification demotes it), only the verdict is floored.
+    """
+    window = evaluate_result(result, name=scenario.id)
+    ranked = rank_candidates(result)
+    truth_id, _truth_source = resolve_truth(result)
+    top1_id = ranked[0][0] if ranked else None
+    truth_p = next((float(c.get("p_jev") or 0.0) for cid, c, _ in ranked if cid == truth_id), None)
+    margin = (ranked[0][2] - ranked[1][2]) if len(ranked) >= 2 else None
+
+    events = result.get("events") or {}
+    citations = (result.get("verdict") or {}).get("citations") or result.get("citations") or []
+    unresolved = [
+        str(c.get("record_id"))
+        for c in citations
+        if isinstance(c, dict) and c.get("record_id") not in events
+    ]
+
+    meta = result.get("meta") or {}
+    tokens = meta.get("token_estimate") if _finite(meta.get("token_estimate")) else None
+    runtime = meta.get("runtime_ms") if _finite(meta.get("runtime_ms")) else None
+
+    floors: list[str] = []
+    for record_id in unresolved:
+        floors.append(f"citation {record_id!r} does not resolve in the window events")
+    if scenario.honest_no_cause:
+        if verdict_status(result) != "rejected":
+            floors.append("honest_no_cause scenario must return 'rejected'")
+    elif window.top1 is True:
+        pass
+    elif window.top1 is False:
+        floors.append(f"truth candidate {truth_id!r} lost top-1 (top-1 is {top1_id!r})")
+    else:
+        detail = "; ".join(window.notes) or "no ground truth"
+        floors.append(f"truth not measurable: {detail}")
+
+    return Row(
+        scenario_id=scenario.id,
+        verdict=verdict_status(result),
+        top1_id=top1_id,
+        truth_id=truth_id,
+        truth_p=truth_p,
+        score_margin=margin,
+        citations_valid=window.citations_valid,
+        citations_total=window.citations_total,
+        tokens=tokens,
+        runtime_ms=runtime,
+        honest_no_cause=scenario.honest_no_cause,
+        floors=tuple(floors),
+        notes=window.notes,
+    )
+
+
+def failed_row(scenario: Scenario, error: Exception) -> Row:
+    """The row for a scenario that could not replay: an error is a floor failure, not a skip."""
+    return Row(
+        scenario_id=scenario.id,
+        verdict="error",
+        top1_id=None,
+        truth_id=None,
+        truth_p=None,
+        score_margin=None,
+        citations_valid=0,
+        citations_total=0,
+        tokens=None,
+        runtime_ms=None,
+        honest_no_cause=scenario.honest_no_cause,
+        floors=(f"offline run failed: {error}",),
+    )
+
+
+def discover(root: Path = Path(".")) -> list[Scenario]:
+    """Every authored scenario, templates (`_*.json`) skipped - the same rule `order scenarios` uses."""
+    scenarios: list[Scenario] = []
+    for path in sorted((root / SCENARIOS_DIR).glob("*.json")):
+        if path.stem.startswith("_"):
+            continue
+        scenarios.append(load_scenario(path, root))
+    return scenarios
+
+
+def collect(
+    root: Path = Path("."),
+    *,
+    scenarios: Sequence[Scenario] | None = None,
+    break_citation: bool = False,
+) -> list[Row]:
+    """Run every scenario offline and score it; a run failure becomes an error row."""
+    options = dict(_RUN_OPTIONS)
+    if break_citation:
+        # The floor self-test: one deliberately bogus citation per run must trip the gate.
+        options["breakCitation"] = True
+    rows: list[Row] = []
+    for scenario in (scenarios if scenarios is not None else discover(root)):
+        try:
+            result = run_scenario(scenario, options=options, offline=True, root=root)
+        except (RunError, JevError, VerificationError, ScenarioError, OSError, ValueError) as e:
+            rows.append(failed_row(scenario, e))
+            continue
+        rows.append(score_result(result, scenario))
+    return rows
+
+
+def _round(value: float | None, digits: int = 4) -> float | None:
+    return None if value is None else round(value, digits)
+
+
+def row_dict(row: Row) -> dict[str, Any]:
+    """The JSON artifact line for one scenario; `honest_no_cause` appears only when true."""
+    out: dict[str, Any] = {
+        "id": row.scenario_id,
+        "verdict": row.verdict,
+        "top1_id": row.top1_id,
+        "truth_id": row.truth_id,
+        "truth_p": _round(row.truth_p),
+        "score_margin": _round(row.score_margin),
+        "citations_valid": row.citations_valid,
+        "citations_total": row.citations_total,
+        "tokens": row.tokens,
+        "runtime_ms": row.runtime_ms,
+        "floors": list(row.floors),
+    }
+    if row.honest_no_cause:
+        out["honest_no_cause"] = True
+    if row.notes:
+        out["notes"] = list(row.notes)
+    return out
+
+
+def write_artifacts(rows: list[Row], *, json_path: Path, md_path: Path) -> None:
+    """`docs/quality.json` for the machines, `docs/quality.md` for the humans; both committed."""
+    now = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    payload = {
+        "schema_version": 1,
+        "generated_at": now,
+        "mode": "offline replay",
+        "floors_pass": not any(row.floors for row in rows),
+        "scenarios": [row_dict(row) for row in rows],
+    }
+    json_path.parent.mkdir(parents=True, exist_ok=True)
+    json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    lines = [
+        "# Quality scoreboard",
+        "",
+        f"Generated by `python -m order scoreboard` on {now} - offline replay of every "
+        "labeled scenario (#55). Floors: the `role: true` candidate wins top-1, every "
+        "citation resolves in the window, and a scenario marked `honest_no_cause` must "
+        "return `rejected`.",
+        "",
+        "| scenario | verdict | top-1 | truth p | margin | citations | tokens | runtime ms |",
+        "|---|---|---|---|---:|---:|---:|---:|",
+    ]
+    for row in rows:
+        truth_p = "-" if row.truth_p is None else f"{row.truth_p:.2f}"
+        margin = "-" if row.score_margin is None else f"{row.score_margin:.2f}"
+        citations = f"{row.citations_valid}/{row.citations_total}" if row.citations_total else "0/0"
+        tokens = "-" if row.tokens is None else str(row.tokens)
+        runtime = "-" if row.runtime_ms is None else str(round(row.runtime_ms))
+        lines.append(
+            f"| {row.scenario_id} | {row.verdict} | {row.top1_id or '-'} | {truth_p} "
+            f"| {margin} | {citations} | {tokens} | {runtime} |"
+        )
+    broken = [row for row in rows if row.floors]
+    lines.append("")
+    if broken:
+        lines.append("Floor failures:")
+        for row in broken:
+            for floor in row.floors:
+                lines.append(f"- **{row.scenario_id}**: {floor}")
+    else:
+        lines.append(f"Floor failures: none ({len(rows)}/{len(rows)} scenarios pass).")
+    lines.append("")
+    md_path.parent.mkdir(parents=True, exist_ok=True)
+    md_path.write_text("\n".join(lines), encoding="utf-8")
+
+
+def print_report(rows: list[Row]) -> None:
+    """The human table: one line per scenario, then every broken floor named with its evidence."""
+    passed = sum(1 for row in rows if not row.floors)
+    print(f"quality scoreboard: {len(rows)} scenario(s), offline replay")
+    print()
+    header = f"{'scenario':<24} {'verdict':<10} {'top-1':<22} {'truth p':<8} {'margin':<7} {'cit':<7} {'tokens':<7} runtime"
+    print(header)
+    for row in rows:
+        truth_p = "-" if row.truth_p is None else f"{row.truth_p:.2f}"
+        margin = "-" if row.score_margin is None else f"{row.score_margin:.2f}"
+        citations = f"{row.citations_valid}/{row.citations_total}"
+        tokens = "-" if row.tokens is None else str(row.tokens)
+        runtime = "-" if row.runtime_ms is None else f"{round(row.runtime_ms)} ms"
+        print(
+            f"{row.scenario_id:<24.24} {row.verdict:<10.10} {(row.top1_id or '-'):<22.22} "
+            f"{truth_p:<8} {margin:<7} {citations:<7} {tokens:<7} {runtime}"
+        )
+        for note in row.notes:
+            print(f"{'':<24} note: {note}")
+    print()
+    for row in rows:
+        for floor in row.floors:
+            print(f"FLOOR {row.scenario_id}: {floor}")
+    if any(row.floors for row in rows):
+        print(f"floors: FAIL ({passed}/{len(rows)} scenarios pass)")
+    else:
+        print(f"floors: PASS ({len(rows)}/{len(rows)})")
+
+
+def main(argv: list[str]) -> int:
+    """CLI entry: run, score, write the artifacts, and exit non-zero on any broken floor."""
+    parser = argparse.ArgumentParser(
+        prog="order scoreboard",
+        description="Score every labeled scenario offline and gate on the floors (#55).",
+    )
+    parser.add_argument("--out", default=str(DEFAULT_QUALITY_JSON), help="JSON artifact path")
+    parser.add_argument("--md", default=str(DEFAULT_QUALITY_MD), help="Markdown summary path")
+    parser.add_argument(
+        "--break-citation", action="store_true",
+        help="append one bogus citation per run - a self-test that the gate fires",
+    )
+    args = parser.parse_args(argv)
+
+    try:
+        rows = collect(break_citation=args.break_citation)
+    except ScenarioError as e:
+        print(f"scoreboard failed: {e}", file=sys.stderr)
+        return 1
+    if not rows:
+        print("scoreboard failed: no scenarios found in scenarios/*.json", file=sys.stderr)
+        return 1
+
+    print_report(rows)
+    json_path, md_path = Path(args.out), Path(args.md)
+    write_artifacts(rows, json_path=json_path, md_path=md_path)
+    print(f"wrote {json_path}, {md_path}")
+    return 1 if any(row.floors for row in rows) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

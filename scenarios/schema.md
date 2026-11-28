@@ -41,5 +41,6 @@ if it is not in here, the core does not see it.
 | `noise.background_kinds` | event `kind`s that are background traffic (benign flows, 200s); the `--noise off` view hides them |
 | `domain`, `domain_label`, `description` | optional presentation metadata; never used by ranking or verification |
 | `illustrative` | optional; `true` when the timeline is hand-curated rather than captured (the UI shows a badge) |
+| `honest_no_cause` | optional; `true` marks a window whose honest answer is "no confirmed cause". The scoreboard floors it to a `rejected` verdict instead of the top-1 floor (#55); ranking and the UI ignore it |
 
 Ground truth never comes from generated text — only from dataset labels plus window bounds.
