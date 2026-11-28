@@ -643,7 +643,8 @@ def run_scenario(
     probabilities = _probabilities(answers, hypotheses)
     answers = dict(answers)
     answers.setdefault("model", body.get("model", "jev-latest") if isinstance(body, Mapping) else "jev-latest")
-    ranked = rank(hypotheses, probabilities, window)
+    # The too-easy rule runs here, not in build_result, so System 2 verifies the promoted order.
+    ranked = rank(hypotheses, probabilities, window, explains_all=_noul(answers, "explains_all"))
 
     llm = LLMClient(
         cache_dir=cache / "verify",

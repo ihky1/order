@@ -18,6 +18,12 @@ class Event:
 
     def __post_init__(self) -> None:
         """Reject empty identity fields at construction, where the bad adapter row is created."""
+        if not isinstance(self.timestamp, datetime):
+            raise ValueError(
+                f"Event.timestamp must be a datetime, got {type(self.timestamp).__name__}"
+            )
+        if self.timestamp.tzinfo is not None:
+            raise ValueError("Event.timestamp must be naive local time; drop the offset in the adapter")
         for name in ("source", "entity", "kind", "message", "record_id"):
             if not str(getattr(self, name)).strip():
                 raise ValueError(f"Event.{name} must not be empty")
@@ -32,13 +38,24 @@ def timeline(
     start: datetime | None = None,
     end: datetime | None = None,
 ) -> tuple[Event, ...]:
-    """Events inside [start, end], ordered by time then record id (stable, deterministic)."""
+    """Events inside [start, end], ordered by time then record id; duplicate ids raise.
+
+    A duplicate id makes one citation answer for two events, which validates the wrong one.
+    """
     kept = (
         e
         for e in events
         if (start is None or e.timestamp >= start) and (end is None or e.timestamp <= end)
     )
-    return tuple(sorted(kept, key=lambda e: (e.timestamp, e.record_id)))
+    ordered = tuple(sorted(kept, key=lambda e: (e.timestamp, e.record_id)))
+    seen: set[str] = set()
+    duplicates: set[str] = set()
+    for e in ordered:
+        (duplicates if e.record_id in seen else seen).add(e.record_id)
+    if duplicates:
+        shown = ", ".join(sorted(duplicates)[:5])
+        raise ValueError(f"duplicate record ids: {shown}{'...' if len(duplicates) > 5 else ''}")
+    return ordered
 
 
 def by_record(events: Iterable[Event]) -> dict[str, Event]:

@@ -73,10 +73,17 @@ def rank(
     events: Iterable[Event],
     lam: float = LAMBDA_RARITY,
     mu: float = MU_GENERICNESS,
+    explains_all: float | None = None,
 ) -> list[Ranked]:
     """Base score = log p + λ·rarity − μ·genericness.
 
-    Refutations are judged against the best base score, not against each other."""
+    Refutations are judged against the best base score, not against each other. When
+    `explains_all` is given the too-easy rule is applied here, so verification and the
+    result agree on which candidate is first.
+    """
+    missing = [h.id for h in hypotheses if h.id not in probabilities]
+    if missing:
+        raise ValueError(f"no probability for candidate(s): {', '.join(missing)}")
     event_list = list(events)
     counts: dict[str, int] = {}
     total = 0
@@ -111,7 +118,10 @@ def rank(
                 refuted=reason,
             )
         )
-    return sorted(ranked, key=lambda r: (-r.score, r.id))
+    ordered = sorted(ranked, key=lambda r: (-r.score, r.id))
+    if explains_all is None:
+        return ordered
+    return promote(ordered, too_easy(explains_all, ordered))
 
 
 def too_easy(explains_all: float, ranked: Sequence[Ranked], threshold: float = 0.7, floor: float = 0.2) -> str | None:

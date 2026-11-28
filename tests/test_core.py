@@ -59,6 +59,21 @@ def check_events(events):
     else:
         raise AssertionError("unknown evidence id must raise")
 
+    # #24: one id must mean one event, and a timestamp must be a naive datetime at construction.
+    twin = Event(START, "f", "svc", "k", "m", "same")
+    try:
+        timeline([twin, twin])
+    except ValueError as e:
+        assert "duplicate" in str(e)
+    else:
+        raise AssertionError("a duplicate record id must raise, not silently pick one")
+    for bad in ("2017-07-04T14:00:00", datetime(2017, 7, 4, 14, 0, tzinfo=datetime.now().astimezone().tzinfo)):
+        try:
+            Event(bad, "f", "svc", "k", "m", "x")
+        except ValueError:
+            continue
+        raise AssertionError(f"Event accepted a bad timestamp: {bad!r}")
+
 
 def check_scenario_kinds():
     s = parse(SCENARIO_DATA)
@@ -95,6 +110,18 @@ def check_state(scenario, events):
     assert {"silent-0", "burst-0"} <= set(out["id_map"].values())
     assert out["state"]["event_counts"]["burst"] == 100
 
+    # #26: a rare kind must survive truncation instead of vanishing behind 1,200 routine events.
+    crowd = [
+        Event(START + timedelta(seconds=4 * i), "f", "svc", "flow", f"routine {i}", f"f-{i}")
+        for i in range(1200)
+    ]
+    for j, i in enumerate((7, 500, 1100)):
+        crowd[i] = Event(START + timedelta(seconds=4 * i), "f", "gw", "rare", f"rare event {j}", f"r-{j}")
+    crowded = render(scenario, crowd)
+    lines = "\n".join(crowded["state"]["events"])
+    assert crowded["shown"] == 60 and crowded["total"] == 1200
+    assert all(f"rare event {j}" in lines for j in range(3)), lines
+
 
 def check_rank(scenario, events):
     hypotheses = pool(scenario, events, generate(events))
@@ -107,6 +134,18 @@ def check_rank(scenario, events):
     assert too_easy(0.2, ranked) is None
     reordered = promote(ranked, "other")
     assert reordered[0].id == "other"
+
+    # A candidate Jev never scored must fail loudly (#27), not score -14 and disappear.
+    try:
+        rank(hypotheses, {"hidden": 0.7}, events)
+    except ValueError as e:
+        assert "obvious" in str(e) and "other" in str(e), e
+    else:
+        raise AssertionError("a missing probability must raise, not become P_FLOOR")
+
+    # The too-easy rule lifts the rare candidate above the better-scoring generic one (#28).
+    lifted = rank(hypotheses, PROBS, events, explains_all=0.95)
+    assert lifted[0].id == "hidden", [(r.id, round(r.score, 2)) for r in lifted]
 
 
 def check_citations():

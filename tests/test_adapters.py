@@ -85,17 +85,21 @@ def check_logfile_jsonl(tmp: Path):
         'not json at all\n'
         '{"timestamp": "2017-07-04T14:01:00", "entity": "checkout-api", "message": "no kind", "record_id": "ca_002"}\n'
         '{"timestamp": "2017-07-04T14:02:00", "entity": "checkout-api", "kind": "error",'
-        ' "message": "payments timeout", "record_id": "ca_003"}\n',
+        ' "message": "payments timeout", "record_id": "ca_003"}\n'
+        '{"timestamp": "2017-07-04T14:03:00Z", "entity": "checkout-api", "kind": "error",'
+        ' "message": "utc-stamped log line", "record_id": "ca_004"}\n',
         encoding="utf-8",
     )
     events, problems = load_all(path, source_name="checkout-api")
-    assert len(events) == 2, problems
+    assert len(events) == 3, problems
     assert problems == [
         "line 2: not valid JSON (Expecting value)",
         "line 3: missing field 'kind'",
     ], problems
     assert events[0].source == "redis-cache"  # explicit source field wins
     assert events[1].source == "checkout-api"  # fallback to source_name
+    # #24: a `Z` timestamp is read as wall-clock time, never dropped as a bad row.
+    assert events[2].timestamp.tzinfo is None and events[2].timestamp.hour == 14
 
 
 def check_logfile_csv(tmp: Path):

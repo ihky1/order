@@ -165,6 +165,82 @@ def check_options(tmp: Path):
     assert all(not event["noise"] for event in noise_off["window"])
 
 
+PROMO_SCENARIO = {
+    "id": "promo",
+    "title": "Promo — rare signal vs generic cause",
+    "sources": ["fixture"],
+    "window": {"start": "2017-07-04T14:00:00", "end": "2017-07-04T14:10:00"},
+    "obvious_explanation": "Normal traffic volume did it.",
+    "candidates": [
+        {"id": "rare", "role": "true", "kinds": ["rare"], "description": "A rare fault."},
+        {"id": "generic", "role": "distractor", "kinds": ["flow"], "description": "Ordinary traffic."},
+    ],
+    "evidence": ["r-1"],
+}
+
+# 7 routine events + 2 rare ones: the generic cause scores higher, the rare one must still win.
+PROMO_EVENTS = [
+    {"timestamp": f"2017-07-04T14:0{i}:00", "source": "fixture", "entity": "svc", "kind": "flow",
+     "message": f"routine flow {i}", "record_id": f"f-{i}"}
+    for i in range(7)
+] + [
+    {"timestamp": "2017-07-04T14:07:00", "source": "fixture", "entity": "gateway", "kind": "rare",
+     "message": "unexpected state change", "record_id": "r-1"},
+    {"timestamp": "2017-07-04T14:08:00", "source": "fixture", "entity": "gateway", "kind": "rare",
+     "message": "state change repeated", "record_id": "r-2"},
+]
+
+
+def promo_jev_transport(payload):
+    criteria = payload["questions"]["best_explanation"]["criteria"]
+    probabilities = {key: (0.21 if key == "rare" else 0.79) for key in criteria}
+    return 200, {
+        "model": "test-jev",
+        "answers": {
+            "best_explanation": {"type": "choice", "choice": "generic", "confidence": 0.79, "probabilities": probabilities},
+            "fits_anything": {"type": "noul", "noul": 0.7},
+            "explains_all": {"type": "noul", "noul": 0.9},
+        },
+    }
+
+
+def promo_llm_transport(messages, *_):
+    return json.dumps(
+        {
+            "hypothesis_id": "rare",
+            "verdict": "confirmed",
+            "confidence": 0.8,
+            "rejected": ["generic"],
+            "discriminator": None,
+            "chain": [{"claim": "The state change precedes the stall.", "record_id": "r-1"}],
+        }
+    )
+
+
+def check_too_easy(tmp: Path):
+    root = tmp / "promo-root"
+    (root / "scenarios" / "promo").mkdir(parents=True)
+    (root / "scenarios" / "promo.json").write_text(json.dumps(PROMO_SCENARIO), encoding="utf-8")
+    (root / "scenarios" / "promo" / "events.jsonl").write_text(
+        "\n".join(json.dumps(row) for row in PROMO_EVENTS) + "\n", encoding="utf-8"
+    )
+    result = run_scenario(
+        "promo", root=root, cache_dir=tmp / "promo-cache",
+        options={"noise": False},
+        jev_transport=promo_jev_transport, llm_transport=promo_llm_transport,
+    )
+    by_id = {c["id"]: c for c in result["candidates"]}
+    assert by_id["generic"]["score"] > by_id["rare"]["score"], by_id
+    assert result["candidates"][0]["id"] == "rare", "the too-easy rule must lift the rare candidate"
+    assert result["too_easy"]["rare_id"] == "rare"
+    assert result["too_easy"]["generic_explains_all"] == 0.9
+
+    quiet = run_scenario(
+        "promo", root=root, cache_dir=tmp / "promo-cache", offline=True, options={"noise": False}
+    )
+    assert quiet["too_easy"] is not None, "the replay must reproduce the promoted order"
+
+
 def check_scenario_list(tmp: Path):
     root = workspace(tmp)
     cards = list_scenarios(root)
@@ -207,5 +283,7 @@ if __name__ == "__main__":
             check_options(Path(inner))
         with tempfile.TemporaryDirectory() as inner:
             check_scenario_list(Path(inner))
+        with tempfile.TemporaryDirectory() as inner:
+            check_too_easy(Path(inner))
         check_missing_scenario(tmp)
     print("runner: ok")

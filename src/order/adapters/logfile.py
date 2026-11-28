@@ -39,10 +39,10 @@ class FieldMap:
 
 
 def _parse_ts(raw: str, mapping: FieldMap) -> datetime:
-    """ISO 8601 by default, or the field map's explicit `strptime` format."""
-    if mapping.time_format:
-        return datetime.strptime(raw, mapping.time_format)
-    return datetime.fromisoformat(raw)
+    """ISO 8601 by default, or the field map's explicit format; an offset is dropped, never converted."""
+    parsed = datetime.strptime(raw, mapping.time_format) if mapping.time_format else datetime.fromisoformat(raw)
+    # Event requires naive local time, and a silent per-row skip would be data loss (#24).
+    return parsed.replace(tzinfo=None) if parsed.tzinfo is not None else parsed
 
 
 def load(
