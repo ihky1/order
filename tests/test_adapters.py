@@ -261,6 +261,15 @@ def check_connector_validation(tmp: Path):
     )
     result = run_connector(read_connector(bom_config))
     assert len(result.events) == 1 and not result.problems, (result.events, result.problems)
+    # the plain load surface must agree with the connector surface on the same file
+    bom_kinded = tmp / "bom-kinded.jsonl"
+    bom_kinded.write_text(
+        '{ "timestamp": "2026-11-27T10:00:00", "entity": "e", "kind": "cache_miss",'
+        ' "message": "m", "record_id": "b-2" }\n',
+        encoding="utf-8-sig",
+    )
+    plain, plain_problems = load_all(bom_kinded)
+    assert len(plain) == 1 and not plain_problems, (plain, plain_problems)
 
     for bad in (
         {"input": ""},
@@ -316,6 +325,21 @@ def check_convert_cli(tmp: Path):
     with contextlib.redirect_stderr(io.StringIO()) as err:
         assert cli_main(["convert", "--connector", "no-such-connector", "--check"]) == 1
     assert "no connector" in err.getvalue(), err.getvalue()
+
+    # a glob matching no file fails at run_connector, after the pure read - still a clean message
+    nomatch = tmp / "nomatch.json"
+    nomatch.write_text(
+        json.dumps({
+            "input": str(tmp / "no-dir" / "*.jsonl"),
+            "field_map": {"timestamp": "ts", "entity": "service", "message": "msg", "record_id": "id"},
+            "kind_rules": [{"default": "info"}],
+        }),
+        encoding="utf-8",
+    )
+    with contextlib.redirect_stderr(io.StringIO()) as err:
+        assert cli_main(["convert", "--connector", str(nomatch), "--out", str(tmp / "never.jsonl")]) == 1
+    text = err.getvalue()
+    assert "convert failed: input: no file matches" in text and "Traceback" not in text, text
 
     with contextlib.redirect_stderr(io.StringIO()) as err:
         assert cli_main(["convert", "--connector", "app-log"]) == 2

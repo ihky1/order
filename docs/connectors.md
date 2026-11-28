@@ -41,7 +41,9 @@ config field on any failure, and writes nothing.
 ```
 
 - `input` - a file path, a glob (`logs/*.jsonl`, sorted by name), or an
-  `http(s)://` URL. Relative paths resolve against the working directory.
+  `http(s)://` URL. Relative paths resolve against the repo root when run
+  through `python -m order` (so the command works from any directory), and
+  against the working directory for direct `run_connector` calls.
 - `format` - `jsonl` or `csv`; by default the file suffix decides (a URL
   without `.csv` is read as JSONL).
 - `source` - the `source` field of every event; without it the file name
@@ -58,7 +60,10 @@ config field on any failure, and writes nothing.
   even when the field map renames its column. A condition on a missing or
   null field never matches - the rule is skipped, not the row.
   `{"default": "..."}` must be the last rule. Without `kind_rules` the data
-  must carry the column named by `field_map.kind`.
+  must carry the column named by `field_map.kind`. Rows matching no rule are
+  skipped by convert and reported by line number; `--check` also fails while
+  sample rows match no rule, because a silent filter is usually a rule typo -
+  label background rows with a kind instead of dropping them.
 
 ## What kind rules cannot express
 
@@ -83,8 +88,8 @@ stable id needs adapter code.
 - `connectors/app-log.json` - a JSONL app log with `level`/`msg` columns;
   kinds come from rules. The sample contains one malformed line, so
   converting it demonstrates the skip report.
-- `connectors/deploy-log.csv` - a CSV with a `%d/%m/%Y %H:%M` timestamp and
-  a `level` column; kinds from rules.
+- `connectors/deploy-log.json` - a CSV log (`connectors/samples/checkout-deploy.csv`)
+  with a `%d/%m/%Y %H:%M` timestamp and a `level` column; kinds from rules.
 
 The test `tests/test_adapters.py::check_connector_surface` converts the
 first sample twice - through the config and through the Python

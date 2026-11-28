@@ -171,7 +171,9 @@ def load_all(
 
 def _jsonl_rows(path: Path, notes: list[str]) -> Iterator[tuple[int, dict]]:
     """Yield (line number, record) per JSON object; bad lines go to `notes`, not to the caller."""
-    with path.open(encoding="utf-8") as handle:
+    # utf-8-sig, same as the connector surface: a BOM is a Windows editor artifact,
+    # and the two surfaces of this parser must not disagree about it (#59)
+    with path.open(encoding="utf-8-sig") as handle:
         yield from _jsonl_lines(handle, notes)
 
 
@@ -194,7 +196,8 @@ def _jsonl_lines(lines: Iterator[str], notes: list[str]) -> Iterator[tuple[int, 
 
 def _csv_rows(path: Path, notes: list[str]) -> Iterator[tuple[int, dict]]:
     """Yield (line number, record) with stripped names; line 1 is the header, data starts at 2."""
-    with path.open(encoding="utf-8", newline="") as handle:
+    # utf-8-sig, same as the connector surface (see _jsonl_rows)
+    with path.open(encoding="utf-8-sig", newline="") as handle:
         yield from _csv_lines(handle, notes)
 
 
@@ -367,6 +370,9 @@ def _rows_for(source: str | Path, config: Connector, notes: list[str]) -> Iterat
                 text = response.read().decode("utf-8-sig")
         except OSError as exc:
             notes.append(f"{source}: unreachable ({exc})")
+            return
+        except UnicodeDecodeError as exc:
+            notes.append(f"{source}: body is not valid UTF-8 ({exc})")
             return
         fmt = config.format or ("csv" if source.split("?")[0].endswith(".csv") else "jsonl")
         lines: Iterator[str] = StringIO(text)

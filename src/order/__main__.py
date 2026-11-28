@@ -177,7 +177,11 @@ def _convert(args: argparse.Namespace) -> int:
 
 
 def _convert_command(rest: list[str]) -> int:
-    """`order convert` never touches the network APIs, so `.env` is not loaded for it."""
+    """`order convert` never touches the network APIs, so `.env` is not loaded for it.
+
+    `ConnectorError` is caught here as well as OSError because `run_connector` can still
+    raise it at run time: a glob matching no file fails there, after the pure `read_connector`.
+    """
     parser = argparse.ArgumentParser(
         prog="order convert",
         description="Convert a connector's source into scenario events.jsonl rows (#59).",
@@ -188,7 +192,7 @@ def _convert_command(rest: list[str]) -> int:
     args = parser.parse_args(rest)
     try:
         return _convert(args)
-    except OSError as e:
+    except (OSError, logfile.ConnectorError) as e:
         print(f"convert failed: {e}", file=sys.stderr)
         return 1
 
