@@ -65,6 +65,12 @@ config field on any failure, and writes nothing.
   sample rows match no rule, because a silent filter is usually a rule typo -
   label background rows with a kind instead of dropping them.
 
+Top-level keys are validated like `field_map`'s (#71): an unknown key - say
+`kind_rule` instead of `kind_rules`, or `sources` instead of `source` - fails
+at read time with the expected list, because a typo that changes what the
+connector does must not load. Keys starting with `_` are reserved for
+annotations (`"_comment": "..."`) and are ignored.
+
 ## What kind rules cannot express
 
 Rules map one row to one kind from that row's own fields. The moment a

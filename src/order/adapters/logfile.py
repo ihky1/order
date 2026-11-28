@@ -294,6 +294,17 @@ def read_connector(path: str | Path) -> Connector:
     if not isinstance(raw, dict):
         raise ConnectorError(f"{path}: must be a JSON object")
 
+    # Top-level keys are validated like field_map's (#71): `kind_rule` instead of
+    # `kind_rules` must fail here, not silently switch the connector to kind-column mode.
+    # Keys starting with '_' are reserved for annotations (`_comment`) and never rejected.
+    expected = ("input", "format", "field_map", "kind_rules", "source")
+    unknown = sorted(key for key in raw if key not in expected and not key.startswith("_"))
+    if unknown:
+        raise ConnectorError(
+            f"unknown top-level key(s) {unknown} (expected {list(expected)}; "
+            "keys starting with '_' are reserved for annotations)"
+        )
+
     spec = raw.get("input")
     if not isinstance(spec, str) or not spec.strip():
         raise ConnectorError("input: required (a path, a glob, or an http(s) URL)")

@@ -266,6 +266,19 @@ def check_missing_scenario(tmp: Path):
         raise AssertionError("an unknown scenario must raise RunError")
 
 
+def check_broken_row(tmp: Path):
+    root = workspace(tmp)
+    path = root / "scenarios" / "demo" / "events.jsonl"
+    rows = [json.dumps(EVENTS[0]), "{not json", json.dumps(EVENTS[2])]
+    path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    try:
+        run_scenario("demo", root=root, cache_dir=tmp / "broken-cache", offline=True)
+    except RunError as e:
+        assert "1 row(s) skipped" in str(e) and "line 2" in str(e), str(e)
+    else:
+        raise AssertionError("a malformed row in a scenario's events must fail the run, not shrink it")
+
+
 def check_contract_mirror():
     result = {
         "scenario": {"id": "x", "window": {"start": "a", "end": "b"}},
@@ -349,4 +362,6 @@ if __name__ == "__main__":
         with tempfile.TemporaryDirectory() as inner:
             check_too_easy(Path(inner))
         check_missing_scenario(tmp)
+        with tempfile.TemporaryDirectory() as inner:
+            check_broken_row(Path(inner))
     print("runner: ok")

@@ -246,6 +246,18 @@ def check_connector_validation(tmp: Path):
     else:
         raise AssertionError("a bad regex must be a ConnectorError naming the rule")
 
+    # a top-level typo must fail at read time, naming the key (#71)
+    for typo in ({"kind_rule": [{"default": "info"}]}, {"sources": "app"}, {"Field_Map": {}}):
+        try:
+            read_connector(config_with(**typo))
+        except ConnectorError as e:
+            assert list(typo)[0] in str(e) and "unknown top-level key" in str(e), str(e)
+        else:
+            raise AssertionError(f"a top-level typo must be rejected: {typo}")
+    annotated_path = config_with(_comment="hand-mapped app log")
+    annotated = read_connector(annotated_path)
+    assert annotated.name == annotated_path.stem, "an annotation key must not change the config"
+
     # a UTF-8 BOM is a Windows editor artifact, never a config or data error (#59)
     bom_sample = tmp / "bom-sample.jsonl"
     bom_sample.write_text('{ "ts": "2026-11-27T10:00:00", "service": "s", "msg": "m", "id": "b-1" }\n', encoding="utf-8-sig")

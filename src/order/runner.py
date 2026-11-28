@@ -183,9 +183,15 @@ def _load_any(path: Path, scenario: Scenario) -> tuple[Event, ...]:
         raise RunError(f"event file not found: {path}")
     if path.suffix.lower() in (".jsonl", ".json", ".csv"):
         events, problems = logfile.load_all(path, source_name=scenario.sources[0] if scenario.sources else None)
+        if problems:
+            # A scenario's event file is committed data (#70): the run's determinism and the
+            # scoreboard floors assume the exact window, so a lost row must fail the run, not
+            # shorten it behind a stderr line nobody reads. The user-data lane (convert,
+            # upload) keeps skip-and-report because one broken row there must not kill a file.
+            detail = "; ".join(problems[:3]) + (f"; +{len(problems) - 3} more" if len(problems) > 3 else "")
+            raise RunError(f"{path}: {len(problems)} row(s) skipped as malformed: {detail}")
         if not events:
-            detail = f" ({problems[0]})" if problems else ""
-            raise RunError(f"{path} produced no events{detail}")
+            raise RunError(f"{path} produced no events")
         return tuple(events)
     raise RunError(f"unsupported event file {path}; expected .jsonl or .csv")
 
