@@ -309,7 +309,11 @@ def main(argv: list[str] | None = None) -> int:
             out_path = out_dir / f"{scenario_id}.json"
             out_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
             verdict = result["verdict"]
-            print(f"  {mode:<13} -> {out_path.relative_to(ROOT)}")
+            try:
+                shown = out_path.relative_to(ROOT)
+            except ValueError:  # --out outside the repo: show the absolute path
+                shown = out_path
+            print(f"  {mode:<13} -> {shown}")
             print(
                 f"                verdict: {verdict['root_cause'][:80]}"
                 + (f" (confidence {verdict['confidence']:.2f})" if isinstance(verdict["confidence"], float) else "")
