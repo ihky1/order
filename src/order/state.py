@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from math import ceil
 
-from .events import Event, by_record, timeline
+from .events import Event, timeline
 from .scenario import Scenario
 
 MAX_EVENTS = 60
@@ -63,8 +63,3 @@ def render(
         "estimated_tokens": tokens,
         "over_budget": tokens > budget,
     }
-
-
-def evidence_from(events: list[Event] | tuple[Event, ...], record_ids: tuple[str, ...]) -> tuple[Event, ...]:
-    index = by_record(events)
-    return tuple(index[r] for r in record_ids if r in index)

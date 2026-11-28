@@ -6,7 +6,6 @@ genericity are computed from the timeline itself, so a new dataset needs no new 
 
 from __future__ import annotations
 
-from collections import Counter
 from dataclasses import dataclass
 from typing import Iterable, Sequence
 
@@ -69,7 +68,3 @@ def pool(scenario: Scenario, events: Sequence[Event], generated: Sequence[Hypoth
     covered = {k for h in seeds for k in h.kinds}
     extra = [h for h in generated if not (set(h.kinds) & covered)]
     return tuple(seeds + extra)
-
-
-def kind_frequencies(events: Iterable[Event]) -> Counter[str]:
-    return Counter(e.kind for e in events)

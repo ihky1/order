@@ -115,13 +115,3 @@ class JevClient:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(body, ensure_ascii=False, indent=2), encoding="utf-8")
         return body
-
-
-def score_window(
-    client: JevClient,
-    state: dict,
-    hypotheses: Sequence[Hypothesis],
-    obvious_explanation: str,
-) -> dict:
-    """Answers for one window, with the three questions in one request."""
-    return client.system_one(state, build_questions(hypotheses, obvious_explanation))
