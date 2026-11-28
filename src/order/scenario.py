@@ -67,11 +67,20 @@ def _require(data: dict, key: str, where: str) -> object:
 
 
 def _timestamp(value: object, key: str, where: str) -> datetime:
-    """ISO 8601 only, naive: scenario windows use the same local clock as the adapters."""
+    """ISO 8601 only, naive: scenario windows use the same local clock as the adapters.
+
+    An offset is an author error, not something to convert: `timeline()` compares these against
+    naive event timestamps, so a `Z` would surface there as a naive/aware TypeError far from here.
+    """
     try:
-        return datetime.fromisoformat(str(value))
+        parsed = datetime.fromisoformat(str(value))
     except ValueError:
         raise ScenarioError(f"{where}.{key}: not an ISO timestamp: {value!r}") from None
+    if parsed.tzinfo is not None:
+        raise ScenarioError(
+            f"{where}.{key}: must be naive local time, not {value!r} (drop the 'Z'/offset)"
+        )
+    return parsed
 
 
 def parse(data: dict, where: str = "<scenario>") -> Scenario:

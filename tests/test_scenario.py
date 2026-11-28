@@ -45,7 +45,21 @@ def check_rejections():
     rejects(lambda d: d.update(window={"start": "not-a-date", "end": "2017-07-04T15:20:00"}))
 
 
+def check_aware_window():
+    """#41: an offset in a window is refused at parse time, with the field named."""
+    data = copy.deepcopy(BASE)
+    data["window"]["start"] = "2017-07-04T14:00:00Z"
+    try:
+        parse(data)
+    except ScenarioError as e:
+        assert "window.start" in str(e) and "naive" in str(e), str(e)
+    else:
+        raise AssertionError("a 'Z' window must not reach timeline(), where it is a TypeError")
+    rejects(lambda d: d["window"].update(end="2017-07-04T15:20:00+03:00"))
+
+
 if __name__ == "__main__":
     check_accepted()
     check_rejections()
+    check_aware_window()
     print("scenario schema: ok")
