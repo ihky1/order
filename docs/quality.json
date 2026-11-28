@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-28T20:28:17Z",
+  "generated_at": "2026-11-28T20:29:32Z",
   "mode": "offline replay",
   "floors_pass": true,
   "baseline": {
@@ -52,7 +52,7 @@
       "citations_preceded": 5,
       "citations_unstated": 0,
       "tokens": 2614,
-      "runtime_ms": 9,
+      "runtime_ms": 7,
       "obvious_top1": false,
       "floors": []
     },
@@ -75,7 +75,7 @@
       "citations_preceded": 1,
       "citations_unstated": 0,
       "tokens": 1080,
-      "runtime_ms": 3,
+      "runtime_ms": 2,
       "obvious_top1": false,
       "floors": [],
       "honest_no_cause": true,
@@ -102,7 +102,7 @@
       "citations_preceded": 0,
       "citations_unstated": 5,
       "tokens": 2631,
-      "runtime_ms": 1501,
+      "runtime_ms": 22,
       "obvious_top1": false,
       "floors": []
     },
@@ -125,7 +125,7 @@
       "citations_preceded": 0,
       "citations_unstated": 3,
       "tokens": 2754,
-      "runtime_ms": 4129,
+      "runtime_ms": 54,
       "obvious_top1": false,
       "floors": []
     },
@@ -148,7 +148,7 @@
       "citations_preceded": 0,
       "citations_unstated": 3,
       "tokens": 2711,
-      "runtime_ms": 8297,
+      "runtime_ms": 53,
       "obvious_top1": false,
       "floors": []
     }

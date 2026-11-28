@@ -22,11 +22,19 @@ A dual-process pipeline over one normalized event timeline:
 
 The core, the CLI and the UI talk through one contract (`ui/adapters/contract.js`):
 
-**Run one scenario end to end** (fetches the raw day on first use, loads `.env` itself):
+**Setup** (once, from a fresh clone; no API key needed):
 
 ```bash
-python -m order run --scenario tuesday-ssh --noise on --pretty
-python -m order run --scenario checkout-cache --noise on
+uv sync                    # creates .venv and installs the `order` package
+source .venv/bin/activate
+```
+
+**Run one scenario end to end** — offline, with no download and no key: every
+shipped scenario carries its event timeline and recorded model answers in the repo.
+
+```bash
+python -m order run --scenario tuesday-ssh --offline --noise on --pretty
+python -m order run --scenario checkout-cache --offline --noise on
 python -m order scenarios
 ```
 
@@ -34,23 +42,25 @@ The command prints exactly one JSON object — the same shape `python ui/serve.p
 serves and the UI validates at runtime. Errors go to stderr and are explicit
 (missing data, missing key, cache miss), never an empty board.
 
-**Offline replay** never touches the network:
+**Live runs** (real Jev + System 2 calls) need `TYPESAFE_API_KEY` and
+`ORDER_LLM_API_KEY` in `.env` (see Configuration) and nothing else — drop `--offline`.
+The three CIC scenarios ship their whole normalized day as
+`scenarios/<id>/events.jsonl` (regenerate with
+`python scripts/export_cic_scenarios.py` when `data/raw/` is present), so no
+271 MB fetch sits on the demo path.
 
-```bash
-python -m order run --scenario tuesday-ssh --noise on --offline
-```
-
-Recorded responses live in `data/cache/jev/` (System 1) and `data/cache/verify/`
-(System 2). A live run fills both; `--offline` only reads them and fails loudly on
-a miss. See [data/cache/README.md](data/cache/README.md).
+**Offline replay** never touches the network: `--offline` reads `data/cache/jev/`
+(System 1) and `data/cache/verify/` (System 2) and fails loudly on a miss. A live
+run fills both. See [data/cache/README.md](data/cache/README.md).
 
 **Quality scoreboard** replays every labeled scenario offline and gates on hard
-floors (#55, #72): the `role: true` candidate wins top-1 and top-3, every
+floors (#55, #72, #74): the `role: true` candidate wins top-1 and top-3, every
 distractor stays ranked below the truth, the obvious story is rejected, every
-citation resolves, and a scenario marked `honest_no_cause` returns `rejected`.
+citation resolves (and, where the answer states an `effect_at`, precedes it), and
+a scenario marked `honest_no_cause` returns `rejected`.
 It prints one line per scenario (verdict, top-1, obvious-only baseline, top-3,
-distractor, obvious, truth p, margin, noul bias numbers, citations, tokens,
-runtime) and writes the committed artifact `docs/quality.json` /
+distractor, obvious, truth p, margin, noul bias numbers, citations, precedence,
+tokens, runtime) and writes the committed artifact `docs/quality.json` /
 `docs/quality.md`; a floor failure exits non-zero and names the scenario. The
 obvious-only baseline (#73) is what a pipeline that stops at the obvious
 explanation would score - labeled windows are built so the obvious answer is
@@ -115,6 +125,12 @@ Demo dataset: **CIC-IDS-2017** network flows, from the verified
 prove the core is source-agnostic. See
 [plan.md](plan.md#2-data-ground-truth--adapters) for sources, adapters, scenarios and the data
 traps we hit.
+
+Each CIC scenario ships its normalized day as `scenarios/<id>/events.jsonl` (1.4–3.6 MB), so a
+fresh clone replays offline with zero downloads and the recorded caches stay byte-identical. The
+raw inputs (`data/raw/`, a 271 MB zip / ~1.2 GB extracted) are gitignored and only needed to
+re-extract the excerpts (`python scripts/export_cic_scenarios.py`) or to re-record live; the
+Hadoop and curated scenarios carry deterministic generators in their own directories.
 
 ## Plan
 

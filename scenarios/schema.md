@@ -44,3 +44,12 @@ if it is not in here, the core does not see it.
 | `honest_no_cause` | optional; `true` marks a window whose honest answer is "no confirmed cause". Such a window may omit the `role: true` candidate entirely (the truth is not in the pool, #68). The scoreboard floors it to a `rejected` verdict instead of the top-1 floor (#55); ranking and the UI ignore it |
 
 Ground truth never comes from generated text — only from dataset labels plus window bounds.
+
+## Event files
+
+If `scenarios/<id>/events.jsonl` exists, `order run` reads it and never fetches raw data — every
+shipped scenario has one. For the three CIC scenarios the file is the whole normalized day, because
+the noise pass runs before the window is cut: a window-only excerpt would pick different duplicates
+and skews and change the run. Regenerate the CIC files with
+`python scripts/export_cic_scenarios.py` (needs `data/raw/`); the Hadoop, checkout and no-cause
+directories carry deterministic `generate.py` scripts instead.

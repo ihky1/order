@@ -198,8 +198,9 @@ Claims with no number behind them were deleted: there is no "user study", no
 ## Reproduce
 
 ```
-python -m order fetch --day tuesday          # once, for the CIC windows
-py scripts/demo.py                           # all three lanes, all four scenarios, scored
+# only to re-extract the committed scenario excerpts; the demo itself needs no raw data
+python -m order fetch --day tuesday && python scripts/export_cic_scenarios.py
+python scripts/demo.py                        # all three lanes, all four scenarios, scored
 python -m order.evaluate docs/demo/artifacts/obvious-only
 python -m order.evaluate docs/demo/artifacts/jev-only
 python -m order.evaluate docs/demo/artifacts/full
