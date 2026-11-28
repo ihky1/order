@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="MicroPythonTools">
+    <option name="activeWebReplPresetId" value="e96cfba0-f542-44ee-8741-4d1363d04e7f" />
+    <option name="webReplPresets">
+      <map>
+        <entry key="e96cfba0-f542-44ee-8741-4d1363d04e7f" value="{&quot;id&quot;:&quot;e96cfba0-f542-44ee-8741-4d1363d04e7f&quot;,&quot;name&quot;:&quot;Default&quot;}" />
+      </map>
+    </option>
+    <option name="webReplPresetsMigrated" value="true" />
+  </component>
+</project>
