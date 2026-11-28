@@ -27,3 +27,20 @@ Nothing to run yet. The reproducible run command will land here once Step 6 of t
 
 See [plan.md](plan.md) for the architecture, dataset and ground-truth setup, the step-by-step
 build plan, and how the demo maps to the judging criteria.
+
+## Agent workflow
+
+`.opencode/` vendors the **developer** profile of
+[OpenAgents Control](https://github.com/darrenhinde/OpenAgentsControl) (MIT): plan-first agents
+with approval gates, specialist subagents, slash commands and a shared context system. It is
+committed so every teammate gets the same setup — just open the repo in OpenCode.
+
+- Primary agents: `core/opencoder` (complex work) and `core/openagent` (small tasks), e.g.
+  `opencode --agent core/opencoder`.
+- Commands: `/add-context` (record project patterns), `/commit`, `/test`, `/context`, `/clean`.
+- Team patterns live in `.opencode/context/project/` — edit and commit them like code.
+
+OAC currently targets OpenCode v1; on v2 the agent ids are path-based (as above), so upstream
+commands like `--agent OpenAgent` and short-name subagent delegation may not resolve. Re-run the
+upstream installer to update.
+
