@@ -55,11 +55,11 @@
       "cause": "A sudden crowd of legitimate users overwhelming the web server.",
       "role": "alternative",
       "p_jev": 0.12,
-      "rarity": 0.0,
-      "genericness": 0.0,
+      "rarity": 0.021277,
+      "genericness": 0.978947,
       "explains_all": 0.0,
       "fits_anything": 0.4,
-      "score": -2.120264,
+      "score": -3.092828,
       "rank": 2,
       "supporting_event_ids": []
     },
@@ -81,7 +81,7 @@
   "verdict": {
     "root_cause": "Slow-read exhaustion (DoS slowloris / DoS Slowhttptest): thousands of near-idle connections at minimal bandwidth (11,289 labelled flows in 09:48-10:37).",
     "confidence": 0.85,
-    "reasoning": "System 2 confirmed 'Slow-read exhaustion (DoS slowloris / DoS Slowhttptest): thousands of near-idle connections at minimal bandwidth (11,289 labelled flows in 09:48-10:37).' at confidence 0.85. Rejected after falsification: backup_spike, flash_crowd. 5 claim(s) resolve to records in the window; the obvious explanation fits everything with probability 0.06.",
+    "reasoning": "System 2 confirmed 'Slow-read exhaustion (DoS slowloris / DoS Slowhttptest): thousands of near-idle connections at minimal bandwidth (11,289 labelled flows in 09:48-10:37).' at confidence 0.85. Rejected after falsification: backup_spike, flash_crowd. 3 claim(s) resolve to records in the window; the obvious explanation fits everything with probability 0.06.",
     "alternatives": [
       {
         "cause": "A sudden crowd of legitimate users overwhelming the web server.",
@@ -112,18 +112,6 @@
         "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1015",
         "timestamp": "2017-07-05T10:15:00Z",
         "source": "cicids"
-      },
-      {
-        "claim": "844 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 8 pkts, 218774 payload bytes",
-        "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1026",
-        "timestamp": "2017-07-05T10:26:00Z",
-        "source": "cicids"
-      },
-      {
-        "claim": "537 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 5 pkts, 691249 payload bytes",
-        "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1025",
-        "timestamp": "2017-07-05T10:25:00Z",
-        "source": "cicids"
       }
     ]
   },
@@ -144,18 +132,6 @@
       "claim": "1011 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 8 pkts, 499986 payload bytes",
       "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1015",
       "timestamp": "2017-07-05T10:15:00Z",
-      "source": "cicids"
-    },
-    {
-      "claim": "844 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 8 pkts, 218774 payload bytes",
-      "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1026",
-      "timestamp": "2017-07-05T10:26:00Z",
-      "source": "cicids"
-    },
-    {
-      "claim": "537 flows from 172.16.0.1 to 192.168.10.50:80 in 60 s, mean 5 pkts, 691249 payload bytes",
-      "record_id": "172.16.0.1-80-192.168.10.50-dos_slowhttptest-20170705T1025",
-      "timestamp": "2017-07-05T10:25:00Z",
       "source": "cicids"
     }
   ],
@@ -42915,10 +42891,10 @@
   ],
   "meta": {
     "engine": "order/0.1 (Jev + System 2)",
-    "runtime_ms": 7504,
+    "runtime_ms": 7615,
     "offline": true,
     "token_estimate": 2711,
-    "generated_at": "2026-11-28T17:09:53Z",
+    "generated_at": "2026-11-28T17:19:08Z",
     "jev_model": "jev-recorded-2026-11-28",
     "evidentiary": "recorded replay",
     "recorded_run": "docs/devpost.md (2026-11-28)"

@@ -88,11 +88,11 @@
       "cause": "A marketing campaign sent a traffic surge that overloaded checkout.",
       "role": "alternative",
       "p_jev": 0.02,
-      "rarity": 0.0,
-      "genericness": 0.0,
+      "rarity": 1.960161,
+      "genericness": 0.290909,
       "explains_all": 0.0,
       "fits_anything": 0.88,
-      "score": -3.912023,
+      "score": -3.614884,
       "rank": 3,
       "supporting_event_ids": []
     },
@@ -114,25 +114,6 @@
       ]
     },
     {
-      "id": "http_5xx:checkout-edge",
-      "cause": "http 5xx affecting checkout-edge",
-      "role": "candidate",
-      "p_jev": 1e-06,
-      "rarity": 2.215574,
-      "genericness": 0.109091,
-      "explains_all": 0.0,
-      "fits_anything": 0.88,
-      "score": -13.259929,
-      "rank": 5,
-      "supporting_event_ids": [
-        "chk-0119",
-        "chk-0122",
-        "chk-0125",
-        "chk-0125~dup124",
-        "chk-0128"
-      ]
-    },
-    {
       "id": "payment_ok:payments-api",
       "cause": "payment ok affecting payments-api",
       "role": "candidate",
@@ -142,32 +123,13 @@
       "explains_all": 0.0,
       "fits_anything": 0.88,
       "score": -13.473764,
-      "rank": 6,
+      "rank": 5,
       "supporting_event_ids": [
         "chk-0004",
         "chk-0007",
         "chk-0010",
         "chk-0013",
         "chk-0016"
-      ]
-    },
-    {
-      "id": "http_200:checkout-edge",
-      "cause": "http 200 affecting checkout-edge",
-      "role": "candidate",
-      "p_jev": 1e-06,
-      "rarity": 1.704748,
-      "genericness": 0.181818,
-      "explains_all": 0.0,
-      "fits_anything": 0.88,
-      "score": -13.485904,
-      "rank": 7,
-      "supporting_event_ids": [
-        "chk-0003",
-        "chk-0006",
-        "chk-0009",
-        "chk-0012",
-        "chk-0015"
       ]
     },
     {
@@ -180,7 +142,7 @@
       "explains_all": 0.0,
       "fits_anything": 0.88,
       "score": -13.555106,
-      "rank": 8,
+      "rank": 6,
       "supporting_event_ids": [
         "chk-0002",
         "chk-0005",
@@ -199,7 +161,7 @@
       "explains_all": 0.0,
       "fits_anything": 0.88,
       "score": -17.857618,
-      "rank": 9,
+      "rank": 7,
       "supporting_event_ids": [
         "noise-0",
         "noise-1",
@@ -235,17 +197,8 @@
         ]
       },
       {
-        "cause": "http 5xx affecting checkout-edge",
-        "rejected_because": "Ranked below the confirmed cause (rank #5, score -13.26).",
-        "evidence_ids": [
-          "chk-0119",
-          "chk-0122",
-          "chk-0125"
-        ]
-      },
-      {
         "cause": "payment ok affecting payments-api",
-        "rejected_because": "Ranked below the confirmed cause (rank #6, score -13.47).",
+        "rejected_because": "Ranked below the confirmed cause (rank #5, score -13.47).",
         "evidence_ids": [
           "chk-0004",
           "chk-0007",
@@ -253,17 +206,8 @@
         ]
       },
       {
-        "cause": "http 200 affecting checkout-edge",
-        "rejected_because": "Ranked below the confirmed cause (rank #7, score -13.49).",
-        "evidence_ids": [
-          "chk-0003",
-          "chk-0006",
-          "chk-0009"
-        ]
-      },
-      {
         "cause": "cache hit affecting redis-cache",
-        "rejected_because": "Ranked below the confirmed cause (rank #8, score -13.56).",
+        "rejected_because": "Ranked below the confirmed cause (rank #6, score -13.56).",
         "evidence_ids": [
           "chk-0002",
           "chk-0005",
@@ -294,10 +238,10 @@
         "source": "redis-cache"
       },
       {
-        "claim": "checkout 5xx rate 4.0% (baseline 0.2%)",
-        "record_id": "chk-0119",
-        "timestamp": "2026-11-27T10:40:25Z",
-        "source": "checkout-api"
+        "claim": "hit ratio collapsed to 62%; 3,900 lookups missed cache in 60 s",
+        "record_id": "chk-0117",
+        "timestamp": "2026-11-27T10:40:05Z",
+        "source": "redis-cache"
       }
     ]
   },
@@ -315,10 +259,10 @@
       "source": "redis-cache"
     },
     {
-      "claim": "checkout 5xx rate 4.0% (baseline 0.2%)",
-      "record_id": "chk-0119",
-      "timestamp": "2026-11-27T10:40:25Z",
-      "source": "checkout-api"
+      "claim": "hit ratio collapsed to 62%; 3,900 lookups missed cache in 60 s",
+      "record_id": "chk-0117",
+      "timestamp": "2026-11-27T10:40:05Z",
+      "source": "redis-cache"
     }
   ],
   "events": {
@@ -4287,11 +4231,11 @@
   ],
   "meta": {
     "engine": "order/0.1 (Jev + System 2)",
-    "runtime_ms": 5,
+    "runtime_ms": 3,
     "offline": true,
     "token_estimate": 1746,
-    "generated_at": "2026-11-28T17:09:56Z",
-    "jev_model": "jev-live-recorded-2026-11-28",
+    "generated_at": "2026-11-28T17:19:19Z",
+    "jev_model": "jev-recorded-2026-11-28",
     "evidentiary": "recorded replay"
   }
 }

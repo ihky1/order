@@ -68,11 +68,11 @@
       "cause": "An expired client key rejecting logins.",
       "role": "alternative",
       "p_jev": 1e-06,
-      "rarity": 0.0,
-      "genericness": 0.0,
+      "rarity": 3.804266,
+      "genericness": 0.022276,
       "explains_all": 0.0,
       "fits_anything": 0.42,
-      "score": -13.815511,
+      "score": -12.696506,
       "rank": 3,
       "supporting_event_ids": []
     }
@@ -81,7 +81,7 @@
   "verdict": {
     "root_cause": "Coordinated SSH brute force from one external host against 192.168.10.50:22 (5,897 labelled flows, 14:09-15:11).",
     "confidence": 0.96,
-    "reasoning": "System 2 confirmed 'Coordinated SSH brute force from one external host against 192.168.10.50:22 (5,897 labelled flows, 14:09-15:11).' at confidence 0.96. Rejected after falsification: user_typo, expired_key. 5 claim(s) resolve to records in the window; the obvious explanation fits everything with probability 0.02.",
+    "reasoning": "System 2 confirmed 'Coordinated SSH brute force from one external host against 192.168.10.50:22 (5,897 labelled flows, 14:09-15:11).' at confidence 0.96. Rejected after falsification: user_typo, expired_key. 3 claim(s) resolve to records in the window; the obvious explanation fits everything with probability 0.02.",
     "alternatives": [
       {
         "cause": "One user repeatedly failing their own password.",
@@ -112,18 +112,6 @@
         "record_id": "172.16.0.1-22-192.168.10.50-ssh_patator-20170704T1451",
         "timestamp": "2017-07-04T14:51:00Z",
         "source": "cicids"
-      },
-      {
-        "claim": "106 flows from 172.16.0.1 to 192.168.10.50:22 in 60 s, mean 28 pkts, 251941 payload bytes",
-        "record_id": "172.16.0.1-22-192.168.10.50-ssh_patator-20170704T1439",
-        "timestamp": "2017-07-04T14:39:00Z",
-        "source": "cicids"
-      },
-      {
-        "claim": "104 flows from 172.16.0.1 to 192.168.10.50:22 in 60 s, mean 28 pkts, 252005 payload bytes",
-        "record_id": "172.16.0.1-22-192.168.10.50-ssh_patator-20170704T1420",
-        "timestamp": "2017-07-04T14:20:00Z",
-        "source": "cicids"
       }
     ]
   },
@@ -144,18 +132,6 @@
       "claim": "106 flows from 172.16.0.1 to 192.168.10.50:22 in 60 s, mean 27 pkts, 251909 payload bytes",
       "record_id": "172.16.0.1-22-192.168.10.50-ssh_patator-20170704T1451",
       "timestamp": "2017-07-04T14:51:00Z",
-      "source": "cicids"
-    },
-    {
-      "claim": "106 flows from 172.16.0.1 to 192.168.10.50:22 in 60 s, mean 28 pkts, 251941 payload bytes",
-      "record_id": "172.16.0.1-22-192.168.10.50-ssh_patator-20170704T1439",
-      "timestamp": "2017-07-04T14:39:00Z",
-      "source": "cicids"
-    },
-    {
-      "claim": "104 flows from 172.16.0.1 to 192.168.10.50:22 in 60 s, mean 28 pkts, 252005 payload bytes",
-      "record_id": "172.16.0.1-22-192.168.10.50-ssh_patator-20170704T1420",
-      "timestamp": "2017-07-04T14:20:00Z",
       "source": "cicids"
     }
   ],
@@ -52689,10 +52665,10 @@
   ],
   "meta": {
     "engine": "order/0.1 (Jev + System 2)",
-    "runtime_ms": 4171,
+    "runtime_ms": 4474,
     "offline": true,
     "token_estimate": 2754,
-    "generated_at": "2026-11-28T17:09:46Z",
+    "generated_at": "2026-11-28T17:18:29Z",
     "jev_model": "jev-recorded-2026-11-28",
     "evidentiary": "recorded replay",
     "recorded_run": "docs/devpost.md (2026-11-28)"

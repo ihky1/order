@@ -19,7 +19,7 @@ SCENARIO = {
     "candidates": [
         {"id": "stall", "role": "true", "kinds": ["silent"], "description": "Requests stall silently."},
         {"id": "burst", "role": "distractor", "kinds": ["flow"], "description": "A backup burst saturates the link."},
-        {"id": "other", "role": "alternative", "kinds": [], "description": "Ordinary traffic."},
+        {"id": "other", "role": "alternative", "kinds": ["flow"], "description": "Ordinary traffic."},
     ],
     "evidence": ["s-1"],
     "noise": {"duplicates": 0.0, "skew_seconds": 0, "unrelated_incident": False, "background_kinds": ["flow"]},

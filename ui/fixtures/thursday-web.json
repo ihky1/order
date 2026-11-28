@@ -14521,10 +14521,10 @@
   ],
   "meta": {
     "engine": "order/0.1 (Jev + System 2)",
-    "runtime_ms": 2032,
+    "runtime_ms": 2176,
     "offline": true,
     "token_estimate": 2631,
-    "generated_at": "2026-11-28T17:09:56Z",
+    "generated_at": "2026-11-28T17:19:19Z",
     "jev_model": "jev-recorded-2026-11-28",
     "evidentiary": "recorded replay",
     "recorded_run": "docs/devpost.md (2026-11-28)"

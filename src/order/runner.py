@@ -20,7 +20,7 @@ from . import fetch
 from .adapters import cicids, logfile
 from .candidates import Hypothesis, generate, pool
 from .events import Event, by_record, timeline
-from .jev import JevClient, score_window
+from .jev import JevClient, build_questions
 from .noise import DEFAULT_SEED, make_noisy
 from .rank import (
     LAMBDA_RARITY,
@@ -615,7 +615,8 @@ def run_scenario(
         offline=offline,
         transport=jev_transport,
     )
-    body = score_window(jev, state["state"], hypotheses, scenario.obvious_explanation)
+    questions = build_questions(hypotheses, scenario.obvious_explanation)
+    body = jev.system_one(state["state"], questions)
     answers = body.get("answers", body) if isinstance(body, Mapping) else body
     if not isinstance(answers, Mapping):
         raise RunError("Jev returned no `answers` object")
