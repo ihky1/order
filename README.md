@@ -19,6 +19,13 @@ A dual-process pipeline:
 
 Planning stage — this repository currently contains the implementation plan, not the code.
 
+## Data
+
+Built on **CIC-IDS-2017** network flows, fetched from a
+[timestamped mirror](https://huggingface.co/datasets/bvk/CICIDS-2017) of the
+[original dataset](https://www.unb.ca/cic/datasets/ids-2017.html) — see
+[plan.md](plan.md#2-dataset--ground-truth) for the source repo, mirrors and slicing policy.
+
 ## Run
 
 Nothing to run yet. The reproducible run command will land here once Step 6 of the plan is done.
