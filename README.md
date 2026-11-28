@@ -42,8 +42,11 @@ The command prints exactly one JSON object — the same shape `python ui/serve.p
 serves and the UI validates at runtime. Errors go to stderr and are explicit
 (missing data, missing key, cache miss), never an empty board.
 
-**Live runs** (real Jev + System 2 calls) need `TYPESAFE_API_KEY` and
-`ORDER_LLM_API_KEY` in `.env` (see Configuration) and nothing else — drop `--offline`.
+**Live calls** happen only on a cache miss — a new scenario, changed options, a
+re-record. The commands above, and `order run` without `--offline`, are served
+from the committed caches when the payload matches, so the judge path needs no
+key at all. For the real Jev + System 2 calls, put `TYPESAFE_API_KEY` and
+`ORDER_LLM_API_KEY` in `.env` (see Configuration) and nothing else is needed.
 The three CIC scenarios ship their whole normalized day as
 `scenarios/<id>/events.jsonl` (regenerate with
 `python scripts/export_cic_scenarios.py` when `data/raw/` is present), so no

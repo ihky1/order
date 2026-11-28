@@ -206,6 +206,11 @@ python -m order.evaluate docs/demo/artifacts/jev-only
 python -m order.evaluate docs/demo/artifacts/full
 ```
 
+The committed artifact sets were recorded before #74 added `effect_at` to citation
+rows, so their aggregate reports `citation precedence 0/20` with 20 unstated
+claims; rerunning the demo on current code records the field (the full lane then
+reports 9/20, 11 unstated).
+
 - Both model layers replay from the committed caches (`data/cache/jev`,
   `data/cache/verify`): `py scripts/demo.py --offline` reproduces this capture
   without network access, from any working directory — the cache resolves

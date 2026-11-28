@@ -7,7 +7,7 @@ from pathlib import Path
 from order.env import load_dotenv
 from order.evaluate import shape_errors
 from order.jev import JevError
-from order.runner import RunError, list_scenarios, run_scenario, validate_result
+from order.runner import RunError, list_scenarios, load, load_events, run_scenario, validate_result
 
 SCENARIO = {
     "id": "demo",
@@ -351,6 +351,14 @@ def check_contract_files():
     assert py == js, f"only in contract.js: {sorted(js - py)}; only in Python: {sorted(py - js)}"
 
 
+def check_shipped_scenarios_have_events():
+    """#75: every shipped scenario loads its committed timeline, so a fresh clone needs no fetch."""
+    for card in list_scenarios():
+        scenario = load(card["id"])
+        events = load_events(scenario, offline=True)
+        assert events, f"{card['id']}: no committed events and no raw day in a fresh clone"
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as raw:
         tmp = Path(raw)
@@ -368,4 +376,5 @@ if __name__ == "__main__":
         check_missing_scenario(tmp)
         with tempfile.TemporaryDirectory() as inner:
             check_broken_row(Path(inner))
+    check_shipped_scenarios_have_events()
     print("runner: ok")
