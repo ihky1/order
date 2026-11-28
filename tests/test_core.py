@@ -173,6 +173,9 @@ def check_citations():
     assert validate_chain([Claim("boom", "r-missing")], events)
     after = [Claim("boom", "r-1", START - timedelta(minutes=1))]
     assert "comes after" in validate_chain(after, events)[0]
+    # #47: a claimed effect a second before the line that reports it is not an anachronism.
+    just_before = [Claim("boom", "r-1", START - timedelta(seconds=1))]
+    assert validate_chain(just_before, events) == []
     aware = parse_chain([{"claim": "boom", "record_id": "r-1", "effect_at": "2017-07-04T14:00:30Z"}])
     assert validate_chain(aware, events) == [], "an offset-aware effect_at must still compare"
     # An offset is read as wall-clock time, not converted: 14:05+03:00 is 14:05 in the timeline.

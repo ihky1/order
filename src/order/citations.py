@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Iterable, Sequence
 
 from .events import Event, by_record
@@ -58,15 +58,21 @@ def parse_chain(raw: object, where: str = "chain") -> tuple[Claim, ...]:
 
 
 def validate_chain(claims: Sequence[Claim], events: Iterable[Event]) -> list[str]:
-    """Empty list means every citation resolves and is ordered correctly."""
+    """Empty list means every citation resolves and is ordered correctly.
+
+    A cited record may sit up to a minute past the claimed effect: the reasoner can name the second
+    an effect began, which is legitimately just before the line that reports it (#47). Anything a
+    minute or more out is still an anachronism, and every cited record must resolve.
+    """
     index = by_record(events)
+    slack = timedelta(minutes=1)
     errors: list[str] = []
     for i, c in enumerate(claims):
         event = index.get(c.record_id)
         if event is None:
             errors.append(f"chain[{i}]: unknown record_id {c.record_id!r}")
             continue
-        if c.effect_at is not None and event.timestamp > c.effect_at:
+        if c.effect_at is not None and event.timestamp - c.effect_at >= slack:
             errors.append(
                 f"chain[{i}]: record {c.record_id!r} at {event.timestamp:%H:%M:%S} "
                 f"comes after the claimed effect at {c.effect_at:%H:%M:%S}"

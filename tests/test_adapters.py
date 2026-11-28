@@ -1,9 +1,11 @@
 """Self-checks for the data adapters. Run: uv run python tests/test_adapters.py"""
 import tempfile
+import zipfile
 from datetime import datetime
 from pathlib import Path
 
 from order.adapters.cicids import kind_for_label, load, parse_timestamp
+from order.adapters.hadoop import parse_app
 from order.adapters.logfile import FieldMap, load_all
 
 HEADER = (
@@ -77,6 +79,50 @@ def check_cicids_pipeline(tmp: Path):
     assert any(i.endswith("-benign-20170704T1400") for i in ids_b)  # benign flow aggregated under its label
 
 
+def check_hadoop(tmp: Path):
+    app = "application_1445182159119_0002"
+    archive = tmp / "Hadoop.zip"
+    container = (
+        "2015-10-19 14:26:28,867 WARN [main] org.apache.hadoop.mapred.YarnChild: "
+        "Exception running child : org.apache.hadoop.util.DiskChecker$DiskErrorException: no dir\n"
+        "java.io.IOException: no valid local directory\n"
+        "\tat org.apache.hadoop.util.DiskChecker.checkDir(DiskChecker.java:1)\n"
+        "2015-10-19 14:26:28,977 INFO [main] org.apache.hadoop.mapred.MapTask: Starting flush\n"
+        "a line that matches no log format\n"
+    )
+    with zipfile.ZipFile(archive, "w") as zf:
+        zf.writestr(f"{app}/container_1_0001_01_000001.log", container)
+        zf.writestr(
+            f"{app}/container_1_0001_01_000002.log",
+            "2015-10-19 14:26:29,000 INFO [main] org.apache.hadoop.mapred.MapTask: done\n",
+        )
+        # A second app attempt restarts container numbers at 000001, so ids must carry the attempt.
+        zf.writestr(
+            f"{app}/container_1_0001_02_000001.log",
+            "2015-10-19 14:32:15,000 INFO [main] org.apache.hadoop.mapred.MapTask: retry\n",
+        )
+
+    rows = parse_app(archive, app)
+    ids = [r["record_id"] for r in rows]
+    assert ids == [
+        "hdp-01-000001-00001",
+        "hdp-01-000001-00004",
+        "hdp-01-000002-00001",
+        "hdp-02-000001-00001",
+    ], ids
+    assert len(set(ids)) == len(ids), "a restart must not merge two containers' ids"
+    assert rows[0]["kind"] == "disk_error"
+    assert "no valid local directory" in rows[0]["message"], "the stack frame must survive"  # folded in
+    assert rows == sorted(rows, key=lambda r: r["timestamp"])
+
+    try:
+        parse_app(archive, "application_missing")
+    except ValueError as e:
+        assert "fetch --dataset hadoop" in str(e), e
+    else:
+        raise AssertionError("a missing application must raise, not return an empty list")
+
+
 def check_logfile_jsonl(tmp: Path):
     path = tmp / "checkout-api.jsonl"
     path.write_text(
@@ -126,6 +172,7 @@ if __name__ == "__main__":
         check_parse_timestamp()
         check_kind_for_label()
         check_cicids_pipeline(tmp)
+        check_hadoop(tmp)
         check_logfile_jsonl(tmp)
         check_logfile_csv(tmp)
     print("adapters: ok")

@@ -66,6 +66,11 @@ def render(
         # Rarest kinds first, so a one-off status line is not crowded out by the busiest kind.
         for indexes in sorted(missing.values(), key=len):
             keep.update(_even(indexes, PER_KIND)[: max_events - len(keep)])
+        # Shrinking the slice above can drop a kind the *first* slice covered by luck; the quota
+        # estimate never counted it. Top up the leftovers, rarest first (#47).
+        remaining = {k: [i for i in rest if window[i].kind == k] for k in kinds - {window[i].kind for i in keep}}
+        for indexes in sorted(remaining.values(), key=len):
+            keep.update(_even(indexes, PER_KIND)[: max_events - len(keep)])
         if max_events >= len(kinds):
             assert {window[i].kind for i in keep} == kinds, "every kind must keep an example"
 

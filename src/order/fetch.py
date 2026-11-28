@@ -1,10 +1,12 @@
-"""Fetch CIC-IDS-2017 day CSVs from the verified mirror (issue #2).
+"""Fetch public datasets into `data/raw/` (git-ignored); a rerun reuses what is already there.
 
-    python -m order fetch --day tuesday
+    python -m order fetch --day tuesday            # CIC-IDS-2017: one day's CSV
+    python -m order fetch --dataset hadoop         # LogHub Hadoop: MapReduce logs (scenario #47)
 
-Downloads `GeneratedLabelledFlows.zip` once, then extracts a single day on demand into
-`data/raw/` (git-ignored). Re-downloads are skipped when the file is already present.
-The dead UNB links and the timestamp-less `bvk` mirror are documented in `plan.md` §2.1.
+`--day` downloads `GeneratedLabelledFlows.zip` once, then extracts a single day on demand.
+`--dataset hadoop` downloads the 3.4 MB zip holding 48 MiB of container logs; the scenario's
+`generate.py` reads it without extracting. The dead UNB links and the timestamp-less `bvk`
+mirror are documented in `plan.md` §2.1.
 """
 
 from __future__ import annotations
@@ -17,6 +19,11 @@ from pathlib import Path
 MIRROR_URL = "https://huggingface.co/datasets/Mireu-Lab/CIC-IDS/resolve/main/ZIP/GeneratedLabelledFlows.zip"
 RAW_DIR = Path("data/raw")
 ZIP_PATH = RAW_DIR / "GeneratedLabelledFlows.zip"
+
+# LogHub Hadoop (issue #47): 394k MapReduce lines, 5 applications, three injected fault types,
+# labels in abnormal_label.txt. A second domain for the same core.
+HADOOP_URL = "https://zenodo.org/records/8196385/files/Hadoop.zip?download=1"
+HADOOP_ZIP = RAW_DIR / "Hadoop.zip"
 
 # day slug -> CSV member inside the zip
 DAYS: dict[str, str] = {
@@ -46,21 +53,19 @@ def _progress(done: int, total: int | None) -> None:
         print(f"\r  {done / (1 << 20):6.1f} MiB", end="", flush=True)
 
 
-def download_zip(force: bool = False, url: str = MIRROR_URL, raw_dir: str | Path = RAW_DIR) -> Path:
-    """Download the mirror zip once. Skips when the file already exists."""
-    raw_dir = Path(raw_dir)
-    zip_path = raw_dir / ZIP_PATH.name
-    raw_dir.mkdir(parents=True, exist_ok=True)
-    if zip_path.exists() and zip_path.stat().st_size > 0 and not force:
-        print(f"zip already present: {zip_path} ({zip_path.stat().st_size} bytes)")
-        return zip_path
+def _download(url: str, target: Path, *, force: bool = False) -> Path:
+    """Stream one URL to `target` via a .part file, checking the size; a rerun reuses the file."""
+    if target.exists() and target.stat().st_size > 0 and not force:
+        print(f"already present: {target} ({target.stat().st_size} bytes)")
+        return target
 
     print(f"downloading {url}")
+    target.parent.mkdir(parents=True, exist_ok=True)
     request = urllib.request.Request(url, headers={"User-Agent": "order-fetch/0.1"})
     with urllib.request.urlopen(request, timeout=120) as response:
         total = response.headers.get("Content-Length")
         total = int(total) if total else None
-        tmp = zip_path.with_suffix(".part")
+        tmp = target.with_suffix(".part")
         done = 0
         last_report = 0
         with tmp.open("wb") as out:
@@ -78,9 +83,20 @@ def download_zip(force: bool = False, url: str = MIRROR_URL, raw_dir: str | Path
     if total is not None and done != total:
         tmp.unlink(missing_ok=True)
         raise FetchError(f"truncated download: got {done} of {total} bytes")
-    tmp.replace(zip_path)
-    print(f"saved {zip_path}")
-    return zip_path
+    tmp.replace(target)
+    print(f"saved {target}")
+    return target
+
+
+def download_zip(force: bool = False, url: str = MIRROR_URL, raw_dir: str | Path = RAW_DIR) -> Path:
+    """Download the CIC-IDS mirror zip once. Skips when the file already exists."""
+    raw_dir = Path(raw_dir)
+    return _download(url, raw_dir / ZIP_PATH.name, force=force)
+
+
+def fetch_hadoop(force: bool = False, raw_dir: str | Path = RAW_DIR) -> Path:
+    """Download LogHub's Hadoop logs once (48 MiB of logs in a 3.4 MB zip); the converter reads them."""
+    return _download(HADOOP_URL, Path(raw_dir) / HADOOP_ZIP.name, force=force)
 
 
 def extract_day(day: str, force: bool = False, raw_dir: str | Path = RAW_DIR) -> Path:
@@ -130,11 +146,17 @@ def main(argv: list[str] | None = None) -> int:
     import argparse
 
     parser = argparse.ArgumentParser(prog="order fetch", description=__doc__)
-    parser.add_argument("--day", required=True, choices=sorted(DAYS))
+    parser.add_argument("--dataset", choices=("cicids", "hadoop"), default="cicids")
+    parser.add_argument("--day", choices=sorted(DAYS))
     parser.add_argument("--force", action="store_true", help="re-download / re-extract")
     args = parser.parse_args(argv)
     try:
-        fetch(args.day, force=args.force)
+        if args.dataset == "hadoop":
+            fetch_hadoop(force=args.force)
+        elif args.day is None:
+            parser.error("--day is required for the cicids dataset")
+        else:
+            fetch(args.day, force=args.force)
     except (FetchError, urllib.error.URLError) as e:
         print(f"fetch failed: {e}", file=sys.stderr)
         return 1

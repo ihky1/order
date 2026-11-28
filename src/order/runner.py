@@ -53,6 +53,7 @@ SOURCE_META: dict[str, tuple[str, str]] = {
     "deploy": ("Deploy history", "human"),
     "tickets": ("Support tickets", "human"),
     "sshd": ("sshd / auth", "host"),
+    "hadoop": ("Hadoop job log", "batch"),
 }
 
 DOMAIN_META: dict[str, tuple[str, str]] = {
