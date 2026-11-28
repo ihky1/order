@@ -25,7 +25,7 @@ class Candidate:
     id: str
     description: str
     role: str
-    kinds: tuple[str, ...] = ()
+    kinds: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -87,12 +87,21 @@ def parse(data: dict, where: str = "<scenario>") -> Scenario:
         role = str(_require(raw, "role", cw))
         if role not in ROLES:
             raise ScenarioError(f"{cw}.role: must be one of {sorted(ROLES)}, got {role!r}")
+        # kinds is required: without it a candidate gets rarity 0, can never be
+        # temporally refuted and can never be a discriminator - the anti-bias
+        # layer would switch itself off silently (issue #29).
+        raw_kinds = raw.get("kinds")
+        if not isinstance(raw_kinds, list) or not raw_kinds:
+            raise ScenarioError(f"{cw}.kinds: required, non-empty list of event kinds")
+        kinds = tuple(str(k) for k in raw_kinds)
+        if not all(kinds):
+            raise ScenarioError(f"{cw}.kinds: empty kind string")
         candidates.append(
             Candidate(
                 id=str(_require(raw, "id", cw)),
                 description=str(_require(raw, "description", cw)),
                 role=role,
-                kinds=tuple(str(k) for k in (raw.get("kinds") or [])),
+                kinds=kinds,
             )
         )
     if len({c.id for c in candidates}) != len(candidates):

@@ -9,7 +9,7 @@
       "description": "Deploy v1.9.2 (40 min before the incident) switched redis to volatile-ttl; mass evictions collapsed the hit ratio and cache misses flooded the payments API into rate limiting." },
     { "id": "provider_outage", "role": "distractor", "kinds": ["payment_error"],
       "description": "The payment provider is degraded and rejecting charges." },
-    { "id": "traffic_spike", "role": "alternative", "kinds": [],
+    { "id": "traffic_spike", "role": "alternative", "kinds": ["http_200", "http_5xx"],
       "description": "A marketing campaign sent a traffic surge that overloaded checkout." }
   ],
   "evidence": [

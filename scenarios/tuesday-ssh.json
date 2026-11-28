@@ -9,7 +9,7 @@
       "description": "Coordinated SSH brute force from one external host against 192.168.10.50:22 (5,897 labelled flows, 14:09-15:11)." },
     { "id": "user_typo", "role": "distractor", "kinds": ["flow"],
       "description": "One user repeatedly failing their own password." },
-    { "id": "expired_key", "role": "alternative", "kinds": [],
+    { "id": "expired_key", "role": "alternative", "kinds": ["auth_failure"],
       "description": "An expired client key rejecting logins." }
   ],
   "evidence": [

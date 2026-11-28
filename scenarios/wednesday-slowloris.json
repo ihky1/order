@@ -9,7 +9,7 @@
       "description": "Slow-read exhaustion (DoS slowloris / DoS Slowhttptest): thousands of near-idle connections at minimal bandwidth (11,289 labelled flows in 09:48-10:37)." },
     { "id": "backup_spike", "role": "distractor", "kinds": ["flow"],
       "description": "The backup job saturating the link with bulk traffic." },
-    { "id": "flash_crowd", "role": "alternative", "kinds": [],
+    { "id": "flash_crowd", "role": "alternative", "kinds": ["flow"],
       "description": "A sudden crowd of legitimate users overwhelming the web server." }
   ],
   "evidence": [

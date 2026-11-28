@@ -32,7 +32,7 @@ if it is not in here, the core does not see it.
 | `window` | ISO timestamps, `start < end` |
 | `obvious_explanation` | non-empty; the hypothesis a human would stop at |
 | `candidates` | unique `id`s; **exactly one** `role: "true"`; **≥1** `role: "distractor"`; rest `"alternative"` |
-| `candidates[].kinds` | optional; event `kind`s that support this cause — drives rarity and genericity in ranking |
+| `candidates[].kinds` | **required**, non-empty list; event `kind`s that support this cause. Drives rarity and genericity in ranking, temporal refutation and discriminators. Without it the anti-bias layer would switch itself off silently (rarity 0, nothing to refute), so the file is rejected |
 | `evidence` | ≥1 `record_id`; every id must resolve in the sources |
 | `noise` | optional; defaults `duplicates=0`, `skew_seconds=0`, `unrelated_incident=false` |
 
