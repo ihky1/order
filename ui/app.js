@@ -19,6 +19,9 @@ const $ = (selector) => document.querySelector(selector);
 
 const adapter = createAdapter(window.location.search);
 const drawer = createRecordDrawer($("#record-drawer"));
+// Spec, states table: upload is live-only. In mock mode it never becomes possible,
+// so it is gone before the first paint, not after the first refusal.
+if (adapter.mode !== "http") $("#upload-box").hidden = true;
 
 const ui = {
   board: $("#board"),
@@ -28,7 +31,6 @@ const ui = {
   source: $("#source"),
   noise: $("#noise"),
   distractor: $("#distractor"),
-  breakCitation: $("#break-citation"),
   run: $("#run"),
   runError: $("#run-error"),
   contractWarning: $("#contract-warning"),
@@ -39,6 +41,7 @@ const ui = {
   windowBody: $("#window-body"),
   windowCount: $("#window-count"),
   statusbar: $("#statusbar"),
+  uploadBox: $("#upload-box"),
 };
 
 let state = readState(window.location.search);
@@ -120,21 +123,26 @@ const showBanner = (banner, ...content) => {
 const renderStatus = (result) => {
   const illustrative = result.meta.illustrative || result.scenario.illustrative;
   // Titles keep the jargon honest (#49): each says what the number actually is, not what it sounds like.
+  // Noise/distractor state is not echoed here — the switches above already show it, and a chip
+  // that repeats a visible control is bloat. `breakCitation` has no switch any more (spec Screen 1:
+  // it is a `&break=1` dev flag), so it is surfaced only when it is actually on.
   const parts = [
     [result.meta.engine, "the pipeline that produced this answer"],
     [fmtMs(result.meta.runtime_ms), "wall-clock time of the whole run"],
     [result.meta.offline ? "offline replay" : "live run", "where the answers came from: recorded caches or a live model call"],
     ...(illustrative ? [["illustrative data", "a demo timeline, not production traffic"]] : []),
+    ...(result.options.breakCitation ? [["broken citation injected", "dev flag &break=1: one citation points at a record that does not exist"]] : []),
     [`${result.meta.token_estimate} tok`, "estimated size of the System 1 prompt (budget 2500 tokens)"],
     [`${plural(result.window.length, "event")} in window`, "rows on the board after the source and noise filters"],
-    [`noise ${result.options.noise ? "on" : "off"}`, "noise rows are background activity, not part of the incident"],
-    [`distractor ${result.options.distractor ? "on" : "off"}`, "the obvious-but-wrong explanation a human reaches for"],
     [adapter.mode === "http" ? `api ${adapter.endpoint}` : "mock fixtures", adapter.mode === "http" ? "results come from the core API" : "results come from recorded fixture files"],
   ];
   const chips = parts.map(([part, hint]) => el("span", { class: "status__item", title: hint }, part));
   chips[0].classList.add("status__item--strong");
   clear(ui.statusbar);
   ui.statusbar.append(...chips);
+  // Spec, states table: an upload is a live-pipeline feature — in mock mode or after an
+  // offline replay the box would only tease a refusal, so it stays out of the way.
+  ui.uploadBox.hidden = adapter.mode !== "http" || result.meta.offline;
 };
 
 const renderBanners = (result) => {
@@ -220,7 +228,6 @@ const syncControls = () => {
   ui.scenario.value = state.scenario;
   ui.noise.checked = state.noise;
   ui.distractor.checked = state.distractor;
-  ui.breakCitation.checked = state.breakCitation;
   ui.source.value = state.source;
 };
 
@@ -284,7 +291,6 @@ ui.scenario.addEventListener("change", (event) => update({ scenario: event.targe
 ui.source.addEventListener("change", (event) => update({ source: event.target.value }));
 ui.noise.addEventListener("change", (event) => update({ noise: event.target.checked }));
 ui.distractor.addEventListener("change", (event) => update({ distractor: event.target.checked }));
-ui.breakCitation.addEventListener("change", (event) => update({ breakCitation: event.target.checked }));
 
 $("#controls").addEventListener("submit", (event) => {
   event.preventDefault();

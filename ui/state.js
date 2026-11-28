@@ -31,7 +31,8 @@ export const readState = (search = "") => {
   return state;
 };
 
-export const writeState = (state) => {
+/** URL query for the state; module-private — `syncUrl` is the only writer. */
+const writeState = (state) => {
   const params = new URLSearchParams();
   if (state.scenario) params.set("scenario", state.scenario);
   if (state.source && state.source !== "all") params.set("source", state.source);
@@ -54,16 +55,4 @@ export const syncUrl = (state) => {
   new URLSearchParams(writeState(state).replace(/^\?/, "")).forEach((value, key) => params.set(key, value));
   const query = params.toString();
   window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
-};
-
-export const describeState = (state, scenarios = []) => {
-  const scenario = scenarios.find((item) => item.id === state.scenario);
-  const parts = [
-    scenario ? scenario.label : state.scenario || "no scenario",
-    state.source === "all" ? "all sources" : `source: ${state.source}`,
-    `noise ${state.noise ? "on" : "off"}`,
-    `distractor ${state.distractor ? "on" : "off"}`,
-  ];
-  if (state.breakCitation) parts.push("injected broken citation");
-  return parts.join(" · ");
 };

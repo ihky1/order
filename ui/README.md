@@ -18,8 +18,8 @@ Then open <http://127.0.0.1:8765/>.
 | #19 wire to real pipeline output | done | `adapters/`, `serve.py` (`/api/scenarios`, `/api/run`) |
 | #31 fixtures vs demo story | done | `fixtures/`, `illustrative` badge in `app.js` |
 | #44 Jev's window-level answers on the board | done | `components/noul.js`, `noul` in the contract, caveat in panel 03 |
-| #48 guided first run | done | `components/guide.js`, `#guide` strip |
-| #49 plain-language tooltips | done | `title` attrs in `candidates.js`, `app.js`, legend line |
+| #48 guided first run | done | `components/guide.js` — one dismissible line, hover spotlights the panel |
+| #49 plain-language tooltips | done | `title` attrs in `candidates.js`/switches; the legend sentence lives in the window header |
 | #50 bring your own incident | done | `#upload-box`, `adapters/*.js upload()`, `serve.py /api/upload`, `src/order/custom.py` |
 | #51 permalink, trust badge, layout check | done | `#copy-link`, `renderCitationSummary`, "Known gaps" below |
 
@@ -41,10 +41,12 @@ citations) runs unchanged. No truth is invented; the result is labeled
 
 Uploads need the **live** pipeline (`python ui/serve.py --live`, board with
 `?api=1`) because user data has no recorded caches to replay; an offline server
-refuses `/api/upload` with that reason. A broken row fails the upload with its
-line number — a silently partial analysis is worse than a named error. The
-shipped `sample-incident.csv` (93 rows: a deploy everyone blames, a redis
-eviction burst nobody noticed) is one click away via **Use sample file**.
+refuses `/api/upload` with that reason. The box is hidden entirely in mock mode
+and after an offline replay — it would only tease a refusal. A broken row fails
+the upload with its line number — a silently partial analysis is worse than a
+named error. The shipped `sample-incident.csv` (93 rows: a deploy everyone
+blames, a redis eviction burst nobody noticed) is one click away via
+**Use sample file**.
 
 ## The seam: one adapter, one contract
 
@@ -141,7 +143,9 @@ incident, so it carries `"illustrative": true` and the UI renders an
 hard-coded exception.
 
 Dev flag `break citation` (`&break=1`) appends a citation to a record that does
-not exist, to exercise the #19 error path.
+not exist, to exercise the #19 error path. It is URL-only by design (spec,
+Screen 1): the header carries demo controls, not dev flags, and the status bar
+gains a "broken citation injected" chip only while it is on.
 
 ### Citations back to raw rows
 

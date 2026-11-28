@@ -33,20 +33,15 @@
             <option value="all">all sources</option>
           </select>
         </label>
-        <label class="switch">
+        <label class="switch" title="Noise rows are background activity, not part of the incident">
           <input type="checkbox" id="noise" checked />
           <span class="switch__track" aria-hidden="true"></span>
           <span class="switch__text">noise</span>
         </label>
-        <label class="switch">
+        <label class="switch" title="The obvious-but-wrong explanation a human reaches for">
           <input type="checkbox" id="distractor" checked />
           <span class="switch__track" aria-hidden="true"></span>
           <span class="switch__text">distractor</span>
-        </label>
-        <label class="switch switch--dev" title="Dev only: inject a citation to a record that does not exist">
-          <input type="checkbox" id="break-citation" />
-          <span class="switch__track" aria-hidden="true"></span>
-          <span class="switch__text">break citation</span>
         </label>
         <button type="button" class="btn" id="copy-link" title="Copy the current board state — scenario and toggles included — as a URL">Copy link</button>
         <button type="button" class="btn" id="how" hidden title="Replay the three-step intro">How it works</button>
@@ -73,9 +68,8 @@
           <button type="submit" class="btn btn--run" id="upload-run">Run my incident</button>
           <p class="upload__status" id="upload-status" role="status" hidden></p>
           <p class="upload__note">
-            Needs the live pipeline: <code>python ui/serve.py --live</code> and <code>?api=1</code> — user data has no
-            recorded caches to replay. Columns: <code>timestamp, source, entity, kind, message, record_id</code>
-            (<a href="./sample-incident.csv" download>sample file</a>). ISO timestamps, no offsets; max 5000 rows.
+            Needs the live pipeline — <code>python ui/serve.py --live</code> + <code>?api=1</code>. Columns:
+            <code>timestamp, source, entity, kind, message, record_id</code> (<a href="./sample-incident.csv" download>sample</a>).
           </p>
         </form>
       </details>
@@ -85,11 +79,6 @@
       <div class="banner banner--error" id="run-error" role="alert" hidden></div>
       <div class="banner banner--warn" id="contract-warning" role="status" hidden></div>
       <div class="banner banner--error" id="citation-warning" role="alert" hidden></div>
-
-      <p class="legend">
-        System 1 (Jev) scores every candidate on the whole window in one cached call; System 2 then
-        tries to falsify the leader and must cite records you can open.
-      </p>
 
       <section class="board" id="board" aria-label="Diagnostic board">
         <article class="panel panel--obvious">
@@ -123,14 +112,14 @@
       <details class="window">
         <summary class="window__summary">
           <span id="window-count">Failure window</span>
-          <span class="window__hint">normalized timeline · click any row for the raw record</span>
+          <span class="window__legend">System 1 (Jev) scores every candidate on the whole window in one cached call; System 2 tries to falsify the leader and must cite records you can open.</span>
         </summary>
         <div class="window__body" id="window-body"></div>
       </details>
 
       <footer class="status" id="statusbar" role="status" aria-live="polite"></footer>
       <p class="hints">
-        <kbd>R</kbd> rerun · <kbd>Esc</kbd> close record · selection lives in the URL
+        <kbd>R</kbd> rerun · <kbd>Esc</kbd> close record
       </p>
     </main>
 
