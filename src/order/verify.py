@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Callable, Sequence
 
 from .citations import CitationError, Claim, parse_chain, validate_chain
-from .events import Event
+from .events import Event, by_record
 from .rank import Ranked
 from .scenario import Scenario
 from .state import render
@@ -33,6 +33,7 @@ class Verification:
     confidence: float
     rejected: tuple[str, ...]
     claims: tuple[Claim, ...]
+    discriminator: str | None = None
 
     @property
     def explained(self) -> bool:
@@ -42,22 +43,31 @@ class Verification:
 VERDICTS = {"confirmed", "rejected"}
 
 
-def build_messages(scenario: Scenario, ranked: Sequence[Ranked], events: Sequence[Event]) -> list[dict]:
+def build_messages(scenario: Scenario, ranked: Sequence[Ranked], events: Sequence[Event]) -> tuple[list[dict], dict[str, str]]:
     window = render(scenario, tuple(events), scenario.evidence)
     candidates = "\n".join(
         f"- {r.id}: p={r.p:.2f}, rarity={r.rarity:.2f}, genericity={r.genericness:.2f}"
         for r in ranked[:MAX_CANDIDATES]
     )
     timing = "\n".join(window["state"]["events"])
-    return [
+    refutations = [f"- {r.id}: {r.refuted}" for r in ranked if r.refuted]
+    findings = "\n".join(refutations) if refutations else "- none"
+    messages = [
         {
             "role": "system",
             "content": (
-                "You are a root-cause analyst. State the obvious hypothesis, try to falsify it, "
-                "then test the alternatives against the evidence. Return JSON only:\n"
+                "You are a root-cause analyst. Candidates are listed in ranked order, best first. "
+                "State the obvious hypothesis and try to falsify it.\n"
+                "Return JSON only:\n"
                 '{"hypothesis_id": str, "verdict": "confirmed"|"rejected", "confidence": 0..1, '
-                '"rejected": [str], "chain": [{"claim": str, "record_id": str, "effect_at": ISO8601}]}\n'
-                "Every claim must cite a record_id from the timeline. No prose outside the JSON."
+                '"rejected": [str], "discriminator": str|null, '
+                '"chain": [{"claim": str, "record_id": str, "effect_at": ISO8601}]}\n'
+                "Each timeline line starts with a bracketed number. `record_id` and `discriminator` "
+                "must be such a number copied from the timeline.\n"
+                "Only pick a candidate other than the first-ranked one if one timeline event is "
+                "unexplained by the first and explained by your pick; that event is `discriminator`. "
+                "If nothing discriminates them, `hypothesis_id` must be the first-ranked candidate "
+                "and `discriminator` null. No prose outside the JSON."
             ),
         },
         {
@@ -66,10 +76,12 @@ def build_messages(scenario: Scenario, ranked: Sequence[Ranked], events: Sequenc
                 f"Window: {window['state']['window']}\n"
                 f"Obvious explanation: {scenario.obvious_explanation}\n"
                 f"Candidates:\n{candidates}\n\n"
-                f"Timeline ({window['shown']} of {window['total']} events):\n{timing}"
+                f"Mechanical timing check (cannot be overridden):\n{findings}\n\n"
+                f"Timeline ({window['shown']} of {window['total']} events, numbered by position):\n{timing}"
             ),
         },
     ]
+    return messages, window["id_map"]
 
 
 def _http_chat(messages: list[dict], base_url: str, api_key: str, model: str, timeout: float) -> str:
@@ -148,13 +160,73 @@ def parse_verification(data: dict, ranked: Sequence[Ranked]) -> Verification:
         claims = parse_chain(data.get("chain"))
     except CitationError as e:
         raise VerificationError(str(e)) from None
+    discriminator = data.get("discriminator")
+    if discriminator in ("", "null"):
+        discriminator = None
     return Verification(
         hypothesis_id=hypothesis_id,
         verdict=verdict,
         confidence=confidence,
         rejected=tuple(str(r) for r in rejected),
         claims=claims,
+        discriminator=None if discriminator is None else str(discriminator),
     )
+
+
+def _translate(verification: Verification, id_map: dict[str, str]) -> Verification:
+    """Bracketed timeline numbers -> real record ids. Anything not a number is left as-is."""
+    claims = tuple(
+        Claim(c.text, id_map.get(c.record_id, c.record_id), c.effect_at) for c in verification.claims
+    )
+    discriminator = verification.discriminator
+    return Verification(
+        hypothesis_id=verification.hypothesis_id,
+        verdict=verification.verdict,
+        confidence=verification.confidence,
+        rejected=verification.rejected,
+        claims=claims,
+        discriminator=None if discriminator is None else id_map.get(discriminator, discriminator),
+    )
+
+
+def _check_override(verification: Verification, ranked: Sequence[Ranked], events: Sequence[Event]) -> None:
+    """Bias guard: leaving the top-ranked candidate needs an event the top cannot explain.
+
+    "Explains" is the candidate's declared `kinds`: a discriminator must be an event whose kind the
+    pick covers and the top-ranked candidate does not. The reasoner cannot just assert separation.
+    """
+    if not ranked or verification.hypothesis_id == ranked[0].id:
+        return
+    top = ranked[0]
+    pick = next(r for r in ranked if r.id == verification.hypothesis_id)
+    if verification.discriminator is None:
+        raise VerificationError(
+            f"{pick.id!r} is not the top-ranked {top.id!r}; "
+            "overriding the ranking requires a `discriminator` event id from the timeline"
+        )
+    event = by_record(events).get(verification.discriminator)
+    if event is None:
+        raise VerificationError(f"discriminator {verification.discriminator!r} is not in the timeline")
+    if event.kind not in pick.kinds:
+        raise VerificationError(
+            f"discriminator {verification.discriminator!r} is a {event.kind!r} event, "
+            f"which {pick.id!r} does not cover (it covers {list(pick.kinds)})"
+        )
+    if event.kind in top.kinds:
+        raise VerificationError(
+            f"discriminator {verification.discriminator!r} is a {event.kind!r} event, "
+            f"which the top-ranked {top.id!r} already covers — it does not discriminate"
+        )
+    # shortcut: proves the top does not cover this event, not that the pick is the only cause.
+    # Upgrade to per-candidate predicted-vs-observed checks if scenario authors need it.
+
+
+def _check_refuted(verification: Verification, ranked: Sequence[Ranked]) -> None:
+    pick = next((r for r in ranked if r.id == verification.hypothesis_id), None)
+    if pick is not None and pick.refuted:
+        raise VerificationError(
+            f"{pick.id!r} is temporally impossible in this window: {pick.refuted}"
+        )
 
 
 def verify(
@@ -164,15 +236,18 @@ def verify(
     llm: LLMClient,
     attempts: int = 2,
 ) -> Verification:
-    messages = build_messages(scenario, ranked, events)
+    messages, id_map = build_messages(scenario, ranked, events)
     last_error = ""
     for attempt in range(attempts):
         answer = llm.chat(messages)
         try:
             verification = parse_verification(_parse_json(answer), ranked)
+            verification = _translate(verification, id_map)
             errors = validate_chain(verification.claims, events)
             if errors:
                 raise VerificationError("; ".join(errors))
+            _check_override(verification, ranked, events)
+            _check_refuted(verification, ranked)
             return verification
         except VerificationError as e:
             last_error = str(e)

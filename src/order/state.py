@@ -13,9 +13,9 @@ MAX_MESSAGE = 160
 TOKEN_BUDGET = 1500
 
 
-def _line(e: Event) -> str:
+def _line(n: int, e: Event) -> str:
     message = e.message if len(e.message) <= MAX_MESSAGE else e.message[: MAX_MESSAGE - 1] + "…"
-    return f"{e.timestamp:%H:%M:%S} [{e.source}] {e.entity}: {message}"
+    return f"[{n}] {e.timestamp:%H:%M:%S} [{e.source}] {e.entity}: {message}"
 
 
 def render(
@@ -38,20 +38,24 @@ def render(
     elif len(window) <= max_events:
         keep.update(range(len(window)))
 
-    chosen = [window[i] for i in sorted(keep)]
+    chosen = sorted(keep)
     counts: dict[str, int] = {}
     for e in window:
         counts[e.kind] = counts.get(e.kind, 0) + 1
 
+    # Models copy short numbers reliably but invent long record ids; the number in brackets is
+    # the only citation the reasoner ever sees, and it maps back here.
+    id_map = {str(i + 1): e.record_id for i, e in enumerate(window)}
     state = {
         "window": f"{scenario.start:%Y-%m-%d %H:%M} → {scenario.end:%Y-%m-%d %H:%M}",
         "event_counts": dict(sorted(counts.items(), key=lambda kv: -kv[1])),
-        "events": [_line(e) for e in chosen],
+        "events": [_line(i + 1, window[i]) for i in chosen],
         "obvious_explanation": scenario.obvious_explanation,
     }
     tokens = len(json.dumps(state, ensure_ascii=False)) // 4
     return {
         "state": state,
+        "id_map": id_map,
         "shown": len(chosen),
         "total": len(window),
         "truncated": len(chosen) < len(window),

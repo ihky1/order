@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Iterable, Sequence
 
 from .events import Event, by_record
@@ -24,9 +24,13 @@ def _effect_at(value: object, where: str) -> datetime | None:
     if value in (None, ""):
         return None
     try:
-        return datetime.fromisoformat(str(value))
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
     except ValueError:
         raise CitationError(f"{where}.effect_at: not an ISO timestamp: {value!r}") from None
+    # Timeline timestamps are naive; normalise an offset-aware answer to UTC-naive so they compare.
+    if parsed.tzinfo is not None:
+        parsed = parsed.astimezone(timezone.utc).replace(tzinfo=None)
+    return parsed
 
 
 def parse_chain(raw: object, where: str = "chain") -> tuple[Claim, ...]:

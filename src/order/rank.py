@@ -12,6 +12,8 @@ from .events import Event
 LAMBDA_RARITY = 0.3
 MU_GENERICNESS = 1.0
 P_FLOOR = 1e-6
+REFUTE_PENALTY = 5.0
+MIN_REFUTE_GAP_SECONDS = 60
 
 
 @dataclass(frozen=True)
@@ -21,6 +23,8 @@ class Ranked:
     rarity: float
     genericness: float
     score: float
+    kinds: tuple[str, ...] = ()
+    refuted: str | None = None
 
 
 def _stats(kinds: tuple[str, ...], counts: dict[str, int], total: int) -> tuple[float, float]:
@@ -31,6 +35,34 @@ def _stats(kinds: tuple[str, ...], counts: dict[str, int], total: int) -> tuple[
     return rarity, genericness
 
 
+def temporal_refutations(
+    hypotheses: Sequence[Hypothesis], events: Iterable[Event]
+) -> dict[str, str]:
+    """Candidates whose evidence is over before another candidate's evidence begins.
+
+    Complete temporal separation means the cause cannot produce the later events, whatever the
+    story says. This is the mechanical anti-bias check; it needs no domain knowledge.
+    """
+    event_list = list(events)
+    spans: dict[str, tuple] = {}
+    for h in hypotheses:
+        stamps = [e.timestamp for e in event_list if e.kind in h.kinds]
+        if stamps:
+            spans[h.id] = (min(stamps), max(stamps))
+
+    refuted: dict[str, str] = {}
+    for h_id, (_, h_end) in spans.items():
+        for other_id, (other_start, _) in spans.items():
+            gap = (other_start - h_end).total_seconds()
+            if h_id != other_id and gap >= MIN_REFUTE_GAP_SECONDS:
+                refuted[h_id] = (
+                    f"its evidence ends at {h_end:%H:%M}, before {other_id!r} evidence starts "
+                    f"at {other_start:%H:%M} — it cannot produce those events"
+                )
+                break
+    return refuted
+
+
 def rank(
     hypotheses: Sequence[Hypothesis],
     probabilities: dict[str, float],
@@ -38,23 +70,28 @@ def rank(
     lam: float = LAMBDA_RARITY,
     mu: float = MU_GENERICNESS,
 ) -> list[Ranked]:
+    event_list = list(events)
     counts: dict[str, int] = {}
     total = 0
-    for e in events:
+    for e in event_list:
         counts[e.kind] = counts.get(e.kind, 0) + 1
         total += 1
 
+    refuted = temporal_refutations(hypotheses, event_list)
     ranked = []
     for h in hypotheses:
         p = max(float(probabilities.get(h.id, 0.0)), P_FLOOR)
         rarity, genericness = _stats(h.kinds, counts, total)
+        reason = refuted.get(h.id)
         ranked.append(
             Ranked(
                 id=h.id,
                 p=p,
                 rarity=rarity,
                 genericness=genericness,
-                score=log(p) + lam * rarity - mu * genericness,
+                score=log(p) + lam * rarity - mu * genericness - (REFUTE_PENALTY if reason else 0.0),
+                kinds=h.kinds,
+                refuted=reason,
             )
         )
     return sorted(ranked, key=lambda r: (-r.score, r.id))

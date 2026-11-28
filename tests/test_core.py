@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from order.candidates import generate, pool
-from order.citations import Claim, validate_chain
+from order.citations import Claim, parse_chain, validate_chain
 from order.events import Event, MissingEvidence, resolve, timeline
 from order.jev import JevClient, JevError, build_questions
 from order.rank import Ranked, promote, rank, too_easy
@@ -80,6 +80,9 @@ def check_state(scenario, events):
     assert out["estimated_tokens"] > 0 and out["over_budget"] is False
     text = "\n".join(out["state"]["events"])
     assert "tls handshake stalled #0" in text and "burst event 0" in text
+    numbers = [line.split("]")[0].lstrip("[") for line in out["state"]["events"]]
+    assert all(n in out["id_map"] for n in numbers), "every line must be citable by its bracket"
+    assert {"silent-0", "burst-0"} <= set(out["id_map"].values())
     assert out["state"]["event_counts"]["burst"] == 100
 
 
@@ -87,7 +90,8 @@ def check_rank(scenario, events):
     hypotheses = pool(scenario, events, generate(events))
     ranked = rank(hypotheses, PROBS, events)
     assert ranked[0].id == "hidden", [(r.id, round(r.score, 2)) for r in ranked]
-    assert ranked[-1].id == "other", [(r.id, round(r.score, 2)) for r in ranked]
+    assert ranked[-1].id == "obvious", [(r.id, round(r.score, 2)) for r in ranked]
+    assert ranked[-1].refuted, "a burst that ends before the stalls begin cannot be the cause"
     promoted = too_easy(0.95, ranked)
     assert promoted == "hidden", promoted
     assert too_easy(0.2, ranked) is None
@@ -102,6 +106,8 @@ def check_citations():
     assert validate_chain([Claim("boom", "r-missing")], events)
     after = [Claim("boom", "r-1", START - timedelta(minutes=1))]
     assert "comes after" in validate_chain(after, events)[0]
+    aware = parse_chain([{"claim": "boom", "record_id": "r-1", "effect_at": "2017-07-04T14:00:30Z"}])
+    assert validate_chain(aware, events) == [], "an offset-aware effect_at must still compare"
 
 
 def check_jev():
@@ -132,15 +138,85 @@ def check_jev():
             raise AssertionError("offline miss must raise")
 
 
-def _answer(hypothesis_id="hidden", record_id="silent-0"):
+def _answer(hypothesis_id="hidden", record_id="silent-0", discriminator=None):
     return json.dumps({
         "hypothesis_id": hypothesis_id,
         "verdict": "confirmed",
         "confidence": 0.8,
         "rejected": ["obvious"],
+        "discriminator": discriminator,
         "chain": [{"claim": "Silence precedes the burst", "record_id": record_id,
                    "effect_at": "2017-07-04T14:30:00"}],
     })
+
+
+def check_bias_guard(scenario, events):
+    ranked = rank(pool(scenario, events, generate(events)), PROBS, events)
+    assert ranked[0].id == "hidden"
+
+    try:
+        verify(scenario, ranked, events, LLMClient(transport=lambda *a: _answer(hypothesis_id="other")))
+    except VerificationError as e:
+        assert "discriminator" in str(e)
+    else:
+        raise AssertionError("overriding the top-ranked candidate without evidence must fail")
+
+    ok = verify(
+        scenario, ranked, events,
+        LLMClient(transport=lambda *a: _answer(hypothesis_id="other", discriminator="flow-0")),
+    )
+    assert ok.hypothesis_id == "other" and ok.discriminator == "flow-0"
+
+    try:
+        verify(
+            scenario, ranked, events,
+            LLMClient(transport=lambda *a: _answer(hypothesis_id="other", discriminator="ghost")),
+        )
+    except VerificationError as e:
+        assert "not in the timeline" in str(e)
+    else:
+        raise AssertionError("a discriminator that does not exist must fail")
+
+    try:
+        verify(
+            scenario, ranked, events,
+            LLMClient(transport=lambda *a: _answer(hypothesis_id="other", discriminator="silent-0")),
+        )
+    except VerificationError as e:
+        assert "does not cover" in str(e), str(e)
+    else:
+        raise AssertionError("citing an event the pick does not explain must fail")
+
+    # The distractor's evidence is fully over before the stalls start, so no story can save it.
+    try:
+        verify(
+            scenario, ranked, events,
+            LLMClient(transport=lambda *a: _answer(hypothesis_id="obvious", discriminator="burst-0")),
+        )
+    except VerificationError as e:
+        assert "temporally impossible" in str(e), str(e)
+    else:
+        raise AssertionError("a temporally refuted candidate must not be confirmable")
+
+
+def check_refutation_threshold():
+    from order.candidates import Hypothesis
+    from order.rank import temporal_refutations
+
+    burst = Hypothesis("spike", "backup burst", ("burst",), (), 10)
+    stall = Hypothesis("stall", "stalls", ("silent",), (), 3)
+    t0 = START
+    events = [
+        Event(t0, "f", "s", "burst", "burst", "b-0"),
+        Event(t0 + timedelta(seconds=1), "f", "s", "silent", "stall", "s-0"),
+    ]
+    assert temporal_refutations([burst, stall], events) == {}, "a 1-second gap is not separation"
+    events.append(Event(t0 + timedelta(minutes=5), "f", "s", "silent", "stall", "s-1"))
+    assert temporal_refutations([burst, stall], events) == {}, "burst started before the stall too"
+    later = [Event(t0, "f", "s", "burst", "burst", "b-0"),
+             Event(t0 + timedelta(minutes=5), "f", "s", "silent", "stall", "s-0")]
+    refuted = temporal_refutations([burst, stall], later)
+    assert "spike" in refuted and "stall" not in refuted, refuted
 
 
 def check_verify(scenario, events):
@@ -149,6 +225,12 @@ def check_verify(scenario, events):
 
     ok = verify(scenario, ranked, events, LLMClient(transport=lambda *a: _answer()))
     assert ok.hypothesis_id == "hidden" and ok.explained and len(ok.claims) == 1
+
+    # The reasoner cites the bracketed timeline number; it must come back as a real record id.
+    id_map = render(scenario, events, scenario.evidence)["id_map"]
+    number = next(n for n, rid in id_map.items() if rid == "silent-0")
+    translated = verify(scenario, ranked, events, LLMClient(transport=lambda *a: _answer(record_id=number)))
+    assert translated.claims[0].record_id == "silent-0", translated.claims[0]
 
     replies = [_answer(record_id="ghost"), _answer()]
     retried = verify(scenario, ranked, events, LLMClient(transport=lambda *a: replies.pop(0)))
@@ -173,4 +255,6 @@ if __name__ == "__main__":
     check_citations()
     check_jev()
     check_verify(scenario, events)
+    check_bias_guard(scenario, events)
+    check_refutation_threshold()
     print("core: ok")
