@@ -73,6 +73,16 @@ def check_candidates(events, scenario):
     assert [h.id for h in hypotheses] == ["hidden", "obvious", "other"], [h.id for h in hypotheses]
     assert all(h.seed for h in hypotheses)
 
+    many = [
+        Event(START, "f", f"entity-{i}", "flow", "ok", f"e{i}-{j}")
+        for i in range(30)
+        for j in range(5)
+    ]
+    capped = generate(many)
+    assert len(capped) == 12, len(capped)
+    assert all(h.burst == 5 for h in capped)
+    assert [h.id for h in capped] == sorted(h.id for h in capped), "ties break by id, deterministically"
+
 
 def check_state(scenario, events):
     out = render(scenario, events, scenario.evidence, max_events=5)

@@ -28,8 +28,13 @@ def _describe(kind: str, entity: str) -> str:
     return f"{kind.replace('_', ' ')} affecting {entity}"
 
 
-def generate(events: Iterable[Event], min_support: int = 3, max_support_ids: int = 50) -> tuple[Hypothesis, ...]:
-    """Bursts of one kind on one entity, most frequent first."""
+def generate(
+    events: Iterable[Event],
+    min_support: int = 3,
+    max_support_ids: int = 50,
+    limit: int = 12,
+) -> tuple[Hypothesis, ...]:
+    """Bursts of one kind on one entity, most frequent first, capped at `limit`."""
     buckets: dict[tuple[str, str], list[str]] = {}
     for e in events:
         buckets.setdefault((e.kind, e.entity), []).append(e.record_id)
@@ -44,7 +49,7 @@ def generate(events: Iterable[Event], min_support: int = 3, max_support_ids: int
         for (kind, entity), ids in buckets.items()
         if len(ids) >= min_support
     ]
-    return tuple(sorted(found, key=lambda h: (-h.burst, h.id)))
+    return tuple(sorted(found, key=lambda h: (-h.burst, h.id))[:limit])
 
 
 def _seed(c: Candidate) -> Hypothesis:
