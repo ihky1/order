@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-28T20:29:32Z",
+  "generated_at": "2026-11-28T20:34:24Z",
   "mode": "offline replay",
   "floors_pass": true,
   "baseline": {
@@ -29,7 +29,7 @@
       "citations_preceded": 9,
       "citations_unstated": 0,
       "tokens": 1864,
-      "runtime_ms": 3,
+      "runtime_ms": 2,
       "obvious_top1": false,
       "floors": []
     },
@@ -52,7 +52,7 @@
       "citations_preceded": 5,
       "citations_unstated": 0,
       "tokens": 2614,
-      "runtime_ms": 7,
+      "runtime_ms": 8,
       "obvious_top1": false,
       "floors": []
     },

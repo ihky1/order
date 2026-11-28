@@ -189,6 +189,8 @@ PROMO_SCENARIO = {
         {"id": "generic", "role": "distractor", "kinds": ["flow"], "description": "Ordinary traffic."},
     ],
     "evidence": ["r-1"],
+    # routine flow lines are background here, so the rare fault has no other failing kind to cite
+    "noise": {"background_kinds": ["flow"]},
 }
 
 # 7 routine events + 2 rare ones: the generic cause scores higher, the rare one must still win.

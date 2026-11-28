@@ -35,7 +35,7 @@ if it is not in here, the core does not see it.
 | `window` | ISO timestamps, `start < end` |
 | `obvious_explanation` | non-empty; the hypothesis a human would stop at |
 | `candidates` | unique `id`s; **exactly one** `role: "true"` (zero allowed when `honest_no_cause` is true, #68); **≥1** `role: "distractor"`; rest `"alternative"` |
-| `candidates[].kinds` | **required**, non-empty list; event `kind`s that support this cause. Drives rarity and genericity in ranking, temporal refutation and discriminators. Without it the anti-bias layer would switch itself off silently (rarity 0, nothing to refute), so the file is rejected |
+| `candidates[].kinds` | **required**, non-empty list; event `kind`s that support this cause. Drives rarity and genericity in ranking, temporal refutation and discriminators. Without it the anti-bias layer would switch itself off silently (rarity 0, nothing to refute), so the file is rejected. A `confirmed` chain must also cite at least one event of another failing kind, so a cause's own lines cannot confirm themselves (#76) |
 | `evidence` | ≥1 `record_id`; every id must resolve in the sources |
 | `noise` | optional; defaults `duplicates=0`, `skew_seconds=0`, `unrelated_incident=false`, `background_kinds=[]` |
 | `noise.background_kinds` | event `kind`s that are background traffic (benign flows, 200s); the `--noise off` view hides them |

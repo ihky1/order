@@ -59,7 +59,11 @@ def json_dumps_verdict():
             "confidence": 0.83,
             "rejected": ["obvious-blame"],
             "discriminator": None,
-            "chain": [{"claim": "The timeouts start with the burst.", "record_id": "u-4"}],
+            "chain": [
+                {"claim": "The timeouts start with the burst.", "record_id": "u-4"},
+                # #76: one row outside the timeout kind; timeouts alone would be circular.
+                {"claim": "Traffic still reached the API while calls timed out.", "record_id": "u-3"},
+            ],
         }
     )
 

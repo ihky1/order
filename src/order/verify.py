@@ -13,6 +13,7 @@ from typing import Callable, Sequence
 
 from .citations import CitationError, Claim, parse_chain, validate_chain
 from .events import Event, by_record
+from .noise import UNRELATED_KIND
 from .rank import Ranked
 from .scenario import Scenario
 from .state import render
@@ -332,6 +333,46 @@ def _check_refuted(verification: Verification, ranked: Sequence[Ranked]) -> None
         )
 
 
+def _check_effect(
+    verification: Verification,
+    ranked: Sequence[Ranked],
+    events: Sequence[Event],
+    scenario: Scenario,
+) -> None:
+    """A confirmation must cite at least one effect the picked cause does not itself emit (#76).
+
+    The cause's own lines prove the cause happened; they say nothing about what followed, so a
+    chain of only those kinds is circular and is refused. Background and injected `unrelated`
+    kinds are not evidence, so they do not count as the required effect. When the window's only
+    failing kinds are the pick's own (a symptom that is its own kind, e.g. auth failures or disk
+    errors), there is no effect to demand and the guard steps aside.
+    """
+    if verification.verdict != "confirmed":
+        return
+    pick = next((r for r in ranked if r.id == verification.hypothesis_id), None)
+    if pick is None:
+        return
+    failing = {
+        event.kind
+        for event in events
+        if event.kind not in pick.kinds
+        and event.kind not in scenario.background_kinds
+        and event.kind != UNRELATED_KIND
+        and event.source != "unrelated"
+    }
+    if not failing:
+        return
+    index = by_record(events)
+    cited = [index[claim.record_id] for claim in verification.claims if claim.record_id in index]
+    if any(event.kind not in pick.kinds for event in cited):
+        return
+    examples = ", ".join(repr(kind) for kind in sorted(failing)[:4])
+    raise VerificationError(
+        f"confirmation of {pick.id!r} cites only its own kinds {list(pick.kinds)}; "
+        f"a confirmation needs at least one cited record of another failing kind ({examples})"
+    )
+
+
 def _ask(
     scenario: Scenario,
     ranked: Sequence[Ranked],
@@ -365,6 +406,7 @@ def _ask(
                 raise VerificationError("; ".join(errors))
             _check_override(verification, ranked, events)
             _check_refuted(verification, ranked)
+            _check_effect(verification, ranked, events, scenario)
             return verification
         except VerificationError as e:
             last_error = str(e)

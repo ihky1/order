@@ -173,7 +173,10 @@ deploy first (p=0.59) and is only 0.62 that any candidate fits the window;
 `explains_all` is 0.02. System 2 falsifies the deploy with a dated citation: the
 rollout started at 14:28, the errors at 14:10, so it cannot be their cause, and
 the other candidates are refuted the same way (`their evidence ends at 13:58,
-before 14:28`). The verdict is `rejected` at 0.92 — "No confirmed cause: The
+before 14:28`). The confirmation guard (#76) closes the other door: a verdict
+for the deploy must cite at least one record of a kind the deploy does not
+itself emit, so a chain of deploy lines alone can never confirm it. The verdict
+is `rejected` at 0.92 — "No confirmed cause: The
 v2.0.0 payments deploy broke charge requests was falsified" — the board's panel
 01 keeps the story the humans told first and panel 03 shows the refusal with its
 reasons. The refusal is the correct answer because nothing in the pool produces

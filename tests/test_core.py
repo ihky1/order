@@ -252,8 +252,13 @@ def _answer(hypothesis_id="hidden", record_id="silent-0", discriminator=None, ve
         "confidence": 0.8,
         "rejected": ["obvious"],
         "discriminator": discriminator,
-        "chain": [{"claim": "Silence precedes the burst", "record_id": record_id,
-                   "effect_at": "2017-07-04T14:30:00"}],
+        "chain": [
+            {"claim": "Silence precedes the burst", "record_id": record_id,
+             "effect_at": "2017-07-04T14:30:00"},
+            # #76: one effect outside the cause's own kind; a chain of only `silent` is refused.
+            {"claim": "Flows continued through the stall", "record_id": "flow-0",
+             "effect_at": "2017-07-04T14:30:00"},
+        ],
     })
 
 
@@ -332,7 +337,21 @@ def check_verify(scenario, events):
     ranked = rank(hypotheses, PROBS, events)
 
     ok = verify(scenario, ranked, events, LLMClient(transport=lambda *a: _answer()))
-    assert ok.hypothesis_id == "hidden" and ok.explained and len(ok.claims) == 1
+    assert ok.hypothesis_id == "hidden" and ok.explained and len(ok.claims) == 2
+
+    # #76: a confirmation citing only the cause's own kind is circular and is refused, while the
+    # same answer with one effect line of another kind (above) is accepted.
+    own_only = json.loads(_answer())
+    own_only["chain"] = own_only["chain"][:1]
+    try:
+        verify(
+            scenario, ranked, events,
+            LLMClient(transport=lambda *a: json.dumps(own_only)), candidates_to_try=1,
+        )
+    except VerificationError as e:
+        assert "own kinds" in str(e) and "silent" in str(e) and "flow" in str(e), str(e)
+    else:
+        raise AssertionError("a chain of only the candidate's own kinds must be refused")
 
     # The reasoner cites the bracketed timeline number; it must come back as a real record id.
     id_map = render(scenario, events, scenario.evidence)["id_map"]
