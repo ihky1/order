@@ -97,6 +97,15 @@ About **2.2× a synthetic window** ($0.00042 / $0.00139): the state is 7.8k prom
    record has a kind the cause does not emit; it cannot prove the sentence says what the record
    shows.
 
-The honest summary for a judge: on the only window with an outside label the pipeline answered
+The honest summary for a judge: on the only window whose label is per application rather than
+per flow, the pipeline answered
 4 of 6 times and was right 4 of 4 — but its first instinct was the obvious story every single
 time, and the margin was 0.18.
+
+## The rest of the archive
+
+This is one window, read closely. The same dataset at 55 applications — every label in
+`abnormal_label.txt`, one frozen candidate pool, no message patterns re-read — is
+[docs/hadoop-bench.md](hadoop-bench.md): the pipeline published the right class on **3 of 44**
+abnormal windows, and 46 of 55 runs ended in an error. That is the number to quote next to this
+one.

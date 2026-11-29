@@ -64,18 +64,22 @@ The core, the CLI and the UI talk through one contract (`ui/adapters/contract.js
 | Window whose failure label came from outside this repo | **1** — LogHub Hadoop `application_1445144423722_0020`, labelled "Network disconnection"; 6 live attempts: 4 answered, 4/4 truth, 2 refused by the citation guard |
 | Live requests on real / curated windows | 13 — CIC-IDS-2017 (3), LogHub Hadoop disk-full (1), Hadoop network-disconnection (6), curated checkout, `no-cause`, `example` |
 | Automated checks | **83** `check_*` functions across 11 suites + 2 UI tests |
+| External benchmark: 55 LogHub Hadoop applications, labels from the dataset | **3/44 correct (6.8 %)**, **46/55** runs ended in an error, **0/11** normal windows returned "no cause" |
 | Wall time per request | mean **4.46 s** on the synthetic windows, **8.49 s** on the real Hadoop window (System 1 + System 2, no cache) |
 | Cost per request | **$0.0004–$0.0022** synthetic, **$0.0009–$0.0034** on the real window, at list price; $0 out of pocket on the hackathon key |
 
 Read the 100 % with its limits: the truths are author-written (so top-1 is a smoke test, not
 generalization), two draws were refused by the citation guard before an acceptable answer was
 recorded (so the committed recordings are retries), the four newest synthetic windows are easy for
-the ranker, and no guard checks a claim's prose against its record. On the one window labelled by
-someone else, the model's first draw picked the obvious story **6 times out of 6** — only the lock
-stopped it, and the truth still won by **0.18** of a point, the narrowest margin in the repo.
+the ranker, and no guard checks a claim's prose against its record. The 55-window external benchmark
+says what that is worth: **3 of 44 abnormal windows published the right class (6.8 %)**, **46 of 55
+runs ended in an error**, and **none of the 11 normal windows** returned the advertised "no
+confirmed cause". The model's first draw was right 12 times; the guards threw away 9 of those 12.
+On the one window labelled per application rather than per flow, the obvious story was the first
+draw 6 times out of 6, and the truth still won by 0.18 of a point.
 Those limits, the per-window runs and the cost table are in
-[docs/synthetic-batch.md](docs/synthetic-batch.md) and
-[docs/real-window.md](docs/real-window.md); the scoreboard itself is
+[docs/synthetic-batch.md](docs/synthetic-batch.md), [docs/real-window.md](docs/real-window.md) and
+[docs/hadoop-bench.md](docs/hadoop-bench.md); the scoreboard itself is
 [docs/quality.md](docs/quality.md).
 
 **Setup** (once, from a fresh clone; no API key needed):
@@ -185,8 +189,9 @@ whose label this repo did not write) — and a curated checkout timeline
 prove the core is source-agnostic; eight generated windows (clinical lab, manufacturing line,
 insurance claims, DNS, hospital ward, stamping press, card settlement, VPN access) show the same
 core on non-IT domains, with live runs and cost per request recorded in
-[docs/synthetic-batch.md](docs/synthetic-batch.md), and the one externally labelled window —
-including the runs where it fails — in [docs/real-window.md](docs/real-window.md). See
+[docs/synthetic-batch.md](docs/synthetic-batch.md); the one externally labelled window, including
+the runs where it fails, in [docs/real-window.md](docs/real-window.md); and all 55 Hadoop
+applications against the dataset's own labels in [docs/hadoop-bench.md](docs/hadoop-bench.md). See
 [plan.md](plan.md#2-data-ground-truth--adapters) for sources, adapters, scenarios and the data
 traps we hit.
 
