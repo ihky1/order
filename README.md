@@ -64,7 +64,7 @@ The core, the CLI and the UI talk through one contract (`ui/adapters/contract.js
 | Window whose failure label came from outside this repo | **1** — LogHub Hadoop `application_1445144423722_0020`, labelled "Network disconnection"; 6 live attempts: 4 answered, 4/4 truth, 2 refused by the citation guard |
 | Live requests on real / curated windows | 13 — CIC-IDS-2017 (3), LogHub Hadoop disk-full (1), Hadoop network-disconnection (6), curated checkout, `no-cause`, `example` |
 | Automated checks | **83** `check_*` functions across 11 suites + 2 UI tests |
-| External benchmark: 55 LogHub Hadoop applications, labels from the dataset | **9/44 correct (20.5 %)** after two fixes; the frozen run before them was **3/44**. **14/55** runs end in an error, **7/11** normal windows answer "no cause" |
+| External benchmark: 55 LogHub Hadoop applications, labels from the dataset | **9 and 12 of 44** in two runs after the fixes (20.5–27 %); the frozen run before them was **3/44**. 13–14 of 55 runs end in an error, **7/11** normal windows answer "no cause" |
 | Wall time per request | mean **4.46 s** on the synthetic windows, **8.49 s** on the real Hadoop window (System 1 + System 2, no cache) |
 | Cost per request | **$0.0004–$0.0022** synthetic, **$0.0009–$0.0034** on the real window, at list price; $0 out of pocket on the hackathon key |
 
@@ -72,12 +72,14 @@ Read the 100 % with its limits: the truths are author-written (so top-1 is a smo
 generalization), two draws were refused by the citation guard before an acceptable answer was
 recorded (so the committed recordings are retries), the four newest synthetic windows are easy for
 the ranker, and no guard checks a claim's prose against its record. The 55-window external benchmark
-says what that is worth: **9 of 44 abnormal windows published the right class (20.5 %)**, **14 of 55
-runs ended in an error**, and **7 of 11 normal windows** returned the advertised "no confirmed
-cause" — one confirmed a `progress:` burst, three still errored. The first draw was right 12 times;
-the guards publish 6 of those 12, and 3 of the 9 correct answers arrive only after the model is
-contradicted. Both fixes were derived from that benchmark's own failures, so 20.5 % is a repair of a
-known list, not a holdout; the frozen run before them was 3 of 44.
+says what that is worth: **9 and 12 of 44 abnormal windows published the right class** in two runs
+after the fixes (the frozen run before them: 3 of 44), **13–14 of 55 runs end in an error**, and
+**7 of 11 normal windows** return the advertised "no confirmed cause". Those two numbers are samples,
+not a score: with identical prompts the endpoint changed 35 of 55 outcomes between runs, so a single
+run moves by about ±3 correct windows, and both fixes were derived from this benchmark's own failures
+— a repair of a known list, not a holdout. Of the 11 first draws that were right in the last run, 8
+were published; 4 of the 12 correct answers arrived only after the model was contradicted; machine
+down is still 0 of 28 on the first draw.
 On the one window labelled per application rather than per flow, the obvious story was the first
 draw 6 times out of 6, and the truth still won by 0.18 of a point.
 Those limits, the per-window runs and the cost table are in
