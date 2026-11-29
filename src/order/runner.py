@@ -270,6 +270,22 @@ def _probabilities(answers: Mapping[str, Any], hypotheses: Sequence[Hypothesis])
     return probs
 
 
+def _evidence_gap(scenario: Scenario, window: Sequence[Event]) -> str | None:
+    """The pool's declared kinds when none of them appears in the window, else None.
+
+    A cause whose evidence the window never names cannot be ranked, only guessed: any confirmation
+    would cite a record of some other kind. This is deliberately a presence test on the pool's own
+    `kinds`, not a reading of messages - text can still carry the answer (a disk-full run with no
+    `disk_error` line is readable), so the gate never names a cause and stays a refusal.
+    """
+    if not scenario.candidates:
+        return None
+    present = {event.kind for event in window}
+    if any(present & set(candidate.kinds) for candidate in scenario.candidates):
+        return None
+    return ", ".join(sorted({kind for candidate in scenario.candidates for kind in candidate.kinds}))
+
+
 def _citations(
     verification: Verification,
     window: Sequence[Event],
@@ -460,9 +476,15 @@ def build_result(
     root_cause = description.get(verification.hypothesis_id, verification.hypothesis_id)
     if verification.verdict == "rejected":
         # An answer of "no confirmed cause" must not read as if the falsified hypothesis won.
-        root_cause = f"No confirmed cause: {root_cause} was falsified"
+        root_cause = (
+            f"No confirmed cause: {verification.note}"
+            if verification.note
+            else f"No confirmed cause: {root_cause} was falsified"
+        )
     reasoning_parts = [
-        f"System 2 {verification.verdict} '{root_cause}' at confidence {verification.confidence:.2f}.",
+        f"No model was asked: {verification.note}."
+        if verification.note
+        else f"System 2 {verification.verdict} '{root_cause}' at confidence {verification.confidence:.2f}.",
     ]
     if verification.discriminator:
         reasoning_parts.append(f"Discriminating record: {verification.discriminator}.")
@@ -764,27 +786,40 @@ def run_scenario(
         else tuple(c.id for c in scenario.candidates if c.role == "distractor")
     )
 
-    llm = LLMClient(
-        cache_dir=cache / "verify",
-        offline=offline,
-        transport=llm_transport,
-    )
-    def prepare(messages: list[dict]) -> list[dict]:
-        """Redact, then optionally report, exactly what the reasoning call would send."""
-        prepared = redactor.value(messages) if redactor else messages
-        if print_payload:
-            print(json.dumps({"endpoint": "chat", "messages": prepared}, ensure_ascii=False), file=sys.stderr)
-        return prepared
+    gap = _evidence_gap(scenario, window)
+    if gap:
+        # No hypothesis has a record to stand on, so there is nothing to falsify: asking would
+        # only invite a story about a cause this window cannot show (#80).
+        verification = Verification(
+            hypothesis_id="",
+            verdict="rejected",
+            confidence=0.0,
+            rejected=(),
+            claims=(),
+            note=f"none of the candidates has a record of its own kind in this window (looked for {gap})",
+        )
+    else:
+        llm = LLMClient(
+            cache_dir=cache / "verify",
+            offline=offline,
+            transport=llm_transport,
+        )
+        def prepare(messages: list[dict]) -> list[dict]:
+            """Redact, then optionally report, exactly what the reasoning call would send."""
+            prepared = redactor.value(messages) if redactor else messages
+            if print_payload:
+                print(json.dumps({"endpoint": "chat", "messages": prepared}, ensure_ascii=False), file=sys.stderr)
+            return prepared
 
-    verification = verify(
-        scenario,
-        ranked,
-        window,
-        llm,
-        prepare=prepare if (redactor or print_payload) else None,
-        restore=redactor.restore if redactor else None,
-        locked=locked,
-    )
+        verification = verify(
+            scenario,
+            ranked,
+            window,
+            llm,
+            prepare=prepare if (redactor or print_payload) else None,
+            restore=redactor.restore if redactor else None,
+            locked=locked,
+        )
 
     runtime_ms = round((time.perf_counter() - started) * 1000)
     result = build_result(

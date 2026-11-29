@@ -56,6 +56,9 @@ class Verification:
     rejected: tuple[str, ...]
     claims: tuple[Claim, ...]
     discriminator: str | None = None
+    # Set only when no model was asked at all: `rejected` normally means "the model tried and
+    # failed", and the result must not claim a falsification that never happened.
+    note: str = ""
 
     @property
     def explained(self) -> bool:

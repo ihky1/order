@@ -4,10 +4,14 @@ import re
 import tempfile
 from pathlib import Path
 
+from datetime import datetime
+
 from order.env import load_dotenv
+from order.events import Event
 from order.evaluate import shape_errors
 from order.jev import JevError
 from order.runner import RunError, list_scenarios, load, load_events, run_scenario, validate_result
+from order.scenario import Candidate, Scenario
 from order.verify import VerificationError
 
 SCENARIO = {
@@ -399,6 +403,60 @@ def check_locked_distractor(tmp: Path):
     assert result["verdict"]["root_cause"].startswith("No confirmed cause"), result["verdict"]["root_cause"]
 
 
+def check_no_evidence(tmp: Path):
+    """#80: a pool whose evidence is nowhere in the window is refused without a reasoning call."""
+    started = datetime(2017, 7, 4, 14, 0)
+    events = [
+        Event(started, "fixture", "svc", "flow", "background flow", "f-1"),
+        Event(started.replace(minute=5), "fixture", "svc", "flow", "background flow", "f-2"),
+    ]
+    scenario = Scenario(
+        id="blank",
+        title="blank",
+        sources=("fixture",),
+        start=events[0].timestamp,
+        end=events[-1].timestamp,
+        obvious_explanation="The backup job saturated the link.",
+        candidates=(
+            Candidate("memory", "The heap filled up.", "true", ("gc_pause",)),
+            Candidate("lease", "A lease expired.", "distractor", ("lease_expiry",)),
+        ),
+        evidence=("f-1",),
+    )
+
+    def never_called(*_):
+        raise AssertionError("no reasoning call may happen when no candidate has evidence")
+
+    def flat_jev(payload):
+        criteria = payload["questions"]["best_explanation"]["criteria"]
+        share = 1.0 / len(criteria)
+        return 200, {
+            "model": "test-jev",
+            "answers": {
+                "best_explanation": {
+                    "type": "choice", "choice": next(iter(criteria)),
+                    "confidence": share, "probabilities": {key: share for key in criteria},
+                },
+                "fits_anything": {"type": "noul", "noul": 0.5},
+                "explains_all": {"type": "noul", "noul": 0.5},
+            },
+        }
+
+    result = run_scenario(
+        scenario,
+        events=events,
+        cache_dir=tmp / "evidence-cache",
+        jev_transport=flat_jev,
+        llm_transport=never_called,
+    )
+    verdict = result["verdict"]
+    assert verdict["status"] == "rejected", verdict["status"]
+    assert "none of the candidates has a record" in verdict["root_cause"], verdict["root_cause"]
+    assert "No model was asked" in verdict["reasoning"], verdict["reasoning"]
+    assert verdict["citations"] == [], verdict["citations"]
+    assert validate_result(result) == [], validate_result(result)
+
+
 def check_shipped_scenarios_have_events():
     """#75: every shipped scenario loads its committed timeline, so a fresh clone needs no fetch."""
     for card in list_scenarios():
@@ -423,6 +481,8 @@ if __name__ == "__main__":
             check_too_easy(Path(inner))
         with tempfile.TemporaryDirectory() as inner:
             check_locked_distractor(Path(inner))
+        with tempfile.TemporaryDirectory() as inner:
+            check_no_evidence(Path(inner))
         check_missing_scenario(tmp)
         with tempfile.TemporaryDirectory() as inner:
             check_broken_row(Path(inner))
