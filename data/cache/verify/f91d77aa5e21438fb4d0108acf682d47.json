@@ -1,4 +1,0 @@
-{
-  "model": "gpt-oss-120b",
-  "content": "{\n  \"hypothesis_id\": \"calibration_drift\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.96,\n  \"rejected\": [],\n  \"discriminator\": null,\n  \"chain\": [\n    {\n      \"claim\": \"Photometer drift on AU-2 potassium channel detected, causing elevated potassium readings\",\n      \"record_id\": \"55\",\n      \"effect_at\": \"2026-11-29T10:30:00\"\n    },\n    {\n      \"claim\": \"Critical hyperkalemia results (6.0+ mmol/L) appeared after LOT-7C loading and resolved after recalibration, consistent with instrument drift rather than reagent issue\",\n      \"record_id\": \"12\",\n      \"effect_at\": \"2026-11-29T08:20:00\"\n    }\n  ]\n}"
-}

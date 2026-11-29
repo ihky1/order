@@ -54,9 +54,11 @@ def stub_llm(messages, *_):
             "rejected": ["obvious-blame"],
             "discriminator": None,
             "chain": [
-                {"claim": "The first timeout names the failing dependency.", "record_id": "u-4"},
+                {"claim": "The first timeout names the failing dependency.", "record_id": "u-4",
+                 "effect_at": "2026-01-01T10:03:20"},
                 # #76: an effect outside the timeout kind; timeouts alone would be circular.
-                {"claim": "Traffic still reached the API while calls timed out.", "record_id": "u-3"},
+                {"claim": "Traffic still reached the API while calls timed out.", "record_id": "u-3",
+                 "effect_at": "2026-01-01T10:03:20"},
             ],
         }
     )
@@ -146,7 +148,8 @@ def jev_any(payload):
 
 def llm_echoes_placeholder(messages, *_):
     """Answer as the model must: the id it saw, which is a placeholder, not the real one."""
-    candidate = re.findall(r"^- (\S+): p=", messages[-1]["content"], re.MULTILINE)
+    prompt = next((m["content"] for m in messages if "Candidates:" in m["content"]), "")
+    candidate = re.findall(r"^- (\S+): p=", prompt, re.MULTILINE)
     return json.dumps(
         {
             "hypothesis_id": candidate[0],
@@ -155,8 +158,11 @@ def llm_echoes_placeholder(messages, *_):
             "rejected": [],
             "discriminator": None,
             "chain": [
-                {"claim": "The timeouts follow the failed connection.", "record_id": "1",
-                 "effect_at": "2026-01-01T10:04:00"}
+                {"claim": "The timeouts follow the failed connection.", "record_id": "3",
+                 "effect_at": "2026-01-01T10:03:20"},
+                # #78: a confirmation needs a second, distinct record.
+                {"claim": "Normal traffic still reached the API.", "record_id": "1",
+                 "effect_at": "2026-01-01T10:03:20"},
             ],
         }
     )

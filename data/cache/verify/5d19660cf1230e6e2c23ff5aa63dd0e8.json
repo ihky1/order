@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"coolant_starvation\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.97,\n  \"rejected\": [\n    \"operator_error\",\n    \"material_batch\",\n    \"unrelated:unrelated-service\"\n  ],\n  \"discriminator\": null,\n  \"chain\": [\n    {\n      \"claim\": \"Low coolant pressure and flow at 06:20 caused coolant starvation, leading to oversize bore measurements later in the shift.\",\n      \"record_id\": \"6\",\n      \"effect_at\": \"2026-11-29T06:50:00\"\n    },\n    {\n      \"claim\": \"Operator error is ruled out because after the operator moved to line L1, the reject rate remained low, showing the operator was not responsible for the earlier high reject rate.\",\n      \"record_id\": \"55\",\n      \"effect_at\": \"2026-11-29T09:10:00\"\n    }\n  ]\n}"
+}

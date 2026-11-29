@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"cache_eviction\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.6,\n  \"rejected\": [\"payment_ok\", \"http_200\"],\n  \"discriminator\": \"3\",\n  \"chain\": [\n    {\n      \"claim\": \"Redis cache evicted 1,180 keys due to a memory spike, indicating a cache eviction issue\",\n      \"record_id\": \"3\",\n      \"effect_at\": \"2026-11-26T14:10:30\"\n    },\n    {\n      \"claim\": \"Checkout-edge maintained a 99.9% 200 rate, disproving the http_200 hypothesis\",\n      \"record_id\": \"24\",\n      \"effect_at\": \"2026-11-26T14:23:30\"\n    }\n  ]\n}"
+}

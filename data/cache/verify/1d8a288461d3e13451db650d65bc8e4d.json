@@ -1,4 +1,0 @@
-{
-  "model": "gpt-oss-120b",
-  "content": "{\n  \"hypothesis_id\": \"disk_full\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.92,\n  \"rejected\": [\n    \"memory_pressure\",\n    \"output_path\",\n    \"progress:ContainerLauncherImpl\",\n    \"progress:ContainerManagementProtocolProxy\"\n  ],\n  \"discriminator\": \"956\",\n  \"chain\": [\n    {\n      \"claim\": \"Local disk became full, causing DiskChecker$DiskErrorException and task failure\",\n      \"record_id\": \"956\",\n      \"effect_at\": \"2015-10-19T14:26:28\"\n    }\n  ]\n}"
-}

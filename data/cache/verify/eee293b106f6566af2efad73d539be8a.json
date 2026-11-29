@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"flaky_deploy\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.78,\n  \"rejected\": [\"xss_attack\", \"sql_injection\"],\n  \"discriminator\": \"248\",\n  \"chain\": [\n    {\n      \"claim\": \"Zero payload on many HTTP flows indicates the web server stopped delivering content, consistent with a flaky deployment\",\n      \"record_id\": \"248\",\n      \"effect_at\": \"2017-07-06T10:28:00\"\n    },\n    {\n      \"claim\": \"Earlier normal HTTP payloads show no malicious XSS or SQL injection activity, ruling out those higher‑ranked candidates\",\n      \"record_id\": \"166\",\n      \"effect_at\": \"2017-07-06T10:20:00\"\n    }\n  ]\n}"
+}

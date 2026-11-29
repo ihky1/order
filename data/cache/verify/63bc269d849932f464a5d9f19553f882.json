@@ -1,4 +1,0 @@
-{
-  "model": "gpt-oss-120b",
-  "content": "{\n  \"hypothesis_id\": \"backup_spike\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.92,\n  \"rejected\": [\"slow_read\", \"flash_crowd\"],\n  \"discriminator\": \"1118\",\n  \"chain\": [\n    {\n      \"claim\": \"High-volume bulk traffic from 172.16.0.1 to 192.168.10.50:80 indicating backup activity\",\n      \"record_id\": \"1118\",\n      \"effect_at\": \"2017-07-05T10:15:00Z\"\n    }\n  ]\n}"
-}

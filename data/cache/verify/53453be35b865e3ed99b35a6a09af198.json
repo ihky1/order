@@ -1,4 +1,0 @@
-{
-  "model": "gpt-oss-120b",
-  "content": "{\n  \"hypothesis_id\": \"cache_eviction\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.85,\n  \"rejected\": [],\n  \"discriminator\": \"126\",\n  \"chain\": [\n    {\n      \"claim\": \"Mass key expiration and cache hit ratio collapse at 10:40 triggered downstream overload and failures\",\n      \"record_id\": \"126\",\n      \"effect_at\": \"2026-11-27T10:40:00Z\"\n    }\n  ]\n}"
-}

@@ -1,4 +1,0 @@
-{
-  "model": "gpt-oss-120b",
-  "content": "{\"hypothesis_id\": \"cache_eviction\", \"verdict\": \"confirmed\", \"confidence\": 0.9, \"rejected\": [\"provider_outage\", \"traffic_spike\"], \"discriminator\": null, \"chain\": [{\"claim\": \"checkout-api v1.9.2 released by alice; redis config change: maxmemory-policy allkeys-lru -> volatile-ttl, maxmemory 512mb\", \"record_id\": \"chk-0001\"}, {\"claim\": \"12,904 keys expired within 60 s (volatile-ttl reached steady state)\", \"record_id\": \"chk-0116\"}, {\"claim\": \"hit ratio collapsed to 62%; 3,900 lookups missed cache in 60 s\", \"record_id\": \"chk-0117\"}]}"
-}

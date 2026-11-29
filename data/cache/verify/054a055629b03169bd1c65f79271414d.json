@@ -1,4 +1,0 @@
-{
-  "model": "gpt-oss-120b",
-  "content": "{\n  \"hypothesis_id\": \"payment_ok:payments-api\",\n  \"verdict\": \"rejected\",\n  \"confidence\": 0.2,\n  \"rejected\": [],\n  \"discriminator\": null,\n  \"chain\": [\n    {\n      \"claim\": \"payment_ok evidence ends at 14:03 and cannot explain the POST /charge 500 errors starting at 14:10\",\n      \"record_id\": \"14\",\n      \"effect_at\": \"2026-11-26T14:10:30Z\"\n    }\n  ]\n}"
-}

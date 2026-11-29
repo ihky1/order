@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"dns_tunneling\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.97,\n  \"rejected\": [\n    \"resolver_outage\",\n    \"ticket:helpdesk\",\n    \"unrelated:unrelated-service\",\n    \"edr_false_positive\"\n  ],\n  \"discriminator\": null,\n  \"chain\": [\n    {\n      \"claim\": \"Record 6 shows WS-331 issuing 62 TXT queries to the same domain within an hour, a hallmark of DNS tunneling.\",\n      \"record_id\": \"6\",\n      \"effect_at\": \"2026-11-28T22:40:00\"\n    },\n    {\n      \"claim\": \"Record 11 shows A‑query latency unchanged while only TXT queries are slow across 1,238 hosts, disproving a resolver‑wide outage.\",\n      \"record_id\": \"11\",\n      \"effect_at\": \"2026-11-29T01:20:00\"\n    }\n  ]\n}"
+}

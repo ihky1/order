@@ -57,6 +57,10 @@ def build_messages(
 ) -> tuple[list[dict], dict[str, str]]:
     """System + user prompt, plus the [n] -> record_id map the answer is translated through."""
     window = render(scenario, tuple(events), scenario.evidence)
+    # The candidate's `kinds` stay out of the prompt: a listed kind set reads as "what the cause
+    # explains", so the model overrides the ranking on any event of another kind (#78; measured on
+    # checkout-cache: 2/2 runs right without this line, 2/2 wrong with it). The guards still check
+    # kinds; the model must reason, not read a list.
     candidates = "\n".join(
         f"- {r.id}: p={r.p:.2f}, rarity={r.rarity:.2f}, genericity={r.genericness:.2f}"
         for r in ranked[:MAX_CANDIDATES]
@@ -79,8 +83,17 @@ def build_messages(
                 '{"hypothesis_id": str, "verdict": "confirmed"|"rejected", "confidence": 0..1, '
                 '"rejected": [str], "discriminator": str|null, '
                 '"chain": [{"claim": str, "record_id": str, "effect_at": ISO8601}]}\n'
-                "Each timeline line starts with a bracketed number. `record_id` and `discriminator` "
-                "must be such a number copied from the timeline.\n"
+                "Each timeline line starts with a bracketed number and a time of day; the window "
+                "header gives the date. `record_id` and `discriminator` must be such a number "
+                "copied from the timeline. `effect_at` is the time of the consequence named in "
+                "`claim`, written as the header date plus a time of a later timeline line. The "
+                "cited record is the evidence, so `effect_at` is always later than that record: "
+                "cite the record that proves the cause happened, and name the later event it "
+                "produced.\n"
+                "A confirmed chain cites at least two different records: one that supports your "
+                "pick, and one that rules out the next-ranked candidate. `claim` says what each "
+                "record proves, so a reader can check it without re-deriving it. Never cite a "
+                "record from the unrelated incident: it explains none of the candidates.\n"
                 "Only pick a candidate other than the first-ranked one if one timeline event is "
                 "unexplained by the first and explained by your pick; that event is `discriminator`. "
                 "If nothing discriminates them, `hypothesis_id` must be the first-ranked candidate "
@@ -288,14 +301,31 @@ def _translate(verification: Verification, id_map: dict[str, str]) -> Verificati
     )
 
 
-def _check_override(verification: Verification, ranked: Sequence[Ranked], events: Sequence[Event]) -> None:
-    """Bias guard: leaving the top-ranked candidate needs an event the top cannot explain.
+def _check_override(
+    verification: Verification,
+    ranked: Sequence[Ranked],
+    events: Sequence[Event],
+    locked: Sequence[str] = (),
+) -> None:
+    """Bias guard: no confirmation of the story Jev rejected, and no silent override of the ranking.
 
-    "Explains" is the candidate's declared `kinds`: a discriminator must be an event whose kind the
-    pick covers and the top-ranked candidate does not. The reasoner cannot just assert separation.
+    `locked` holds the candidates whose explanation Jev already scored as insufficient for the
+    window (`explains_all` at or below the too-easy threshold), so confirming one contradicts the
+    ranking the answer itself rests on. This is the exact hole the kind test leaves: when the
+    obvious story's kinds are disjoint from the top's, every event of its own kind "discriminates"
+    (measured on checkout-cache: the distractor won 6 of 6 live runs while the prompt listed the
+    top candidate's kinds). Elsewhere "explains" is the candidate's declared `kinds`: a
+    discriminator must be an event whose kind the pick covers and the top-ranked candidate does
+    not. The reasoner cannot just assert separation.
     """
     if verification.verdict != "confirmed":
         return  # rejecting a candidate is never an override: nothing is being asserted as the cause
+    if verification.hypothesis_id in locked:
+        raise VerificationError(
+            f"Jev scored the explanation behind {verification.hypothesis_id!r} as not accounting "
+            "for this window, so no answer may confirm it; confirm the candidate its events leave "
+            "standing instead"
+        )
     if not ranked or verification.hypothesis_id == ranked[0].id:
         return
     top = ranked[0]
@@ -318,6 +348,11 @@ def _check_override(verification: Verification, ranked: Sequence[Ranked], events
             f"discriminator {verification.discriminator!r} is a {event.kind!r} event, "
             f"which the top-ranked {top.id!r} already covers — it does not discriminate"
         )
+    if verification.discriminator not in {claim.record_id for claim in verification.claims}:
+        raise VerificationError(
+            f"discriminator {verification.discriminator!r} is not cited in the chain; an override "
+            "must rest on a record the answer shows"
+        )
     # shortcut: proves the top does not cover this event, not that the pick is the only cause.
     # Upgrade to per-candidate predicted-vs-observed checks if scenario authors need it.
 
@@ -330,6 +365,23 @@ def _check_refuted(verification: Verification, ranked: Sequence[Ranked]) -> None
     if pick is not None and pick.refuted:
         raise VerificationError(
             f"{pick.id!r} is temporally impossible in this window: {pick.refuted}"
+        )
+
+
+def _check_chain(verification: Verification) -> None:
+    """A confirmation needs two different cited records: one observation is not a chain.
+
+    Two claims that both cite the same record look longer without showing anything new, so the
+    count is over distinct ids. A single claim cannot show that anything followed the cause, so
+    the answer is refused and the model gets its one repair attempt. Rejections are exempt: one
+    falsifying record can be enough.
+    """
+    if verification.verdict != "confirmed":
+        return
+    if len({claim.record_id for claim in verification.claims}) < 2:
+        raise VerificationError(
+            "a confirmation needs at least two different cited records, one for the cause and "
+            f"one for what followed it (got {len(verification.claims)})"
         )
 
 
@@ -373,6 +425,73 @@ def _check_effect(
     )
 
 
+def _check_rival(
+    verification: Verification,
+    ranked: Sequence[Ranked],
+    events: Sequence[Event],
+) -> None:
+    """A confirmation must reject the next-ranked candidate and cite what it cannot explain.
+
+    The ranker already penalises the obvious story, but a chain of shared symptoms supports every
+    candidate equally, and naming the rival is the difference between "it fits" and "the other
+    story does not". When the pick declares a kind the next-ranked candidate does not cover, one
+    such record has to be cited; otherwise the answer asserts a separation its citations never
+    show. If the rival covers every picked kind there is nothing to cite, so only the rejection
+    is required. An override is left to `_check_override`, which demands its discriminator.
+    """
+    if verification.verdict != "confirmed" or len(ranked) < 2:
+        return
+    pick = next((r for r in ranked if r.id == verification.hypothesis_id), None)
+    if pick is None or pick.id != ranked[0].id:
+        return
+    rival = ranked[1]
+    distinctive = set(pick.kinds) - set(rival.kinds)
+    if not distinctive:
+        return
+    index = by_record(events)
+    cited = {index[c.record_id].kind for c in verification.claims if c.record_id in index}
+    if distinctive & cited:
+        return
+    raise VerificationError(
+        f"confirmation of {pick.id!r} never cites evidence against {rival.id!r}: it needs a "
+        f"record of kind {sorted(distinctive)}, which {rival.id!r} does not cover"
+    )
+
+
+def _check_grounded(verification: Verification, events: Sequence[Event]) -> None:
+    """A confirmation must place one effect after its evidence, at a time the window contains.
+
+    `effect_at` is model-reported, so when the prompt let it equal the cited record's own time
+    every claim passed the precedence check by construction and proved nothing. One strictly
+    later, real timeline time makes the ordering a claim about the incident. A cited `unrelated`
+    record is refused too: the injected incident explains none of the candidates.
+    """
+    if verification.verdict != "confirmed":
+        return
+    index = by_record(events)
+    for claim in verification.claims:
+        event = index.get(claim.record_id)
+        if event is not None and event.kind == UNRELATED_KIND:
+            raise VerificationError(
+                f"chain cites {claim.record_id!r} from the unrelated incident; it is not evidence "
+                "for any candidate"
+            )
+    times = {event.timestamp.replace(microsecond=0) for event in events}
+    if any(
+        claim.effect_at is not None
+        and claim.record_id in index
+        and claim.effect_at.replace(microsecond=0)
+        > index[claim.record_id].timestamp.replace(microsecond=0)
+        and claim.effect_at.replace(microsecond=0) in times
+        for claim in verification.claims
+    ):
+        return
+    raise VerificationError(
+        "a confirmation needs one claim whose `effect_at` is a later timeline event: the cited "
+        "record proves the cause, the later event is what followed it"
+    )
+
+
 def _ask(
     scenario: Scenario,
     ranked: Sequence[Ranked],
@@ -382,6 +501,7 @@ def _ask(
     falsified: Sequence[str],
     prepare: Prepare | None = None,
     restore: Restore | None = None,
+    locked: Sequence[str] = (),
 ) -> Verification:
     """One candidate pool: ask, check mechanically, re-ask once with the error as feedback.
 
@@ -404,9 +524,12 @@ def _ask(
             errors = validate_chain(verification.claims, events)
             if errors:
                 raise VerificationError("; ".join(errors))
-            _check_override(verification, ranked, events)
+            _check_chain(verification)
             _check_refuted(verification, ranked)
+            _check_override(verification, ranked, events, locked)
             _check_effect(verification, ranked, events, scenario)
+            _check_rival(verification, ranked, events)
+            _check_grounded(verification, events)
             return verification
         except VerificationError as e:
             last_error = str(e)
@@ -433,12 +556,14 @@ def verify(
     candidates_to_try: int = 2,
     prepare: Prepare | None = None,
     restore: Restore | None = None,
+    locked: Sequence[str] = (),
 ) -> Verification:
     """Falsify the top candidate; if it is rejected, ask about the next one (max two).
 
     A rejection is an answer, not a dead end: when every candidate is rejected, the
     best-ranked rejection is returned with its reason instead of raising. `prepare` rewrites
     the outgoing messages last — after the prompt is built, before the cache key is taken (#58).
+    `locked` candidates come from the ranking, not the model, so no answer may confirm them.
     """
     ordered = list(ranked)
     if not ordered:
@@ -455,6 +580,7 @@ def verify(
                 falsified=tuple(r.id for r in ordered[:index]),
                 prepare=prepare,
                 restore=restore,
+                locked=locked,
             )
         except VerificationError:
             if first_rejection is not None:

@@ -1,4 +1,0 @@
-{
-  "model": "gpt-oss-120b",
-  "content": "{\n  \"hypothesis_id\": \"ssh_patator\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.96,\n  \"rejected\": [\n    \"user_typo\",\n    \"expired_key\"\n  ],\n  \"discriminator\": \"734\",\n  \"chain\": [\n    {\n      \"claim\": \"Large number of SSH flows (104) from a single source to port 22 indicates automated password guessing rather than a single user typo\",\n      \"record_id\": \"734\",\n      \"effect_at\": \"2017-07-04T14:20:00Z\"\n    }\n  ]\n}"
-}

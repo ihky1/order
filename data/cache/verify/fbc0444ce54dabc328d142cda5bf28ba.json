@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"ssh_patator\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.95,\n  \"rejected\": [\"user_typo\"],\n  \"discriminator\": null,\n  \"chain\": [\n    {\n      \"claim\": \"Burst of 104 SSH connections from 172.16.0.1 to 192.168.10.50:22 indicates automated brute‑force activity (ssh_patator)\",\n      \"record_id\": \"765\",\n      \"effect_at\": \"2017-07-04T14:26:00\"\n    },\n    {\n      \"claim\": \"Sustained high‑volume SSH traffic (110 connections at 14:26) rules out a low‑volume typo scenario (user_typo)\",\n      \"record_id\": \"981\",\n      \"effect_at\": \"2017-07-04T14:39:00\"\n    }\n  ]\n}"
+}

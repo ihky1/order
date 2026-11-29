@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"slow_read\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.85,\n  \"rejected\": [\"flash_crowd\", \"backup_spike\"],\n  \"discriminator\": null,\n  \"chain\": [\n    {\n      \"claim\": \"Numerous small DNS queries with minimal payload indicate a slow‑read condition\",\n      \"record_id\": \"133\",\n      \"effect_at\": \"2017-07-05T09:46:00\"\n    },\n    {\n      \"claim\": \"Bulk traffic from a single source (172.16.0.1) disproves a flash‑crowd, which would require many distinct sources\",\n      \"record_id\": \"1172\",\n      \"effect_at\": \"2017-07-05T10:22:00\"\n    }\n  ]\n}"
+}

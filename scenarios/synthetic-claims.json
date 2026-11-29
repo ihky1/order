@@ -9,7 +9,7 @@
   "window": { "start": "2026-11-29T07:50:00", "end": "2026-11-29T11:00:00" },
   "obvious_explanation": "The tightened fraud policy v7 is denying valid claims.",
   "candidates": [
-    { "id": "dob_format_change", "role": "true", "kinds": ["feed_change", "feed_error", "claim_denied"],
+    { "id": "dob_format_change", "role": "true", "kinds": ["feed_change", "feed_error"],
       "description": "Eligibility feed v3.2 switched date of birth to MM/DD/YYYY at 07:50; every birth day above 12 became an invalid date, so 412 members were auto-denied until the rollback." },
     { "id": "fraud_policy", "role": "distractor", "kinds": ["policy_change"],
       "description": "The new fraud velocity rules in claims-api v7 reject legitimate claims." },

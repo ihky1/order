@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"calibration_drift\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.95,\n  \"rejected\": [\n    \"bad_reagent_lot\",\n    \"sample_hemolysis\",\n    \"result_delay:LIS\",\n    \"unrelated:unrelated-service\"\n  ],\n  \"discriminator\": null,\n  \"chain\": [\n    {\n      \"claim\": \"Recalibration of AU-2 potassium channel corrected the photometer drift, leading to a normal potassium result (4.3 mmol/L) at 10:31:13\",\n      \"record_id\": \"55\",\n      \"effect_at\": \"2026-11-29T10:31:13Z\"\n    },\n    {\n      \"claim\": \"A normal potassium result (4.4 mmol/L) on AU-1 using the same LOT-7C after the high readings shows the reagent lot was not the cause\",\n      \"record_id\": \"53\",\n      \"effect_at\": \"2026-11-29T10:31:13Z\"\n    }\n  ]\n}"
+}

@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"payment_ok\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.55,\n  \"rejected\": [\"cache_eviction\", \"http_200\"],\n  \"discriminator\": null,\n  \"chain\": [\n    {\n      \"claim\": \"Payments‑api reported charges ok at 14:03:20, showing normal operation before the deploy\",\n      \"record_id\": \"11\",\n      \"effect_at\": \"2026-11-26T14:31:05\"\n    },\n    {\n      \"claim\": \"Payments‑api continued to process charges ok at 13:57:20 after cache evictions, disproving cache eviction as the cause\",\n      \"record_id\": \"6\",\n      \"effect_at\": \"2026-11-26T14:10:30\"\n    }\n  ]\n}"
+}

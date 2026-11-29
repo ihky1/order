@@ -752,7 +752,17 @@ def run_scenario(
     answers = dict(answers)
     answers.setdefault("model", body.get("model", "jev-latest") if isinstance(body, Mapping) else "jev-latest")
     # The too-easy rule runs here, not in build_result, so System 2 verifies the promoted order.
-    ranked = rank(hypotheses, probabilities, window, explains_all=_noul(answers, "explains_all"))
+    explains_all = _noul(answers, "explains_all")
+    ranked = rank(hypotheses, probabilities, window, explains_all=explains_all)
+    # Jev's own verdict on the obvious story: once it "explains everything", the story is fair game;
+    # while it does not, confirming it asserts a cause whose account of the window is missing. The
+    # kind test alone lets this through whenever the distractor's kinds are disjoint from the top's
+    # (checkout-cache: it won 6 of 6 live runs once the prompt showed those kinds).
+    locked = (
+        ()
+        if too_easy(explains_all, ranked)
+        else tuple(c.id for c in scenario.candidates if c.role == "distractor")
+    )
 
     llm = LLMClient(
         cache_dir=cache / "verify",
@@ -773,6 +783,7 @@ def run_scenario(
         llm,
         prepare=prepare if (redactor or print_payload) else None,
         restore=redactor.restore if redactor else None,
+        locked=locked,
     )
 
     runtime_ms = round((time.perf_counter() - started) * 1000)

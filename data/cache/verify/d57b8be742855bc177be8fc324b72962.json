@@ -1,4 +1,0 @@
-{
-  "model": "gpt-oss-120b",
-  "content": "{\n  \"hypothesis_id\": \"provider_outage\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.94,\n  \"rejected\": [\"cache_eviction\", \"traffic_spike\"],\n  \"discriminator\": \"118\",\n  \"chain\": [\n    {\n      \"claim\": \"payments-api provider returned 429 rate-limit on 30/118 charges, p95 latency 4.1 s\",\n      \"record_id\": \"118\",\n      \"effect_at\": \"2026-11-27T10:40:15Z\"\n    }\n  ]\n}"
-}

@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"deploy_regression\",\n  \"verdict\": \"rejected\",\n  \"confidence\": 0.92,\n  \"rejected\": [\"payment_ok\", \"cache_eviction\", \"http_200\"],\n  \"discriminator\": null,\n  \"chain\": [\n    {\n      \"claim\": \"Charge errors began at 14:10:30 before the payments‑api v2.0.0 rollout started at 14:28:12, so the deploy cannot be the cause.\",\n      \"record_id\": \"14\",\n      \"effect_at\": \"2026-11-26T14:28:12Z\"\n    },\n    {\n      \"claim\": \"Payments‑api reported healthy charge handling up to 14:03:20, yet charge errors appear at 14:10:30, beyond its evidence window, ruling out payment_ok.\",\n      \"record_id\": \"11\",\n      \"effect_at\": \"2026-11-26T14:10:30Z\"\n    }\n  ]\n}"
+}

@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"dob_format_change\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.97,\n  \"rejected\": [\"fraud_policy\", \"feed_timeout\", \"call:support\", \"unrelated:unrelated-service\"],\n  \"discriminator\": \"4\",\n  \"chain\": [\n    {\n      \"claim\": \"eligibility-feed v3.2 changed DOB serialization to MM/DD/YYYY, causing later DOB parsing errors\",\n      \"record_id\": \"1\",\n      \"effect_at\": \"2026-11-29T08:05:00\"\n    },\n    {\n      \"claim\": \"rollback of eligibility-feed to v3.1 restored correct DOB parsing, and claims after rollback are paid despite the tightened fraud policy remaining active, ruling out fraud_policy as the cause\",\n      \"record_id\": \"41\",\n      \"effect_at\": \"2026-11-29T10:20:00\"\n    }\n  ]\n}"
+}

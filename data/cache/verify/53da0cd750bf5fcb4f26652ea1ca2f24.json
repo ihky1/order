@@ -1,4 +1,0 @@
-{
-  "model": "gpt-oss-120b",
-  "content": "{\n  \"hypothesis_id\": \"xss_attack\",\n  \"verdict\": \"rejected\",\n  \"confidence\": 0.2,\n  \"rejected\": [\"flaky_deploy\", \"sql_injection\"],\n  \"discriminator\": null,\n  \"chain\": [\n    {\n      \"claim\": \"No anomalous HTTP payloads or request patterns indicative of a cross‑site scripting attack are observed in the flow records; traffic appears normal and consistent throughout the window.\",\n      \"record_id\": \"[105]\",\n      \"effect_at\": \"2017-07-06T10:14:00Z\"\n    }\n  ]\n}"
-}

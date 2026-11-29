@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"disk_full\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.9,\n  \"rejected\": [\n    \"memory_pressure\",\n    \"output_path\",\n    \"progress:ContainerLauncherImpl\",\n    \"progress:ContainerManagementProtocolProxy\"\n  ],\n  \"discriminator\": null,\n  \"chain\": [\n    {\n      \"claim\": \"DiskChecker raised DiskErrorException indicating the local disk is full\",\n      \"record_id\": \"956\",\n      \"effect_at\": \"2015-10-19T14:32:21\"\n    },\n    {\n      \"claim\": \"FileOutputCommitter could not delete temporary output path, confirming disk space exhaustion and contradicting a memory‑pressure cause\",\n      \"record_id\": \"646\",\n      \"effect_at\": \"2015-10-19T14:32:24\"\n    }\n  ]\n}"
+}

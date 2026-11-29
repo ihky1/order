@@ -8,6 +8,7 @@ from order.env import load_dotenv
 from order.evaluate import shape_errors
 from order.jev import JevError
 from order.runner import RunError, list_scenarios, load, load_events, run_scenario, validate_result
+from order.verify import VerificationError
 
 SCENARIO = {
     "id": "demo",
@@ -73,8 +74,13 @@ def llm_transport(messages, *_):
             "confidence": 0.86,
             "rejected": ["burst"],
             "discriminator": None,
-            "chain": [{"claim": "TLS handshakes stall before the burst ends.", "record_id": "s-1",
-                       "effect_at": "2017-07-04T14:02:30"}],
+            "chain": [
+                {"claim": "TLS handshakes stall before the burst ends.", "record_id": "s-1",
+                 "effect_at": "2017-07-04T14:04:00"},
+                # #78: a confirmation needs a second, distinct record; the queue follows the stall.
+                {"claim": "Requests stay queued after the handshakes stall.", "record_id": "s-3",
+                 "effect_at": "2017-07-04T14:04:00"},
+            ],
         }
     )
 
@@ -109,7 +115,7 @@ def check_live_and_replay(tmp: Path):
     assert live["verdict"]["confidence"] == 0.86
     assert live["citations"][0]["record_id"] == "s-1"
     # #74: the claimed effect time rides into the result, so evaluate can score precedence.
-    assert live["citations"][0]["effect_at"] == "2017-07-04T14:02:30Z", live["citations"][0]
+    assert live["citations"][0]["effect_at"] == "2017-07-04T14:04:00Z", live["citations"][0]
     assert live["events"]["s-1"]["kind"] == "silent"
     assert live["obvious"]["cause"] == "A backup burst saturates the link."
     assert any(row["noise"] for row in live["window"]), "background flow must be labelled noise"
@@ -227,7 +233,11 @@ def promo_llm_transport(messages, *_):
             "confidence": 0.8,
             "rejected": ["generic"],
             "discriminator": None,
-            "chain": [{"claim": "The state change precedes the stall.", "record_id": "r-1"}],
+            "chain": [
+                {"claim": "The state change precedes the stall.", "record_id": "r-1",
+                 "effect_at": "2017-07-04T14:08:00"},
+                {"claim": "The state change repeats a minute later.", "record_id": "r-2"},
+            ],
         }
     )
 
@@ -353,6 +363,44 @@ def check_contract_files():
     assert py == js, f"only in contract.js: {sorted(js - py)}; only in Python: {sorted(py - js)}"
 
 
+def check_locked_distractor(tmp: Path):
+    # #78: when Jev says the obvious story leaves events unexplained, no answer may confirm it.
+    # `burst` and `stall` have disjoint kinds, so the discriminator test alone would accept this
+    # answer; the lock comes from `explains_all: 0.05` in `jev_transport`, not from the claim.
+    root = workspace(tmp / "locked")
+
+    def confirms_the_obvious_story(messages, *_):
+        return json.dumps(
+            {
+                "hypothesis_id": "burst",
+                "verdict": "confirmed",
+                "confidence": 0.8,
+                "rejected": ["stall"],
+                "discriminator": "f-1",
+                "chain": [
+                    {"claim": "Flows start before the stall.", "record_id": "f-1",
+                     "effect_at": "2017-07-04T14:02:00"},
+                    {"claim": "Flows continue after it.", "record_id": "f-3",
+                     "effect_at": "2017-07-04T14:05:00"},
+                ],
+            }
+        )
+
+    try:
+        run_scenario(
+            "demo",
+            root=root,
+            cache_dir=tmp / "locked-cache",
+            options={"noise": False, "distractor": True},
+            jev_transport=jev_transport,
+            llm_transport=confirms_the_obvious_story,
+        )
+    except VerificationError as e:
+        assert "not accounting" in str(e), str(e)
+    else:
+        raise AssertionError("a candidate Jev scored as unexplained must not be confirmable")
+
+
 def check_shipped_scenarios_have_events():
     """#75: every shipped scenario loads its committed timeline, so a fresh clone needs no fetch."""
     for card in list_scenarios():
@@ -375,6 +423,8 @@ if __name__ == "__main__":
             check_scenario_list(Path(inner))
         with tempfile.TemporaryDirectory() as inner:
             check_too_easy(Path(inner))
+        with tempfile.TemporaryDirectory() as inner:
+            check_locked_distractor(Path(inner))
         check_missing_scenario(tmp)
         with tempfile.TemporaryDirectory() as inner:
             check_broken_row(Path(inner))

@@ -254,10 +254,10 @@ def _answer(hypothesis_id="hidden", record_id="silent-0", discriminator=None, ve
         "discriminator": discriminator,
         "chain": [
             {"claim": "Silence precedes the burst", "record_id": record_id,
-             "effect_at": "2017-07-04T14:30:00"},
+             "effect_at": "2017-07-04T14:06:00"},
             # #76: one effect outside the cause's own kind; a chain of only `silent` is refused.
             {"claim": "Flows continued through the stall", "record_id": "flow-0",
-             "effect_at": "2017-07-04T14:30:00"},
+             "effect_at": "2017-07-04T14:06:00"},
         ],
     })
 
@@ -310,6 +310,19 @@ def check_bias_guard(scenario, events):
     else:
         raise AssertionError("a temporally refuted candidate must not be confirmable")
 
+    # #78: once Jev says the obvious story leaves the window unexplained, confirming it asserts a
+    # cause with no account of what happened. The kind test alone accepts this very answer above.
+    try:
+        verify(
+            scenario, ranked, events,
+            LLMClient(transport=lambda *a: _answer(hypothesis_id="other", discriminator="flow-0")),
+            locked=("other",),
+        )
+    except VerificationError as e:
+        assert "not accounting" in str(e), str(e)
+    else:
+        raise AssertionError("a candidate Jev already ruled insufficient must not be confirmable")
+
 
 def check_refutation_threshold():
     from order.candidates import Hypothesis
@@ -342,7 +355,10 @@ def check_verify(scenario, events):
     # #76: a confirmation citing only the cause's own kind is circular and is refused, while the
     # same answer with one effect line of another kind (above) is accepted.
     own_only = json.loads(_answer())
-    own_only["chain"] = own_only["chain"][:1]
+    own_only["chain"] = own_only["chain"][:1] + [
+        {"claim": "The stall repeated on the next request.", "record_id": "silent-1",
+         "effect_at": "2017-07-04T14:30:00"},
+    ]
     try:
         verify(
             scenario, ranked, events,
@@ -352,6 +368,19 @@ def check_verify(scenario, events):
         assert "own kinds" in str(e) and "silent" in str(e) and "flow" in str(e), str(e)
     else:
         raise AssertionError("a chain of only the candidate's own kinds must be refused")
+
+    # #78: a confirmation with one cited record is refused before any kind check; it is not a chain.
+    one_claim = json.loads(_answer())
+    one_claim["chain"] = one_claim["chain"][:1]
+    try:
+        verify(
+            scenario, ranked, events,
+            LLMClient(transport=lambda *a: json.dumps(one_claim)), candidates_to_try=1,
+        )
+    except VerificationError as e:
+        assert "at least two" in str(e), str(e)
+    else:
+        raise AssertionError("a one-record confirmation must be refused: it shows no consequence")
 
     # The reasoner cites the bracketed timeline number; it must come back as a real record id.
     id_map = render(scenario, events, scenario.evidence)["id_map"]

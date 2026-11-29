@@ -50,8 +50,18 @@ def stub_jev(payload):
     }
 
 
-def stub_llm(_messages, *_):
-    # Line 1 is rendered in every variant, and the window end is never before it.
+def stub_llm(messages, *_):
+    # #78: cite a real cause, a real later consequence, and a record the rival cannot explain.
+    timeline = next((m["content"] for m in messages if "Timeline (" in m["content"]), "")
+    parsed = re.findall(
+        r"^\[(\d+)\] (\d{2}:\d{2}:\d{2}) \[[^\]]+\] [^:]+: (.*)$", timeline, re.MULTILINE
+    )
+    cause = next(((n, t) for n, t, text in parsed if "expired" in text or "missed cache" in text), None)
+    effect = next(((n, t) for n, t, text in parsed if "429" in text or "rate-limit" in text), None)
+    if cause is None or effect is None:
+        cause, effect = parsed[0][:2], parsed[-1][:2]
+    first, second = sorted((cause, effect), key=lambda item: item[1])
+    later = f"{STATE['scenario'].end.date()}T{second[1]}"
     return json.dumps(
         {
             "hypothesis_id": TRUTH,
@@ -61,10 +71,15 @@ def stub_llm(_messages, *_):
             "discriminator": None,
             "chain": [
                 {
-                    "claim": "The eviction wave precedes the first miss.",
-                    "record_id": "1",
-                    "effect_at": STATE["scenario"].end.isoformat(),
-                }
+                    "claim": "The eviction wave precedes the downstream errors.",
+                    "record_id": first[0],
+                    "effect_at": later,
+                },
+                {
+                    "claim": "The consequences continue after the eviction.",
+                    "record_id": second[0],
+                    "effect_at": later,
+                },
             ],
         }
     )
@@ -163,7 +178,14 @@ def jev_any(payload):
 
 
 def llm_any(messages, *_):
-    candidate = re.findall(r"^- (\S+): p=", messages[-1]["content"], re.MULTILINE)
+    prompt = next((m["content"] for m in messages if "Candidates:" in m["content"]), "")
+    candidate = re.findall(r"^- (\S+): p=", prompt, re.MULTILINE)
+    lines = re.findall(r"^\[(\d+)\] (\d{2}:\d{2}:\d{2}) ", prompt, re.MULTILINE)
+    numbers = [number for number, _ in lines]
+    second = next((n for n in numbers if n != "1"), "1")
+    # The skew variant moves the window, so the ordering claim must name a line from this prompt.
+    day = re.search(r"Window: (\d{4}-\d{2}-\d{2})", prompt).group(1)
+    later = f"{day}T{max(time for _, time in lines)}"
     return json.dumps(
         {
             "hypothesis_id": candidate[0],
@@ -173,7 +195,10 @@ def llm_any(messages, *_):
             "discriminator": None,
             "chain": [
                 {"claim": "The timeouts follow the failed connection.", "record_id": "1",
-                 "effect_at": "2026-01-01T10:03:20"}
+                 "effect_at": later},
+                # #78: a confirmation needs a second, distinct record.
+                {"claim": "Normal rows continue while the timeouts repeat.", "record_id": second,
+                 "effect_at": later},
             ],
         }
     )

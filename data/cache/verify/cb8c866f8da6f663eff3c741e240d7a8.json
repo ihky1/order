@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"cache_eviction\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.93,\n  \"rejected\": [\"provider_outage\"],\n  \"discriminator\": null,\n  \"chain\": [\n    {\n      \"claim\": \"Redis eviction spike at 10:40 caused cache miss, leading to checkout 5xx errors observed at 10:45:25.\",\n      \"record_id\": \"127\",\n      \"effect_at\": \"2026-11-27T10:45:25\"\n    },\n    {\n      \"claim\": \"Payments provider rate limits cleared at 11:02 but checkout 5xx persisted until cache config rollback at 11:00, showing provider outage was not the cause.\",\n      \"record_id\": \"212\",\n      \"effect_at\": \"2026-11-27T11:10:25\"\n    }\n  ]\n}"
+}

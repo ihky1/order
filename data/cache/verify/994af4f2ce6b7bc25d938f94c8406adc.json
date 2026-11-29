@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"xss_attack\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.62,\n  \"rejected\": [\"sql_injection\", \"flaky_deploy\"],\n  \"discriminator\": null,\n  \"chain\": [\n    {\n      \"claim\": \"High‑volume HTTP flows with payload (record 166) show the web service was actively serving content, a prerequisite for an XSS attack\",\n      \"record_id\": \"166\",\n      \"effect_at\": \"2017-07-06T10:20:00\"\n    },\n    {\n      \"claim\": \"No flows to database ports (e.g., 3306) appear in the window (record 181), ruling out a SQL injection scenario\",\n      \"record_id\": \"181\",\n      \"effect_at\": \"2017-07-06T10:28:00\"\n    }\n  ]\n}"
+}
