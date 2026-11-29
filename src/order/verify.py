@@ -31,6 +31,23 @@ class VerificationError(RuntimeError):
     pass
 
 
+class NoConfirmedCause(VerificationError):
+    """The ranking refused every confirmation the model could defend; the answer is "no cause".
+
+    Raised only when the last refusal is a `locked` candidate: the model may not confirm a story
+    Jev scored as not accounting for the window, and the repair prompt already told it to pick a
+    candidate the events leave standing. Two attempts later there is nothing it is allowed to
+    confirm, which is a verdict, not a crash (#79). A guard that fails on evidence - a missing
+    citation, a circular chain - still raises `VerificationError`: that is a broken answer, not a
+    finding.
+    """
+
+    def __init__(self, message: str, hypothesis_id: str = "") -> None:
+        """Carry the blocked candidate so the rejection can name what it refused."""
+        super().__init__(message)
+        self.hypothesis_id = hypothesis_id
+
+
 @dataclass(frozen=True)
 class Verification:
     hypothesis_id: str
@@ -321,10 +338,11 @@ def _check_override(
     if verification.verdict != "confirmed":
         return  # rejecting a candidate is never an override: nothing is being asserted as the cause
     if verification.hypothesis_id in locked:
-        raise VerificationError(
+        raise NoConfirmedCause(
             f"Jev scored the explanation behind {verification.hypothesis_id!r} as not accounting "
             "for this window, so no answer may confirm it; confirm the candidate its events leave "
-            "standing instead"
+            "standing instead",
+            verification.hypothesis_id,
         )
     if not ranked or verification.hypothesis_id == ranked[0].id:
         return
@@ -445,7 +463,15 @@ def _check_rival(
     if pick is None or pick.id != ranked[0].id:
         return
     rival = ranked[1]
-    distinctive = set(pick.kinds) - set(rival.kinds)
+    present = {event.kind for event in events}
+    # A rival with no record of its own kind in this window is unsupported already: there is
+    # nothing it explains, so a confirmation need not cite a record against it (the Hadoop
+    # benchmark refused four network windows here over a disk-full story the log never supports).
+    if not (set(rival.kinds) & present):
+        return
+    # The pick may declare a kind the window never shows - disk_full's `disk_error` is absent from
+    # 8 of 9 disk-full runs. Demanding that citation made the answer unprovable, not wrong.
+    distinctive = (set(pick.kinds) - set(rival.kinds)) & present
     if not distinctive:
         return
     index = by_record(events)
@@ -510,6 +536,7 @@ def _ask(
     """
     messages, id_map = build_messages(scenario, ranked, events, falsified)
     last_error = ""
+    blocked_id = ""  # the pick of the last attempt, when the only refusal was the lock
     for attempt in range(attempts):
         answer = None
         try:
@@ -533,6 +560,7 @@ def _ask(
             return verification
         except VerificationError as e:
             last_error = str(e)
+            blocked_id = e.hypothesis_id if isinstance(e, NoConfirmedCause) else ""
             if attempt == attempts - 1:
                 break
             repair = [
@@ -544,6 +572,8 @@ def _ask(
             if answer is not None:
                 repair.insert(0, {"role": "assistant", "content": answer})
             messages = messages + repair
+    if blocked_id:
+        raise NoConfirmedCause(last_error, blocked_id)
     raise VerificationError(f"verification failed after {attempts} attempts: {last_error}")
 
 
@@ -581,6 +611,16 @@ def verify(
                 prepare=prepare,
                 restore=restore,
                 locked=locked,
+            )
+        except NoConfirmedCause as e:
+            # Nothing in the pool may be confirmed, so the pool's honest answer is "no cause".
+            # The next pool holds only more locked candidates: a third call would be theatre.
+            return Verification(
+                hypothesis_id=e.hypothesis_id,
+                verdict="rejected",
+                confidence=0.0,
+                rejected=(e.hypothesis_id,) if e.hypothesis_id else (),
+                claims=(),
             )
         except VerificationError:
             if first_rejection is not None:

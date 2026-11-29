@@ -386,19 +386,17 @@ def check_locked_distractor(tmp: Path):
             }
         )
 
-    try:
-        run_scenario(
-            "demo",
-            root=root,
-            cache_dir=tmp / "locked-cache",
-            options={"noise": False, "distractor": True},
-            jev_transport=jev_transport,
-            llm_transport=confirms_the_obvious_story,
-        )
-    except VerificationError as e:
-        assert "not accounting" in str(e), str(e)
-    else:
-        raise AssertionError("a candidate Jev scored as unexplained must not be confirmable")
+    # #79: a confirmation the lock forbids is a "no confirmed cause" verdict, not a crash.
+    result = run_scenario(
+        "demo",
+        root=root,
+        cache_dir=tmp / "locked-cache",
+        options={"noise": False, "distractor": True},
+        jev_transport=jev_transport,
+        llm_transport=confirms_the_obvious_story,
+    )
+    assert result["verdict"]["status"] == "rejected", result["verdict"]["status"]
+    assert result["verdict"]["root_cause"].startswith("No confirmed cause"), result["verdict"]["root_cause"]
 
 
 def check_shipped_scenarios_have_events():

@@ -312,16 +312,15 @@ def check_bias_guard(scenario, events):
 
     # #78: once Jev says the obvious story leaves the window unexplained, confirming it asserts a
     # cause with no account of what happened. The kind test alone accepts this very answer above.
-    try:
-        verify(
-            scenario, ranked, events,
-            LLMClient(transport=lambda *a: _answer(hypothesis_id="other", discriminator="flow-0")),
-            locked=("other",),
-        )
-    except VerificationError as e:
-        assert "not accounting" in str(e), str(e)
-    else:
-        raise AssertionError("a candidate Jev already ruled insufficient must not be confirmable")
+    # #79: with nothing left to confirm, the answer is a rejection, not a crash - so a caller can
+    # publish "no confirmed cause" instead of hiding a blocked confirmation behind an error.
+    blocked = verify(
+        scenario, ranked, events,
+        LLMClient(transport=lambda *a: _answer(hypothesis_id="other", discriminator="flow-0")),
+        locked=("other",),
+    )
+    assert blocked.verdict == "rejected", blocked.verdict
+    assert blocked.hypothesis_id == "other" and blocked.claims == (), blocked
 
 
 def check_refutation_threshold():
