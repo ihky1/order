@@ -1,0 +1,26 @@
+{
+  "id": "synthetic-claims",
+  "title": "Synthetic claims — the date format that denied 412 members",
+  "description": "Valid claims denied after an eligibility feed switched date of birth to MM/DD/YYYY; blamed on the fraud policy shipped the same morning.",
+  "domain": "finance",
+  "domain_label": "Finance / insurance claims",
+  "illustrative": true,
+  "sources": ["claims", "eligibility", "appeals", "calls", "deploy"],
+  "window": { "start": "2026-11-29T07:50:00", "end": "2026-11-29T11:00:00" },
+  "obvious_explanation": "The tightened fraud policy v7 is denying valid claims.",
+  "candidates": [
+    { "id": "dob_format_change", "role": "true", "kinds": ["feed_change", "feed_error", "claim_denied"],
+      "description": "Eligibility feed v3.2 switched date of birth to MM/DD/YYYY at 07:50; every birth day above 12 became an invalid date, so 412 members were auto-denied until the rollback." },
+    { "id": "fraud_policy", "role": "distractor", "kinds": ["policy_change"],
+      "description": "The new fraud velocity rules in claims-api v7 reject legitimate claims." },
+    { "id": "feed_timeout", "role": "alternative", "kinds": ["feed_timeout"],
+      "description": "Eligibility lookups time out against the bureau feed, so coverage cannot be confirmed." }
+  ],
+  "evidence": ["ins-0001", "ins-0002", "ins-0003", "ins-0013", "ins-0015", "ins-0018"],
+  "noise": {
+    "duplicates": 0.05,
+    "skew_seconds": 30,
+    "unrelated_incident": true,
+    "background_kinds": ["claim_paid", "feed_ok"]
+  }
+}

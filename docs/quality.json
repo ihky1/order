@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-28T23:09:17Z",
+  "generated_at": "2026-11-29T05:33:26Z",
   "mode": "offline replay",
   "floors_pass": true,
   "baseline": {
     "obvious_top1_hits": 0,
-    "obvious_top1_total": 6,
-    "pipeline_top1_hits": 6,
-    "pipeline_top1_total": 6
+    "obvious_top1_total": 9,
+    "pipeline_top1_hits": 9,
+    "pipeline_top1_total": 9
   },
   "scenarios": [
     {
@@ -29,7 +29,7 @@
       "citations_preceded": 9,
       "citations_unstated": 0,
       "tokens": 1864,
-      "runtime_ms": 2,
+      "runtime_ms": 3,
       "obvious_top1": false,
       "floors": []
     },
@@ -52,7 +52,7 @@
       "citations_preceded": 5,
       "citations_unstated": 0,
       "tokens": 2614,
-      "runtime_ms": 7,
+      "runtime_ms": 10,
       "obvious_top1": false,
       "floors": []
     },
@@ -75,13 +75,59 @@
       "citations_preceded": 1,
       "citations_unstated": 0,
       "tokens": 1080,
-      "runtime_ms": 1,
+      "runtime_ms": 3,
       "obvious_top1": false,
       "floors": [],
       "honest_no_cause": true,
       "notes": [
         "truth: no ground truth found"
       ]
+    },
+    {
+      "id": "synthetic-claims",
+      "verdict": "confirmed",
+      "top1_id": "dob_format_change",
+      "truth_id": "dob_format_change",
+      "truth_p": 1.0,
+      "score_margin": 13.4506,
+      "top3": true,
+      "distractor_below": true,
+      "obvious_rejected": true,
+      "noul": {
+        "fits_anything": 0.69,
+        "explains_all": 0.02
+      },
+      "citations_valid": 5,
+      "citations_total": 5,
+      "citations_preceded": 5,
+      "citations_unstated": 0,
+      "tokens": 1712,
+      "runtime_ms": 1,
+      "obvious_top1": false,
+      "floors": []
+    },
+    {
+      "id": "synthetic-dns",
+      "verdict": "confirmed",
+      "top1_id": "dns_tunneling",
+      "truth_id": "dns_tunneling",
+      "truth_p": 1.0,
+      "score_margin": 13.826,
+      "top3": true,
+      "distractor_below": true,
+      "obvious_rejected": true,
+      "noul": {
+        "fits_anything": 0.64,
+        "explains_all": 0.03
+      },
+      "citations_valid": 8,
+      "citations_total": 8,
+      "citations_preceded": 8,
+      "citations_unstated": 0,
+      "tokens": 1448,
+      "runtime_ms": 1,
+      "obvious_top1": false,
+      "floors": []
     },
     {
       "id": "synthetic-lab",
@@ -107,6 +153,29 @@
       "floors": []
     },
     {
+      "id": "synthetic-line",
+      "verdict": "confirmed",
+      "top1_id": "coolant_starvation",
+      "truth_id": "coolant_starvation",
+      "truth_p": 0.99,
+      "score_margin": 4.5537,
+      "top3": true,
+      "distractor_below": true,
+      "obvious_rejected": true,
+      "noul": {
+        "fits_anything": 0.59,
+        "explains_all": 0.02
+      },
+      "citations_valid": 5,
+      "citations_total": 5,
+      "citations_preceded": 5,
+      "citations_unstated": 0,
+      "tokens": 1650,
+      "runtime_ms": 1,
+      "obvious_top1": false,
+      "floors": []
+    },
+    {
       "id": "thursday-web",
       "verdict": "confirmed",
       "top1_id": "xss_attack",
@@ -125,7 +194,7 @@
       "citations_preceded": 0,
       "citations_unstated": 5,
       "tokens": 2631,
-      "runtime_ms": 30,
+      "runtime_ms": 27,
       "obvious_top1": false,
       "floors": []
     },
@@ -148,7 +217,7 @@
       "citations_preceded": 0,
       "citations_unstated": 3,
       "tokens": 2754,
-      "runtime_ms": 54,
+      "runtime_ms": 66,
       "obvious_top1": false,
       "floors": []
     },
@@ -171,7 +240,7 @@
       "citations_preceded": 0,
       "citations_unstated": 3,
       "tokens": 2711,
-      "runtime_ms": 64,
+      "runtime_ms": 67,
       "obvious_top1": false,
       "floors": []
     }

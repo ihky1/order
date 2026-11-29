@@ -1,0 +1,29 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "best_explanation": {
+      "type": "choice",
+      "choice": "dns_tunneling",
+      "confidence": 1.0,
+      "probabilities": {
+        "dns_tunneling": 1.0,
+        "edr_false_positive": 0.0,
+        "resolver_outage": 0.0,
+        "unrelated:unrelated-service": 0.0,
+        "ticket:helpdesk": 0.0
+      }
+    },
+    "fits_anything": {
+      "type": "noul",
+      "noul": 0.64
+    },
+    "explains_all": {
+      "type": "noul",
+      "noul": 0.03
+    }
+  },
+  "usage": {
+    "input_tokens": 2783,
+    "output_tokens": 115
+  }
+}

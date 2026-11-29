@@ -1,0 +1,42 @@
+{"timestamp": "2026-11-29T07:50:00", "source": "deploy", "entity": "eligibility-feed", "kind": "feed_change", "message": "eligibility-feed v3.2 deployed: DOB serialization changed from DD/MM/YYYY to MM/DD/YYYY", "record_id": "ins-0001"}
+{"timestamp": "2026-11-29T07:55:00", "source": "deploy", "entity": "claims-api", "kind": "policy_change", "message": "claims-api v7 deployed: fraud velocity checks tightened (3 claims/24 h per member)", "record_id": "ins-0002"}
+{"timestamp": "2026-11-29T08:05:00", "source": "claims", "entity": "CLM-1042", "kind": "claim_denied", "message": "CLM-1042 denied: member DOB 13/07/1985 rejected as an invalid date", "record_id": "ins-0003"}
+{"timestamp": "2026-11-29T08:10:00", "source": "claims", "entity": "CLM-1043", "kind": "claim_denied", "message": "CLM-1043 denied: member age computed as 4, pediatric rule not met (DOB 11/07/1985)", "record_id": "ins-0004"}
+{"timestamp": "2026-11-29T08:15:00", "source": "claims", "entity": "CLM-1044", "kind": "claim_denied", "message": "CLM-1044 denied: eligibility lookup returned no active coverage", "record_id": "ins-0005"}
+{"timestamp": "2026-11-29T08:20:00", "source": "claims", "entity": "CLM-1045", "kind": "claim_denied", "message": "CLM-1045 denied: member DOB 29/03/1990 rejected as an invalid date", "record_id": "ins-0006"}
+{"timestamp": "2026-11-29T08:25:00", "source": "claims", "entity": "CLM-1046", "kind": "claim_denied", "message": "CLM-1046 denied: member DOB 31/12/1978 rejected as an invalid date", "record_id": "ins-0007"}
+{"timestamp": "2026-11-29T08:30:00", "source": "appeals", "entity": "APL-501", "kind": "appeal", "message": "APL-501 filed: denial says invalid date of birth, card and ID both show 13/07/1985", "record_id": "ins-0008"}
+{"timestamp": "2026-11-29T08:45:00", "source": "calls", "entity": "support", "kind": "call", "message": "member call: claim denied although coverage is active; DOB correct on the insurance card", "record_id": "ins-0009"}
+{"timestamp": "2026-11-29T08:55:00", "source": "appeals", "entity": "APL-502", "kind": "appeal", "message": "APL-502 filed: same 'invalid date of birth' reason on a 62-year-old member", "record_id": "ins-0010"}
+{"timestamp": "2026-11-29T08:40:00", "source": "eligibility", "entity": "bureau-b", "kind": "feed_timeout", "message": "bureau-b lookup timeout 5 s, retried successfully in 90 ms", "record_id": "ins-0011"}
+{"timestamp": "2026-11-29T09:05:00", "source": "eligibility", "entity": "bureau-b", "kind": "feed_timeout", "message": "bureau-b lookup timeout 5 s again, retry ok; 2 of 4,900 lookups affected", "record_id": "ins-0012"}
+{"timestamp": "2026-11-29T09:20:00", "source": "claims", "entity": "CLM-1050", "kind": "claim_paid", "message": "CLM-1050 paid: member DOB 07/03/1988 (day <= 12) parsed as 1988-07-03", "record_id": "ins-0013"}
+{"timestamp": "2026-11-29T09:25:00", "source": "claims", "entity": "CLM-1051", "kind": "claim_paid", "message": "CLM-1051 paid: member DOB 02/11/1979 parsed without error", "record_id": "ins-0014"}
+{"timestamp": "2026-11-29T09:30:00", "source": "eligibility", "entity": "eligibility-feed", "kind": "feed_error", "message": "feed v3.2: 412 of 4,900 DOB values rejected as invalid (every rejected day-of-month is above 12)", "record_id": "ins-0015"}
+{"timestamp": "2026-11-29T09:40:00", "source": "calls", "entity": "support", "kind": "call", "message": "third call about the same denial reason; support cannot override eligibility", "record_id": "ins-0016"}
+{"timestamp": "2026-11-29T09:50:00", "source": "appeals", "entity": "APL-503", "kind": "appeal", "message": "APL-503 filed: member asks why a date that works on the portal fails in claims", "record_id": "ins-0017"}
+{"timestamp": "2026-11-29T10:00:00", "source": "deploy", "entity": "eligibility-feed", "kind": "feed_change", "message": "eligibility-feed rolled back to v3.1 (DD/MM/YYYY)", "record_id": "ins-0018"}
+{"timestamp": "2026-11-29T10:10:00", "source": "eligibility", "entity": "eligibility-feed", "kind": "feed_ok", "message": "v3.1 reload complete: 4,900 of 4,900 DOB values parse correctly", "record_id": "ins-0019"}
+{"timestamp": "2026-11-29T10:20:00", "source": "claims", "entity": "CLM-1060", "kind": "claim_paid", "message": "CLM-1060 paid after rollback; denial rate falling toward 4%", "record_id": "ins-0020"}
+{"timestamp": "2026-11-29T10:30:00", "source": "appeals", "entity": "APL-504", "kind": "appeal", "message": "118 denied claims queued for automatic reversal and reprocessing", "record_id": "ins-0021"}
+{"timestamp": "2026-11-29T10:40:00", "source": "calls", "entity": "support", "kind": "call", "message": "callbacks resolved; no member lost coverage", "record_id": "ins-0022"}
+{"timestamp": "2026-11-29T08:00:45", "source": "claims", "entity": "CLM-2000", "kind": "claim_paid", "message": "CLM-2000 paid: routine outpatient claim, $40", "record_id": "ins-0023"}
+{"timestamp": "2026-11-29T08:08:45", "source": "claims", "entity": "CLM-2001", "kind": "claim_paid", "message": "CLM-2001 paid: routine outpatient claim, $47", "record_id": "ins-0024"}
+{"timestamp": "2026-11-29T08:16:45", "source": "claims", "entity": "CLM-2002", "kind": "claim_paid", "message": "CLM-2002 paid: routine outpatient claim, $54", "record_id": "ins-0025"}
+{"timestamp": "2026-11-29T08:24:45", "source": "claims", "entity": "CLM-2003", "kind": "claim_paid", "message": "CLM-2003 paid: routine outpatient claim, $61", "record_id": "ins-0026"}
+{"timestamp": "2026-11-29T08:32:45", "source": "claims", "entity": "CLM-2004", "kind": "claim_paid", "message": "CLM-2004 paid: routine outpatient claim, $68", "record_id": "ins-0027"}
+{"timestamp": "2026-11-29T08:40:45", "source": "claims", "entity": "CLM-2005", "kind": "claim_paid", "message": "CLM-2005 paid: routine outpatient claim, $75", "record_id": "ins-0028"}
+{"timestamp": "2026-11-29T08:48:45", "source": "claims", "entity": "CLM-2006", "kind": "claim_paid", "message": "CLM-2006 paid: routine outpatient claim, $82", "record_id": "ins-0029"}
+{"timestamp": "2026-11-29T08:56:45", "source": "claims", "entity": "CLM-2007", "kind": "claim_paid", "message": "CLM-2007 paid: routine outpatient claim, $89", "record_id": "ins-0030"}
+{"timestamp": "2026-11-29T09:04:45", "source": "claims", "entity": "CLM-2008", "kind": "claim_paid", "message": "CLM-2008 paid: routine outpatient claim, $96", "record_id": "ins-0031"}
+{"timestamp": "2026-11-29T09:12:45", "source": "claims", "entity": "CLM-2009", "kind": "claim_paid", "message": "CLM-2009 paid: routine outpatient claim, $103", "record_id": "ins-0032"}
+{"timestamp": "2026-11-29T09:20:45", "source": "claims", "entity": "CLM-2010", "kind": "claim_paid", "message": "CLM-2010 paid: routine outpatient claim, $110", "record_id": "ins-0033"}
+{"timestamp": "2026-11-29T09:28:45", "source": "claims", "entity": "CLM-2011", "kind": "claim_paid", "message": "CLM-2011 paid: routine outpatient claim, $117", "record_id": "ins-0034"}
+{"timestamp": "2026-11-29T09:36:45", "source": "claims", "entity": "CLM-2012", "kind": "claim_paid", "message": "CLM-2012 paid: routine outpatient claim, $124", "record_id": "ins-0035"}
+{"timestamp": "2026-11-29T09:44:45", "source": "claims", "entity": "CLM-2013", "kind": "claim_paid", "message": "CLM-2013 paid: routine outpatient claim, $131", "record_id": "ins-0036"}
+{"timestamp": "2026-11-29T09:52:45", "source": "claims", "entity": "CLM-2014", "kind": "claim_paid", "message": "CLM-2014 paid: routine outpatient claim, $138", "record_id": "ins-0037"}
+{"timestamp": "2026-11-29T10:00:45", "source": "claims", "entity": "CLM-2015", "kind": "claim_paid", "message": "CLM-2015 paid: routine outpatient claim, $145", "record_id": "ins-0038"}
+{"timestamp": "2026-11-29T10:08:45", "source": "claims", "entity": "CLM-2016", "kind": "claim_paid", "message": "CLM-2016 paid: routine outpatient claim, $152", "record_id": "ins-0039"}
+{"timestamp": "2026-11-29T10:16:45", "source": "claims", "entity": "CLM-2017", "kind": "claim_paid", "message": "CLM-2017 paid: routine outpatient claim, $159", "record_id": "ins-0040"}
+{"timestamp": "2026-11-29T10:24:45", "source": "claims", "entity": "CLM-2018", "kind": "claim_paid", "message": "CLM-2018 paid: routine outpatient claim, $166", "record_id": "ins-0041"}
+{"timestamp": "2026-11-29T10:32:45", "source": "claims", "entity": "CLM-2019", "kind": "claim_paid", "message": "CLM-2019 paid: routine outpatient claim, $173", "record_id": "ins-0042"}

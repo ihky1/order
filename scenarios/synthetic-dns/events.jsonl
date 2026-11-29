@@ -1,0 +1,41 @@
+{"timestamp": "2026-11-28T21:45:00", "source": "edr", "entity": "WS-331", "kind": "agent_update", "message": "EDR agent 7.4 pushed to 1,240 hosts; DNS inspection enabled by default", "record_id": "dns-0001"}
+{"timestamp": "2026-11-28T21:50:00", "source": "dns", "entity": "resolver-1", "kind": "dns_ok", "message": "resolver-1 health: A-query p95 12 ms, 0 timeouts", "record_id": "dns-0002"}
+{"timestamp": "2026-11-28T22:05:00", "source": "dns", "entity": "WS-331", "kind": "dns_txt", "message": "WS-331 TXT query for sync.cdn-telemetry.example (TTL 180 s)", "record_id": "dns-0003"}
+{"timestamp": "2026-11-28T22:06:00", "source": "dns", "entity": "WS-331", "kind": "beacon", "message": "WS-331 query pattern: 62 queries to the same name in 60 min, 58-63 s apart", "record_id": "dns-0004"}
+{"timestamp": "2026-11-28T22:10:00", "source": "dns", "entity": "resolver-1", "kind": "dns_latency", "message": "TXT resolution p95 380 ms (baseline 14 ms) on resolver-1", "record_id": "dns-0005"}
+{"timestamp": "2026-11-28T22:20:00", "source": "dns", "entity": "resolver-1", "kind": "nxdomain", "message": "NXDOMAIN burst 96/min: random subdomains of cdn-telemetry.example", "record_id": "dns-0006"}
+{"timestamp": "2026-11-28T22:25:00", "source": "dns", "entity": "resolver-1", "kind": "dns_ok", "message": "A-query p95 13 ms across 1,238 hosts; only TXT queries are slow", "record_id": "dns-0007"}
+{"timestamp": "2026-11-28T22:40:00", "source": "edr", "entity": "WS-331", "kind": "edr_alert", "message": "WS-331: svchost.exe spawned an unsigned DLL; DNS TXT volume anomaly", "record_id": "dns-0008"}
+{"timestamp": "2026-11-28T23:00:00", "source": "soc", "entity": "helpdesk", "kind": "ticket", "message": "ticket opened: 'DNS latency on the office VLAN', assigned to network team", "record_id": "dns-0009"}
+{"timestamp": "2026-11-28T23:10:00", "source": "edr", "entity": "HS-0001", "kind": "dns_ok", "message": "agent 7.4 DNS telemetry normal on 1,239 hosts; WS-331 is the only outlier", "record_id": "dns-0010"}
+{"timestamp": "2026-11-28T23:30:00", "source": "netflow", "entity": "WS-331", "kind": "egress", "message": "WS-331 outbound 46 MB to 45.13.x.x:443 over the last 24 h (baseline 2 MB)", "record_id": "dns-0011"}
+{"timestamp": "2026-11-29T00:10:00", "source": "proxy", "entity": "WS-331", "kind": "egress_block", "message": "blocked: sync.cdn-telemetry.example matches threat intelligence feed", "record_id": "dns-0012"}
+{"timestamp": "2026-11-29T00:20:00", "source": "dns", "entity": "resolver-1", "kind": "resolver_error", "message": "resolver-1 upstream timeout, 3 queries failed and retried successfully", "record_id": "dns-0013"}
+{"timestamp": "2026-11-29T00:30:00", "source": "dns", "entity": "resolver-1", "kind": "resolver_error", "message": "resolver-1 upstream timeout again, 1 query failed; A-queries unaffected", "record_id": "dns-0014"}
+{"timestamp": "2026-11-29T01:00:00", "source": "soc", "entity": "helpdesk", "kind": "ticket", "message": "host WS-331 isolated from the network pending forensics", "record_id": "dns-0015"}
+{"timestamp": "2026-11-29T01:10:00", "source": "dns", "entity": "WS-331", "kind": "dns_txt", "message": "WS-331 TXT queries stop after isolation", "record_id": "dns-0016"}
+{"timestamp": "2026-11-29T01:20:00", "source": "dns", "entity": "resolver-1", "kind": "dns_latency", "message": "TXT resolution p95 14 ms; latency back to baseline", "record_id": "dns-0017"}
+{"timestamp": "2026-11-28T21:55:20", "source": "dns", "entity": "HS-1000", "kind": "dns_ok", "message": "HS-1000 A-query resolved in 9 ms", "record_id": "dns-0018"}
+{"timestamp": "2026-11-28T22:04:20", "source": "dns", "entity": "HS-1001", "kind": "dns_ok", "message": "HS-1001 A-query resolved in 10 ms", "record_id": "dns-0019"}
+{"timestamp": "2026-11-28T22:13:20", "source": "dns", "entity": "HS-1002", "kind": "dns_ok", "message": "HS-1002 A-query resolved in 11 ms", "record_id": "dns-0020"}
+{"timestamp": "2026-11-28T22:22:20", "source": "dns", "entity": "HS-1003", "kind": "dns_ok", "message": "HS-1003 A-query resolved in 12 ms", "record_id": "dns-0021"}
+{"timestamp": "2026-11-28T22:31:20", "source": "dns", "entity": "HS-1004", "kind": "dns_ok", "message": "HS-1004 A-query resolved in 13 ms", "record_id": "dns-0022"}
+{"timestamp": "2026-11-28T22:40:20", "source": "dns", "entity": "HS-1005", "kind": "dns_ok", "message": "HS-1005 A-query resolved in 14 ms", "record_id": "dns-0023"}
+{"timestamp": "2026-11-28T22:49:20", "source": "dns", "entity": "HS-1006", "kind": "dns_ok", "message": "HS-1006 A-query resolved in 15 ms", "record_id": "dns-0024"}
+{"timestamp": "2026-11-28T22:58:20", "source": "dns", "entity": "HS-1007", "kind": "dns_ok", "message": "HS-1007 A-query resolved in 9 ms", "record_id": "dns-0025"}
+{"timestamp": "2026-11-28T23:07:20", "source": "dns", "entity": "HS-1008", "kind": "dns_ok", "message": "HS-1008 A-query resolved in 10 ms", "record_id": "dns-0026"}
+{"timestamp": "2026-11-28T23:16:20", "source": "dns", "entity": "HS-1009", "kind": "dns_ok", "message": "HS-1009 A-query resolved in 11 ms", "record_id": "dns-0027"}
+{"timestamp": "2026-11-28T23:25:20", "source": "dns", "entity": "HS-1010", "kind": "dns_ok", "message": "HS-1010 A-query resolved in 12 ms", "record_id": "dns-0028"}
+{"timestamp": "2026-11-28T23:34:20", "source": "dns", "entity": "HS-1011", "kind": "dns_ok", "message": "HS-1011 A-query resolved in 13 ms", "record_id": "dns-0029"}
+{"timestamp": "2026-11-28T23:43:20", "source": "dns", "entity": "HS-1012", "kind": "dns_ok", "message": "HS-1012 A-query resolved in 14 ms", "record_id": "dns-0030"}
+{"timestamp": "2026-11-28T23:52:20", "source": "dns", "entity": "HS-1013", "kind": "dns_ok", "message": "HS-1013 A-query resolved in 15 ms", "record_id": "dns-0031"}
+{"timestamp": "2026-11-29T00:01:20", "source": "dns", "entity": "HS-1014", "kind": "dns_ok", "message": "HS-1014 A-query resolved in 9 ms", "record_id": "dns-0032"}
+{"timestamp": "2026-11-29T00:10:20", "source": "dns", "entity": "HS-1015", "kind": "dns_ok", "message": "HS-1015 A-query resolved in 10 ms", "record_id": "dns-0033"}
+{"timestamp": "2026-11-29T00:19:20", "source": "dns", "entity": "HS-1016", "kind": "dns_ok", "message": "HS-1016 A-query resolved in 11 ms", "record_id": "dns-0034"}
+{"timestamp": "2026-11-29T00:28:20", "source": "dns", "entity": "HS-1017", "kind": "dns_ok", "message": "HS-1017 A-query resolved in 12 ms", "record_id": "dns-0035"}
+{"timestamp": "2026-11-29T00:37:20", "source": "dns", "entity": "HS-1018", "kind": "dns_ok", "message": "HS-1018 A-query resolved in 13 ms", "record_id": "dns-0036"}
+{"timestamp": "2026-11-29T00:46:20", "source": "dns", "entity": "HS-1019", "kind": "dns_ok", "message": "HS-1019 A-query resolved in 14 ms", "record_id": "dns-0037"}
+{"timestamp": "2026-11-29T00:55:20", "source": "dns", "entity": "HS-1020", "kind": "dns_ok", "message": "HS-1020 A-query resolved in 15 ms", "record_id": "dns-0038"}
+{"timestamp": "2026-11-29T01:04:20", "source": "dns", "entity": "HS-1021", "kind": "dns_ok", "message": "HS-1021 A-query resolved in 9 ms", "record_id": "dns-0039"}
+{"timestamp": "2026-11-29T01:13:20", "source": "dns", "entity": "HS-1022", "kind": "dns_ok", "message": "HS-1022 A-query resolved in 10 ms", "record_id": "dns-0040"}
+{"timestamp": "2026-11-29T01:22:20", "source": "dns", "entity": "HS-1023", "kind": "dns_ok", "message": "HS-1023 A-query resolved in 11 ms", "record_id": "dns-0041"}

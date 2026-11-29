@@ -1,0 +1,26 @@
+{
+  "id": "synthetic-dns",
+  "title": "Synthetic DNS — one workstation on a TXT beacon",
+  "description": "DNS latency and NXDOMAIN bursts blamed on the new EDR agent; one host is beaconing over TXT records.",
+  "domain": "security",
+  "domain_label": "Cybersecurity / DNS",
+  "illustrative": true,
+  "sources": ["dns", "edr", "netflow", "proxy", "soc"],
+  "window": { "start": "2026-11-28T21:40:00", "end": "2026-11-29T01:40:00" },
+  "obvious_explanation": "The new EDR agent 7.4 broke DNS: latency rose and alerts started firing.",
+  "candidates": [
+    { "id": "dns_tunneling", "role": "true", "kinds": ["dns_txt", "beacon", "dns_latency"],
+      "description": "Workstation WS-331 beacons over DNS TXT records to sync.cdn-telemetry.example every 60 s; resolver latency, NXDOMAIN bursts and blocked egress follow until the host is isolated." },
+    { "id": "edr_false_positive", "role": "distractor", "kinds": ["agent_update"],
+      "description": "EDR agent 7.4 enabled DNS inspection by default and is reporting latency and alerts as false positives." },
+    { "id": "resolver_outage", "role": "alternative", "kinds": ["resolver_error"],
+      "description": "The upstream resolver is timing out, so queries are slow and fail." }
+  ],
+  "evidence": ["dns-0001", "dns-0003", "dns-0004", "dns-0006", "dns-0008", "dns-0011", "dns-0012"],
+  "noise": {
+    "duplicates": 0.05,
+    "skew_seconds": 30,
+    "unrelated_incident": true,
+    "background_kinds": ["dns_ok"]
+  }
+}

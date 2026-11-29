@@ -1,0 +1,28 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "best_explanation": {
+      "type": "choice",
+      "choice": "coolant_starvation",
+      "confidence": 0.99,
+      "probabilities": {
+        "coolant_starvation": 0.99,
+        "material_batch": 0.0,
+        "operator_error": 0.01,
+        "unrelated:unrelated-service": 0.0
+      }
+    },
+    "fits_anything": {
+      "type": "noul",
+      "noul": 0.59
+    },
+    "explains_all": {
+      "type": "noul",
+      "noul": 0.02
+    }
+  },
+  "usage": {
+    "input_tokens": 3347,
+    "output_tokens": 105
+  }
+}

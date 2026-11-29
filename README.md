@@ -125,8 +125,9 @@ Demo dataset: **CIC-IDS-2017** network flows, from the verified
 [`GeneratedLabelledFlows` mirror](https://huggingface.co/datasets/Mireu-Lab/CIC-IDS) of the
 [original dataset](https://www.unb.ca/cic/datasets/ids-2017.html). A second public dataset —
 **LogHub Hadoop** (MapReduce logs, a labelled disk-full window) — and a curated checkout timeline
-prove the core is source-agnostic; a generated clinical-lab window (`scenarios/synthetic-lab/`)
-adds a non-IT domain, with a live run recorded in [docs/synthetic-lab.md](docs/synthetic-lab.md). See
+prove the core is source-agnostic; four generated windows (clinical lab, manufacturing line,
+insurance claims, DNS) show the same core on non-IT domains, with live runs and cost per request
+recorded in [docs/synthetic-batch.md](docs/synthetic-batch.md). See
 [plan.md](plan.md#2-data-ground-truth--adapters) for sources, adapters, scenarios and the data
 traps we hit.
 

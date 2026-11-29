@@ -1,0 +1,26 @@
+{
+  "id": "synthetic-line",
+  "title": "Synthetic line — coolant starvation on shift B",
+  "description": "Oversize bores blamed on a new steel lot; the real cause is a clogged coolant filter heating the spindle.",
+  "domain": "industry",
+  "domain_label": "Industry / manufacturing",
+  "illustrative": true,
+  "sources": ["plc", "mes", "maintenance", "qc", "hr"],
+  "window": { "start": "2026-11-29T06:00:00", "end": "2026-11-29T10:00:00" },
+  "obvious_explanation": "The new steel lot STL-441 is bad: parts on the line are machining oversize.",
+  "candidates": [
+    { "id": "coolant_starvation", "role": "true", "kinds": ["coolant", "spindle_temp", "alarm"],
+      "description": "The L2 coolant filter clogged at 06:20: pressure fell from 4.1 to 2.6 bar, spindle temperature rose 10.9 C, and the bore drifted out of tolerance until the filter was replaced." },
+    { "id": "material_batch", "role": "distractor", "kinds": ["material_lot"],
+      "description": "Steel lot STL-441 is out of hardness spec and machines oversize." },
+    { "id": "operator_error", "role": "alternative", "kinds": ["operator_change"],
+      "description": "A newly trained operator on shift B set the wrong tool offset on L2." }
+  ],
+  "evidence": ["mfg-0004", "mfg-0006", "mfg-0009", "mfg-0011", "mfg-0012", "mfg-0015"],
+  "noise": {
+    "duplicates": 0.05,
+    "skew_seconds": 30,
+    "unrelated_incident": true,
+    "background_kinds": ["part_ok"]
+  }
+}
