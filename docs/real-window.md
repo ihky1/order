@@ -106,6 +106,9 @@ time, and the margin was 0.18.
 
 This is one window, read closely. The same dataset at 55 applications — every label in
 `abnormal_label.txt`, one frozen candidate pool, no message patterns re-read — is
-[docs/hadoop-bench.md](hadoop-bench.md): the pipeline published the right class on **3 of 44**
-abnormal windows, and 46 of 55 runs ended in an error. That is the number to quote next to this
-one.
+[docs/hadoop-bench.md](hadoop-bench.md): before the two fixes the pipeline published the right
+class on **3 of 44** abnormal windows and 46 of 55 runs ended in an error; after them, **9 of 44**
+and 14 errors. That is the number to quote next to this one.
+
+The six live runs above were measured **before** those fixes, so the two refusals by the citation
+guard in this window would not necessarily happen today. Nothing here was re-measured.

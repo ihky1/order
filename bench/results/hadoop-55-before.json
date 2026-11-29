@@ -1,0 +1,1097 @@
+{
+ "summary": {
+  "windows": 55,
+  "verdicts": 9,
+  "errors": 46,
+  "rejected": 3,
+  "abnormal": 44,
+  "normal": 11,
+  "answered": 6,
+  "correct": 3,
+  "top1_of_answered": 0.5,
+  "top1_of_abnormal": 0.068,
+  "first_draw_correct": 12,
+  "normal_rejected": 0,
+  "normal_false_positive": [],
+  "confusion": {
+   "Disk full": {
+    "progress:ContainerLauncherImpl": 1,
+    "disk_full": 1,
+    "refused": 4,
+    "progress:TaskAttemptListenerImpl": 1,
+    "rejected": 2
+   },
+   "Machine down": {
+    "refused": 27,
+    "progress:Client": 1
+   },
+   "Network disconnection": {
+    "refused": 4,
+    "network_disconnection": 2,
+    "rejected": 1
+   }
+  },
+  "mean_wall_s": 7.73,
+  "jev_input": 276785,
+  "prompt_tokens": 369180,
+  "completion_tokens": 141385,
+  "reasoning_tokens": 119832,
+  "cost_low_usd": 0.04391,
+  "cost_typical_usd": 0.15183
+ },
+ "runs": [
+  {
+   "app": "application_1445087491445_0005",
+   "events": 3666,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'disk_full' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 6.0,
+   "llm_calls": 2,
+   "prompt_tokens": 6178,
+   "completion_tokens": 2126,
+   "reasoning_tokens": 1775,
+   "jev_input": 4586,
+   "jev_output": 233,
+   "attempts": [
+    "machine_down",
+    "disk_full"
+   ],
+   "label": "Normal",
+   "correct": false
+  },
+  {
+   "app": "application_1445087491445_0007",
+   "events": 1960,
+   "error": "VerificationError: verification failed after 2 attempts: discriminator 'hdp-01-000001-00770' is a 'error' event, which 'progress:RMContainerAllocator' does not cover (it covers ['progress'])",
+   "wall_s": 7.44,
+   "llm_calls": 2,
+   "prompt_tokens": 6505,
+   "completion_tokens": 2586,
+   "reasoning_tokens": 2193,
+   "jev_input": 4990,
+   "jev_output": 231,
+   "attempts": [
+    "network_disconnection",
+    "progress:RMContainerAllocator"
+   ],
+   "label": "Normal",
+   "correct": false
+  },
+  {
+   "app": "application_1445175094696_0005",
+   "events": 1882,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'network_disconnection' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 7.31,
+   "llm_calls": 2,
+   "prompt_tokens": 6579,
+   "completion_tokens": 2342,
+   "reasoning_tokens": 1907,
+   "jev_input": 5020,
+   "jev_output": 236,
+   "attempts": [
+    "disk_full",
+    "network_disconnection"
+   ],
+   "label": "Normal",
+   "correct": false
+  },
+  {
+   "app": "application_1445087491445_0001",
+   "events": 4036,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'network_disconnection' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 6.49,
+   "llm_calls": 2,
+   "prompt_tokens": 6688,
+   "completion_tokens": 2093,
+   "reasoning_tokens": 1731,
+   "jev_input": 5062,
+   "jev_output": 236,
+   "attempts": [
+    "disk_full",
+    "network_disconnection"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445087491445_0002",
+   "events": 4613,
+   "error": "VerificationError: verification failed after 2 attempts: confirmation of 'progress:RMContainerAllocator' cites only its own kinds ['progress']; a confirmation needs at least one cited record of another failing kind ('cleanup_warning', 'error', 'task_retry', 'warning')",
+   "wall_s": 8.37,
+   "llm_calls": 2,
+   "prompt_tokens": 6437,
+   "completion_tokens": 2688,
+   "reasoning_tokens": 2260,
+   "jev_input": 4772,
+   "jev_output": 234,
+   "attempts": [
+    "network_disconnection",
+    "progress:RMContainerAllocator"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445087491445_0003",
+   "events": 4388,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'network_disconnection' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 6.65,
+   "llm_calls": 2,
+   "prompt_tokens": 6826,
+   "completion_tokens": 2234,
+   "reasoning_tokens": 1822,
+   "jev_input": 5117,
+   "jev_output": 236,
+   "attempts": [
+    "disk_full",
+    "network_disconnection"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445087491445_0004",
+   "events": 5446,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'disk_full' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 7.49,
+   "llm_calls": 2,
+   "prompt_tokens": 6942,
+   "completion_tokens": 2456,
+   "reasoning_tokens": 2111,
+   "jev_input": 5280,
+   "jev_output": 234,
+   "attempts": [
+    "network_disconnection",
+    "disk_full"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445087491445_0006",
+   "events": 2284,
+   "error": "VerificationError: verification failed after 2 attempts: 'progress:JobImpl' is not the top-ranked 'network_disconnection'; overriding the ranking requires a `discriminator` event id from the timeline",
+   "wall_s": 8.81,
+   "llm_calls": 2,
+   "prompt_tokens": 6331,
+   "completion_tokens": 3008,
+   "reasoning_tokens": 2622,
+   "jev_input": 4750,
+   "jev_output": 229,
+   "attempts": [
+    "network_disconnection",
+    "progress:JobImpl"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445087491445_0008",
+   "events": 2551,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'network_disconnection' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 6.91,
+   "llm_calls": 2,
+   "prompt_tokens": 6371,
+   "completion_tokens": 2316,
+   "reasoning_tokens": 1903,
+   "jev_input": 4734,
+   "jev_output": 229,
+   "attempts": [
+    "progress:TaskAttemptImpl",
+    "network_disconnection"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445087491445_0009",
+   "events": 2596,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'disk_full' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 11.21,
+   "llm_calls": 2,
+   "prompt_tokens": 6817,
+   "completion_tokens": 3641,
+   "reasoning_tokens": 3218,
+   "jev_input": 5137,
+   "jev_output": 233,
+   "attempts": [
+    "network_disconnection",
+    "disk_full"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445087491445_0010",
+   "events": 3177,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'disk_full' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 7.29,
+   "llm_calls": 2,
+   "prompt_tokens": 6673,
+   "completion_tokens": 2388,
+   "reasoning_tokens": 1998,
+   "jev_input": 5039,
+   "jev_output": 236,
+   "attempts": [
+    "network_disconnection",
+    "disk_full"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445094324383_0001",
+   "events": 2133,
+   "error": "VerificationError: verification failed after 2 attempts: confirmation of 'progress:RMContainerAllocator' cites only its own kinds ['progress']; a confirmation needs at least one cited record of another failing kind ('cleanup_warning', 'task_retry')",
+   "wall_s": 8.49,
+   "llm_calls": 2,
+   "prompt_tokens": 6574,
+   "completion_tokens": 3017,
+   "reasoning_tokens": 2544,
+   "jev_input": 4989,
+   "jev_output": 239,
+   "attempts": [
+    "progress:RMContainerAllocator",
+    "progress:RMContainerAllocator"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445094324383_0002",
+   "events": 3034,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'network_disconnection' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 9.26,
+   "llm_calls": 2,
+   "prompt_tokens": 6910,
+   "completion_tokens": 3099,
+   "reasoning_tokens": 2714,
+   "jev_input": 5340,
+   "jev_output": 232,
+   "attempts": [
+    "disk_full",
+    "network_disconnection"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445094324383_0003",
+   "events": 3015,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'network_disconnection' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 8.04,
+   "llm_calls": 2,
+   "prompt_tokens": 6672,
+   "completion_tokens": 2814,
+   "reasoning_tokens": 2411,
+   "jev_input": 5088,
+   "jev_output": 233,
+   "attempts": [
+    "disk_full",
+    "network_disconnection"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445094324383_0004",
+   "events": 3838,
+   "error": "VerificationError: verification failed after 2 attempts: discriminator 'hdp-01-000001-00259' is a 'progress' event, which 'machine_down' does not cover (it covers ['task_retry'])",
+   "wall_s": 6.17,
+   "llm_calls": 2,
+   "prompt_tokens": 6648,
+   "completion_tokens": 2144,
+   "reasoning_tokens": 1748,
+   "jev_input": 5098,
+   "jev_output": 233,
+   "attempts": [
+    "disk_full",
+    "machine_down"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445094324383_0005",
+   "events": 4582,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'network_disconnection' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 6.69,
+   "llm_calls": 2,
+   "prompt_tokens": 6802,
+   "completion_tokens": 2323,
+   "reasoning_tokens": 1923,
+   "jev_input": 5240,
+   "jev_output": 241,
+   "attempts": [
+    "disk_full",
+    "network_disconnection"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445175094696_0001",
+   "events": 2635,
+   "error": "VerificationError: verification failed after 2 attempts: confirmation of 'network_disconnection' never cites evidence against 'disk_full': it needs a record of kind ['warning'], which 'disk_full' does not cover",
+   "wall_s": 10.62,
+   "llm_calls": 2,
+   "prompt_tokens": 6523,
+   "completion_tokens": 3739,
+   "reasoning_tokens": 3320,
+   "jev_input": 4954,
+   "jev_output": 239,
+   "attempts": [
+    "disk_full",
+    "network_disconnection"
+   ],
+   "label": "Network disconnection",
+   "correct": false
+  },
+  {
+   "app": "application_1445175094696_0002",
+   "events": 2739,
+   "error": "VerificationError: verification failed after 2 attempts: confirmation of 'network_disconnection' never cites evidence against 'disk_full': it needs a record of kind ['warning'], which 'disk_full' does not cover",
+   "wall_s": 8.92,
+   "llm_calls": 2,
+   "prompt_tokens": 6714,
+   "completion_tokens": 3069,
+   "reasoning_tokens": 2699,
+   "jev_input": 5035,
+   "jev_output": 236,
+   "attempts": [
+    "progress:ContainerLauncherImpl",
+    "network_disconnection"
+   ],
+   "label": "Network disconnection",
+   "correct": false
+  },
+  {
+   "app": "application_1445175094696_0003",
+   "events": 8304,
+   "error": "VerificationError: verification failed after 2 attempts: confirmation of 'network_disconnection' never cites evidence against 'machine_down': it needs a record of kind ['warning'], which 'machine_down' does not cover",
+   "wall_s": 5.74,
+   "llm_calls": 2,
+   "prompt_tokens": 7598,
+   "completion_tokens": 1882,
+   "reasoning_tokens": 1524,
+   "jev_input": 5328,
+   "jev_output": 213,
+   "attempts": [
+    "network_disconnection",
+    "network_disconnection"
+   ],
+   "label": "Network disconnection",
+   "correct": false
+  },
+  {
+   "app": "application_1445175094696_0004",
+   "events": 963,
+   "error": null,
+   "wall_s": 5.77,
+   "llm_calls": 1,
+   "prompt_tokens": 2888,
+   "completion_tokens": 1774,
+   "reasoning_tokens": 1598,
+   "jev_input": 4423,
+   "jev_output": 226,
+   "attempts": [
+    "network_disconnection"
+   ],
+   "status": "confirmed",
+   "picked": "network_disconnection",
+   "confidence": 0.96,
+   "citations": 2,
+   "explains_all": 0.03,
+   "fits_anything": 0.26,
+   "truth_rank": 1,
+   "label": "Network disconnection",
+   "correct": true
+  },
+  {
+   "app": "application_1445182159119_0001",
+   "events": 1699,
+   "error": null,
+   "wall_s": 4.94,
+   "llm_calls": 1,
+   "prompt_tokens": 3031,
+   "completion_tokens": 1575,
+   "reasoning_tokens": 1348,
+   "jev_input": 4774,
+   "jev_output": 233,
+   "attempts": [
+    "progress:ContainerLauncherImpl"
+   ],
+   "status": "confirmed",
+   "picked": "progress:ContainerLauncherImpl",
+   "confidence": 0.78,
+   "citations": 2,
+   "explains_all": 0.05,
+   "fits_anything": 0.31,
+   "truth_rank": 2,
+   "label": "Disk full",
+   "correct": false
+  },
+  {
+   "app": "application_1445182159119_0002",
+   "events": 3533,
+   "error": null,
+   "wall_s": 2.88,
+   "llm_calls": 1,
+   "prompt_tokens": 3202,
+   "completion_tokens": 917,
+   "reasoning_tokens": 706,
+   "jev_input": 5065,
+   "jev_output": 234,
+   "attempts": [
+    "disk_full"
+   ],
+   "status": "confirmed",
+   "picked": "disk_full",
+   "confidence": 0.95,
+   "citations": 2,
+   "explains_all": 0.06,
+   "fits_anything": 0.54,
+   "truth_rank": 1,
+   "label": "Disk full",
+   "correct": true
+  },
+  {
+   "app": "application_1445182159119_0003",
+   "events": 3491,
+   "error": "VerificationError: verification failed after 2 attempts: confirmation of 'disk_full' never cites evidence against 'network_disconnection': it needs a record of kind ['disk_error'], which 'network_disconnection' does not cover",
+   "wall_s": 4.94,
+   "llm_calls": 2,
+   "prompt_tokens": 6515,
+   "completion_tokens": 1615,
+   "reasoning_tokens": 1234,
+   "jev_input": 4958,
+   "jev_output": 233,
+   "attempts": [
+    "disk_full",
+    "disk_full"
+   ],
+   "label": "Disk full",
+   "correct": false
+  },
+  {
+   "app": "application_1445182159119_0004",
+   "events": 3561,
+   "error": "VerificationError: verification failed after 2 attempts: discriminator 'hdp-01-000001-01234' is a 'cleanup_warning' event, which 'disk_full' does not cover (it covers ['disk_error'])",
+   "wall_s": 8.22,
+   "llm_calls": 2,
+   "prompt_tokens": 6319,
+   "completion_tokens": 2799,
+   "reasoning_tokens": 2431,
+   "jev_input": 4776,
+   "jev_output": 244,
+   "attempts": [
+    "progress:RMContainerAllocator",
+    "disk_full"
+   ],
+   "label": "Disk full",
+   "correct": false
+  },
+  {
+   "app": "application_1445182159119_0005",
+   "events": 1696,
+   "error": null,
+   "wall_s": 8.34,
+   "llm_calls": 2,
+   "prompt_tokens": 6595,
+   "completion_tokens": 2737,
+   "reasoning_tokens": 2386,
+   "jev_input": 5024,
+   "jev_output": 233,
+   "attempts": [
+    "disk_full",
+    "progress:TaskAttemptListenerImpl"
+   ],
+   "status": "confirmed",
+   "picked": "progress:TaskAttemptListenerImpl",
+   "confidence": 0.85,
+   "citations": 2,
+   "explains_all": 0.03,
+   "fits_anything": 0.24,
+   "truth_rank": 2,
+   "label": "Disk full",
+   "correct": false
+  },
+  {
+   "app": "application_1445062781478_0011",
+   "events": 2045,
+   "error": "VerificationError: verification failed after 2 attempts: 'progress:TaskAttemptImpl' is not the top-ranked 'network_disconnection'; overriding the ranking requires a `discriminator` event id from the timeline",
+   "wall_s": 7.93,
+   "llm_calls": 2,
+   "prompt_tokens": 6408,
+   "completion_tokens": 2683,
+   "reasoning_tokens": 2307,
+   "jev_input": 4863,
+   "jev_output": 241,
+   "attempts": [
+    "network_disconnection",
+    "progress:TaskAttemptImpl"
+   ],
+   "label": "Normal",
+   "correct": false
+  },
+  {
+   "app": "application_1445062781478_0016",
+   "events": 2121,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'network_disconnection' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 6.07,
+   "llm_calls": 2,
+   "prompt_tokens": 6775,
+   "completion_tokens": 1884,
+   "reasoning_tokens": 1537,
+   "jev_input": 5247,
+   "jev_output": 236,
+   "attempts": [
+    "disk_full",
+    "network_disconnection"
+   ],
+   "label": "Normal",
+   "correct": false
+  },
+  {
+   "app": "application_1445062781478_0019",
+   "events": 2075,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'network_disconnection' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 7.41,
+   "llm_calls": 2,
+   "prompt_tokens": 6694,
+   "completion_tokens": 2520,
+   "reasoning_tokens": 2160,
+   "jev_input": 5108,
+   "jev_output": 233,
+   "attempts": [
+    "disk_full",
+    "network_disconnection"
+   ],
+   "label": "Normal",
+   "correct": false
+  },
+  {
+   "app": "application_1445076437777_0002",
+   "events": 1841,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'network_disconnection' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 8.16,
+   "llm_calls": 2,
+   "prompt_tokens": 6675,
+   "completion_tokens": 2747,
+   "reasoning_tokens": 2347,
+   "jev_input": 5083,
+   "jev_output": 236,
+   "attempts": [
+    "disk_full",
+    "network_disconnection"
+   ],
+   "label": "Normal",
+   "correct": false
+  },
+  {
+   "app": "application_1445076437777_0005",
+   "events": 2251,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'network_disconnection' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 6.9,
+   "llm_calls": 2,
+   "prompt_tokens": 6481,
+   "completion_tokens": 2193,
+   "reasoning_tokens": 1833,
+   "jev_input": 4940,
+   "jev_output": 236,
+   "attempts": [
+    "disk_full",
+    "network_disconnection"
+   ],
+   "label": "Normal",
+   "correct": false
+  },
+  {
+   "app": "application_1445144423722_0021",
+   "events": 1748,
+   "error": "VerificationError: verification failed after 2 attempts: discriminator 'hdp-01-000001-00916' is a 'task_retry' event, which 'progress:TaskAttemptImpl' does not cover (it covers ['progress'])",
+   "wall_s": 7.28,
+   "llm_calls": 2,
+   "prompt_tokens": 6476,
+   "completion_tokens": 2299,
+   "reasoning_tokens": 1875,
+   "jev_input": 4833,
+   "jev_output": 241,
+   "attempts": [
+    "disk_full",
+    "progress:TaskAttemptImpl"
+   ],
+   "label": "Normal",
+   "correct": false
+  },
+  {
+   "app": "application_1445144423722_0024",
+   "events": 2982,
+   "error": "VerificationError: verification failed after 2 attempts: confirmation of 'progress:RMContainerAllocator' cites only its own kinds ['progress']; a confirmation needs at least one cited record of another failing kind ('cleanup_warning', 'task_retry')",
+   "wall_s": 8.0,
+   "llm_calls": 2,
+   "prompt_tokens": 6529,
+   "completion_tokens": 2546,
+   "reasoning_tokens": 2179,
+   "jev_input": 4847,
+   "jev_output": 241,
+   "attempts": [
+    "network_disconnection",
+    "progress:RMContainerAllocator"
+   ],
+   "label": "Normal",
+   "correct": false
+  },
+  {
+   "app": "application_1445182159119_0012",
+   "events": 1745,
+   "error": "VerificationError: verification failed after 2 attempts: confirmation of 'progress:TaskAttemptImpl' cites only its own kinds ['progress']; a confirmation needs at least one cited record of another failing kind ('cleanup_warning', 'task_retry')",
+   "wall_s": 9.15,
+   "llm_calls": 2,
+   "prompt_tokens": 6306,
+   "completion_tokens": 3203,
+   "reasoning_tokens": 2774,
+   "jev_input": 4777,
+   "jev_output": 241,
+   "attempts": [
+    "progress:TaskAttemptImpl",
+    "progress:TaskAttemptImpl"
+   ],
+   "label": "Normal",
+   "correct": false
+  },
+  {
+   "app": "application_1445062781478_0012",
+   "events": 3800,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'disk_full' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 8.21,
+   "llm_calls": 2,
+   "prompt_tokens": 7056,
+   "completion_tokens": 2600,
+   "reasoning_tokens": 2207,
+   "jev_input": 5200,
+   "jev_output": 232,
+   "attempts": [
+    "network_disconnection",
+    "disk_full"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445062781478_0013",
+   "events": 3840,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'network_disconnection' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 6.07,
+   "llm_calls": 2,
+   "prompt_tokens": 6957,
+   "completion_tokens": 1798,
+   "reasoning_tokens": 1410,
+   "jev_input": 5331,
+   "jev_output": 229,
+   "attempts": [
+    "network_disconnection"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445062781478_0014",
+   "events": 2809,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'network_disconnection' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 7.93,
+   "llm_calls": 2,
+   "prompt_tokens": 6547,
+   "completion_tokens": 2622,
+   "reasoning_tokens": 2207,
+   "jev_input": 4924,
+   "jev_output": 236,
+   "attempts": [
+    "progress:TaskAttemptImpl",
+    "network_disconnection"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445062781478_0015",
+   "events": 2735,
+   "error": "VerificationError: verification failed after 2 attempts: confirmation of 'machine_down' never cites evidence against 'disk_full': it needs a record of kind ['task_retry'], which 'disk_full' does not cover",
+   "wall_s": 6.12,
+   "llm_calls": 2,
+   "prompt_tokens": 6554,
+   "completion_tokens": 1971,
+   "reasoning_tokens": 1624,
+   "jev_input": 5015,
+   "jev_output": 238,
+   "attempts": [
+    "disk_full",
+    "machine_down"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445062781478_0017",
+   "events": 8098,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'network_disconnection' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 5.55,
+   "llm_calls": 2,
+   "prompt_tokens": 7143,
+   "completion_tokens": 1795,
+   "reasoning_tokens": 1453,
+   "jev_input": 5578,
+   "jev_output": 237,
+   "attempts": [
+    "network_disconnection",
+    "network_disconnection"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445062781478_0018",
+   "events": 3992,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'network_disconnection' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 7.86,
+   "llm_calls": 2,
+   "prompt_tokens": 6934,
+   "completion_tokens": 2736,
+   "reasoning_tokens": 2337,
+   "jev_input": 5274,
+   "jev_output": 233,
+   "attempts": [
+    "disk_full",
+    "network_disconnection"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445062781478_0020",
+   "events": 2118,
+   "error": "VerificationError: verification failed after 2 attempts: confirmation of 'progress:TaskAttemptImpl' cites only its own kinds ['progress']; a confirmation needs at least one cited record of another failing kind ('cleanup_warning', 'task_retry')",
+   "wall_s": 7.73,
+   "llm_calls": 2,
+   "prompt_tokens": 6439,
+   "completion_tokens": 2616,
+   "reasoning_tokens": 2191,
+   "jev_input": 4805,
+   "jev_output": 233,
+   "attempts": [
+    "progress:TaskAttemptImpl",
+    "progress:TaskAttemptImpl"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445076437777_0001",
+   "events": 3123,
+   "error": null,
+   "wall_s": 7.16,
+   "llm_calls": 2,
+   "prompt_tokens": 6976,
+   "completion_tokens": 2449,
+   "reasoning_tokens": 2064,
+   "jev_input": 5196,
+   "jev_output": 233,
+   "attempts": [
+    "network_disconnection",
+    "progress:Client"
+   ],
+   "status": "confirmed",
+   "picked": "progress:Client",
+   "confidence": 0.62,
+   "citations": 2,
+   "explains_all": 0.04,
+   "fits_anything": 0.26,
+   "truth_rank": 2,
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445076437777_0003",
+   "events": 2913,
+   "error": "VerificationError: verification failed after 2 attempts: discriminator 'hdp-01-000001-01330' is a 'task_retry' event, which 'progress:TaskAttemptImpl' does not cover (it covers ['progress'])",
+   "wall_s": 5.99,
+   "llm_calls": 2,
+   "prompt_tokens": 6613,
+   "completion_tokens": 1990,
+   "reasoning_tokens": 1631,
+   "jev_input": 5087,
+   "jev_output": 233,
+   "attempts": [
+    "disk_full",
+    "progress:TaskAttemptImpl"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445076437777_0004",
+   "events": 2196,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'disk_full' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 8.21,
+   "llm_calls": 2,
+   "prompt_tokens": 6453,
+   "completion_tokens": 2635,
+   "reasoning_tokens": 2236,
+   "jev_input": 4839,
+   "jev_output": 236,
+   "attempts": [
+    "network_disconnection",
+    "disk_full"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445182159119_0016",
+   "events": 4657,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'network_disconnection' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 8.59,
+   "llm_calls": 2,
+   "prompt_tokens": 7052,
+   "completion_tokens": 2875,
+   "reasoning_tokens": 2520,
+   "jev_input": 5450,
+   "jev_output": 232,
+   "attempts": [
+    "disk_full",
+    "network_disconnection"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445182159119_0017",
+   "events": 1788,
+   "error": "VerificationError: verification failed after 2 attempts: confirmation of 'progress:TaskAttemptImpl' cites only its own kinds ['progress']; a confirmation needs at least one cited record of another failing kind ('cleanup_warning', 'task_retry')",
+   "wall_s": 6.35,
+   "llm_calls": 2,
+   "prompt_tokens": 6109,
+   "completion_tokens": 2209,
+   "reasoning_tokens": 1786,
+   "jev_input": 4561,
+   "jev_output": 236,
+   "attempts": [
+    "progress:TaskAttemptImpl",
+    "progress:TaskAttemptImpl"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445182159119_0018",
+   "events": 3890,
+   "error": "VerificationError: verification failed after 2 attempts: confirmation of 'progress:RMContainerAllocator' cites only its own kinds ['progress']; a confirmation needs at least one cited record of another failing kind ('cleanup_warning', 'error', 'task_retry', 'warning')",
+   "wall_s": 7.93,
+   "llm_calls": 2,
+   "prompt_tokens": 6905,
+   "completion_tokens": 2742,
+   "reasoning_tokens": 2351,
+   "jev_input": 5266,
+   "jev_output": 233,
+   "attempts": [
+    "disk_full",
+    "progress:RMContainerAllocator"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445182159119_0019",
+   "events": 2677,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'network_disconnection' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 7.06,
+   "llm_calls": 2,
+   "prompt_tokens": 6478,
+   "completion_tokens": 2355,
+   "reasoning_tokens": 2000,
+   "jev_input": 4925,
+   "jev_output": 236,
+   "attempts": [
+    "disk_full",
+    "network_disconnection"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445182159119_0020",
+   "events": 3305,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'disk_full' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 8.54,
+   "llm_calls": 2,
+   "prompt_tokens": 6696,
+   "completion_tokens": 2770,
+   "reasoning_tokens": 2379,
+   "jev_input": 5101,
+   "jev_output": 236,
+   "attempts": [
+    "network_disconnection",
+    "disk_full"
+   ],
+   "label": "Machine down",
+   "correct": false
+  },
+  {
+   "app": "application_1445144423722_0020",
+   "events": 7930,
+   "error": null,
+   "wall_s": 3.79,
+   "llm_calls": 1,
+   "prompt_tokens": 3533,
+   "completion_tokens": 1205,
+   "reasoning_tokens": 1048,
+   "jev_input": 5325,
+   "jev_output": 212,
+   "attempts": [
+    "network_disconnection"
+   ],
+   "status": "confirmed",
+   "picked": "network_disconnection",
+   "confidence": 0.92,
+   "citations": 2,
+   "explains_all": 0.02,
+   "fits_anything": 0.31,
+   "truth_rank": 1,
+   "label": "Network disconnection",
+   "correct": true
+  },
+  {
+   "app": "application_1445144423722_0022",
+   "events": 3098,
+   "error": null,
+   "wall_s": 14.6,
+   "llm_calls": 3,
+   "prompt_tokens": 10433,
+   "completion_tokens": 4570,
+   "reasoning_tokens": 3969,
+   "jev_input": 5326,
+   "jev_output": 232,
+   "attempts": [
+    "network_disconnection",
+    "disk_full",
+    "progress:TaskAttemptImpl"
+   ],
+   "status": "rejected",
+   "picked": null,
+   "confidence": 0.78,
+   "citations": 2,
+   "explains_all": 0.04,
+   "fits_anything": 0.43,
+   "truth_rank": 1,
+   "label": "Network disconnection",
+   "correct": false
+  },
+  {
+   "app": "application_1445144423722_0023",
+   "events": 7075,
+   "error": "VerificationError: verification failed after 2 attempts: confirmation of 'network_disconnection' never cites evidence against 'machine_down': it needs a record of kind ['warning'], which 'machine_down' does not cover",
+   "wall_s": 7.28,
+   "llm_calls": 2,
+   "prompt_tokens": 7458,
+   "completion_tokens": 2395,
+   "reasoning_tokens": 1934,
+   "jev_input": 5356,
+   "jev_output": 212,
+   "attempts": [
+    "network_disconnection",
+    "network_disconnection"
+   ],
+   "label": "Network disconnection",
+   "correct": false
+  },
+  {
+   "app": "application_1445182159119_0011",
+   "events": 2885,
+   "error": null,
+   "wall_s": 14.88,
+   "llm_calls": 4,
+   "prompt_tokens": 13106,
+   "completion_tokens": 4948,
+   "reasoning_tokens": 4234,
+   "jev_input": 4987,
+   "jev_output": 239,
+   "attempts": [
+    "disk_full",
+    "network_disconnection",
+    "disk_full",
+    "disk_full"
+   ],
+   "status": "rejected",
+   "picked": null,
+   "confidence": 0.73,
+   "citations": 2,
+   "explains_all": 0.05,
+   "fits_anything": 0.44,
+   "truth_rank": 2,
+   "label": "Disk full",
+   "correct": false
+  },
+  {
+   "app": "application_1445182159119_0013",
+   "events": 2692,
+   "error": null,
+   "wall_s": 17.35,
+   "llm_calls": 4,
+   "prompt_tokens": 12894,
+   "completion_tokens": 5886,
+   "reasoning_tokens": 5110,
+   "jev_input": 4898,
+   "jev_output": 241,
+   "attempts": [
+    "disk_full",
+    "network_disconnection",
+    "disk_full",
+    "progress:TaskAttemptImpl"
+   ],
+   "status": "rejected",
+   "picked": null,
+   "confidence": 0.45,
+   "citations": 2,
+   "explains_all": 0.05,
+   "fits_anything": 0.51,
+   "truth_rank": 3,
+   "label": "Disk full",
+   "correct": false
+  },
+  {
+   "app": "application_1445182159119_0014",
+   "events": 3755,
+   "error": "VerificationError: verification failed after 2 attempts: Jev scored the explanation behind 'machine_down' as not accounting for this window, so no answer may confirm it; confirm the candidate its events leave standing instead",
+   "wall_s": 8.88,
+   "llm_calls": 2,
+   "prompt_tokens": 6729,
+   "completion_tokens": 2893,
+   "reasoning_tokens": 2545,
+   "jev_input": 5129,
+   "jev_output": 231,
+   "attempts": [
+    "disk_full",
+    "machine_down"
+   ],
+   "label": "Disk full",
+   "correct": false
+  },
+  {
+   "app": "application_1445182159119_0015",
+   "events": 2890,
+   "error": "VerificationError: verification failed after 2 attempts: confirmation of 'disk_full' never cites evidence against 'network_disconnection': it needs a record of kind ['disk_error'], which 'network_disconnection' does not cover",
+   "wall_s": 5.4,
+   "llm_calls": 2,
+   "prompt_tokens": 6433,
+   "completion_tokens": 1868,
+   "reasoning_tokens": 1458,
+   "jev_input": 4935,
+   "jev_output": 238,
+   "attempts": [
+    "disk_full",
+    "disk_full"
+   ],
+   "label": "Disk full",
+   "correct": false
+  }
+ ]
+}

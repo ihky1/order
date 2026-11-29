@@ -5,18 +5,20 @@ in this repo was cut around a story we wrote. Here **LogHub Hadoop's `abnormal_l
 both the window (an application's own span) and the answer (its class), the candidate pool is fixed
 before the first run, and the script never reads a message pattern to help itself.
 
-Result, in one line: **3 of 44 abnormal windows answered correctly (6.8 %); 46 of 55 runs ended in
-an error rather than a verdict; and not one of the 11 normal windows returned the advertised
-"no confirmed cause".**
+Result after the two fixes below, in one line: **9 of 44 abnormal windows published the dataset's
+class (20.5 %), 28 of 55 runs answered "no confirmed cause", 14 of 55 ended in an error, and 7 of the
+11 normal windows returned the advertised "no cause" instead of a crash.**
+
+The same script on the same data, before those two fixes, published **3 of 44 (6.8 %)**, answered
+3 windows, and errored on 46. Both runs are committed: `bench/results/hadoop-55-before.{json,csv}`
+and `bench/results/hadoop-55.{json,csv}`.
 
 Reproduce: `python -m order fetch --dataset hadoop` once, then `uv run python bench/hadoop.py`.
-Raw rows and the per-window CSV are in `bench/results/`.
 
 ## The freeze
 
-Set in `bench/hadoop.py` before the first run and unchanged since. The commit that adds the script
-does not contain the results, so the order is visible in history — though the stronger claim (that
-the run used exactly this file) is not provable, only checkable.
+Set in `bench/hadoop.py` before the first run and unchanged since (commit `e7cd1e5`, which contains
+no results). The stronger claim — that both runs used exactly this file — is checkable, not proven.
 
 | Dataset label | Candidate id | `kinds` | The claim shown to Jev |
 |---|---|---|---|
@@ -29,65 +31,86 @@ the run used exactly this file) is not provable, only checkable.
   a `no_route` kind would encode the answer and is exactly what this benchmark must not do.
 - One `obvious_explanation` for all 55 windows: *"The job's temporary output directories were
   misconfigured, so its commit failed."* It is not any candidate's story, so Jev's `explains_all`
-  stays low and every distractor stays `locked`. This is the strict configuration.
+  stays low and every distractor stays `locked`.
 - Window = first and last event of the application. Evidence = first record of each non-progress
   kind, capped at four, by a rule.
 - No retries beyond the built-in one repair, no re-runs after seeing a result, every window kept.
 
+## The two fixes, and the fact that they were tuned on this benchmark
+
+Both changes were derived from the first run's failure list. The 20.5 % is therefore **not a
+holdout** — it is what happens when you repair the pipeline against these errors and run again. The
+untouched part (machine down) stays where it was, which is the only internal control there is.
+
+1. **A real "no confirmed cause" path** (`verify.NoConfirmedCause`, #79). When the model confirms a
+   candidate the lock forbids and the repair attempt does the same, the run now returns a `rejected`
+   verification with no claims instead of raising. Everything else still raises: a missing citation
+   or a circular chain is a broken answer, not a finding. Before, the 25 lock-refusals were errors,
+   so the pipeline could not say "no cause" even when its own ranking had already said it.
+2. **`_check_rival` asks for a citation only where one can exist.** A rival whose kinds have no
+   record in the window is already unsupported, so the confirmation is not required to cite against
+   it; and a pick's distinctive kinds are intersected with the window, because `disk_full` declares
+   `disk_error`, which 8 of 9 disk-full runs never show. Before, the guard demanded a record of a
+   kind the window did not contain and refused a correct answer as unprovable.
+
 ## What came back
 
-| | |
-|---|---|
-| Windows | **55** — 44 abnormal (28 machine down, 9 disk full, 7 network), 11 normal |
-| Runs that produced a verdict | **9** (3 rejected, 6 confirmed) |
-| Runs that ended in an error | **46 (84 %)** |
-| Correct on abnormal | **3/44 (6.8 %)** |
-| Correct among the 6 confirmed verdicts | 3/6 (the other 3 confirmed a `progress:` burst) |
-| First draw already correct | **12/44 (27 %)** |
+| | Before | After |
+|---|---|---|
+| Windows | 55 — 44 abnormal (28 machine down, 9 disk full, 7 network), 11 normal | same |
+| Confirmed verdicts | 6 | **13** |
+| "No confirmed cause" (rejected) | 3 | **28** |
+| Runs that ended in an error | **46 (84 %)** | **14 (25 %)** |
+| Correct on abnormal | **3/44 (6.8 %)** | **9/44 (20.5 %)** |
+| Correct among confirmed | 3/6 | **9/13** |
+| First draw already correct | 12/44 | 12/44 (unchanged) |
+| Normal windows that said "no cause" | 0/11 | **7/11** |
+| Normal windows that confirmed something | 0 | **1** (`progress:TaskAttemptImpl`) |
+| Normal windows that errored | 11 | 3 |
 
-By class, the picture is not one number:
+By class:
 
-| Label | First draw correct | Clean verdict | Published correct | Refused / rejected |
+| Label | First draw correct | Published correct, before → after | After: rejected | After: error |
 |---|---|---|---|---|
-| Disk full (9) | **7 (78 %)** | 4 | 1 | 4 refused, 2 rejected, 2 confirmed a symptom |
-| Network disconnection (7) | **5 (71 %)** | 3 | 2 | 4 refused, 1 rejected |
-| Machine down (28) | **0 (0 %)** | 1 | 0 | 27 refused, 1 confirmed a symptom |
-| Normal (11) | — | 0 | — | 11 refused, none said "no cause" |
+| Disk full (9) | 7 (78 %) | 1 → **3** | 2 | 2 |
+| Network disconnection (7) | 5 (71 %) | 2 → **5** | 1 | 1 |
+| Machine down (28) | 0 (0 %) | 0 → **1** | 18 | 8 |
+| Normal (11) | — | — → 1 false positive | **7** | 3 |
 
-Confusion matrix (published class × dataset label), refusals collapsed:
+Confusion matrix, after (published class × dataset label):
 
-| Label \ answer | disk_full | network | machine_down | symptom | rejected | refused |
+| Label \ answer | disk_full | network | machine_down | a `progress:` burst | rejected | error |
 |---|---|---|---|---|---|---|
-| Disk full | 1 | 0 | 0 | 2 | 2 | 4 |
-| Network disconnection | 0 | 2 | 0 | 0 | 1 | 4 |
-| Machine down | 0 | 0 | 0 | 1 | 0 | 27 |
-| Normal | 0 | 0 | 0 | 0 | 0 | 11 |
+| Disk full | 3 | 0 | 0 | 2 | 2 | 2 |
+| Network disconnection | 0 | 5 | 0 | 0 | 1 | 1 |
+| Machine down | 0 | 0 | 1 | 1 | 18 | 8 |
+| Normal | 0 | 0 | 0 | 1 | 7 | 3 |
+
+The first draw is identical in both runs (12/44, and 7/9, 5/7, 0/28 per class) because the first
+prompt did not change and temperature is 0. That is a determinism check, not a second sample.
 
 ## Where the answers died
 
-Of the **12 windows whose first draw was already right**, only 3 were published:
+Of the 12 windows whose first draw was already right, **6 are now published** (was 3), 3 are
+rejected, 3 still error. The other 3 of the 9 correct answers were **not believed on the first
+draw**: the model named `disk_full`, the guard refused it, and the repair attempt found
+`network_disconnection` (twice) or `machine_down` (once). So "9 of 44" includes 3 answers the model
+only reached after being contradicted.
 
-- **5 ended in an error** — the repair pass re-confirmed the same candidate and failed the same
-  guard again;
-- **3 were rejected** — the repair pass changed its mind and confirmed nothing;
-- **1 flipped to a `progress:` symptom.**
-
-Error taxonomy across all 46 failures (`bench/results/hadoop-55.json`, `error` column):
+The remaining 14 errors:
 
 | Reason | Count |
 |---|---|
-| `locked`: Jev scored the confirmed candidate as not accounting for the window | 25 |
-| `_check_effect`: the chain cites only the cause's own kinds | 7 |
-| `_check_rival`: no citation against the runner-up | 7 |
-| `_check_override`: the discriminator is locked or missing | 5 |
-| a generated `progress:` candidate refused on the same guards | 2 |
+| `_check_effect`: the chain cites only the cause's own kinds | 6 |
+| `_check_override`: the discriminator is a kind the pick does not cover, or not the top-ranked candidate | 6 |
+| `_check_rival`: no citation against the runner-up (where one was possible) | 1 |
+| the model cited a record that is not in the 60-line render | 1 |
 
-Two things follow. First, **the lock is doing most of the work**: in 25 of 46 failures the model had
-confirmed a story Jev said explains nothing, and the pipeline refused to publish it. In that sense
-the guards prevented 25 wrong answers — but they produced an error, not the honest "no cause". Second,
-**the remaining guards destroy right answers**: 9 of 12 correct first draws did not survive.
+And **4 windows confirmed a `progress:` burst** as the root cause — a background kind, YARN's own
+churn, named as the reason. One of them is a normal window, i.e. the only false positive the
+pipeline produced on the control set. That failure mode is still unguarded.
 
-## Why machine down scores zero
+## Why machine down is still 0/28 first draws
 
 The label is a VM-level injection; the container logs do not say "a node is gone". Across the 55
 applications:
@@ -101,52 +124,53 @@ applications:
 
 `cleanup_warning` and `task_retry` are in nearly every window of every class, including normal ones
 — they are YARN's routine churn, not a failure signal. The only class with an anchor of its own is
-disk full, and even there `disk_error` appears in **1 of 9** applications: the adapter only emits it
-for DiskChecker lines, and most disk-full runs surface as ordinary retries. The model still reaches
-`disk_full` first in 7 of 9 by reading text — the anchor is not what saves it.
+disk full, and even there `disk_error` appears in **1 of 9** applications. Network disconnection is
+visible as a *rate*: 7 of 7 windows carry lease/renewal warnings, and 12 of 28 machine-down windows
+carry the same lines, which is why 11 machine-down windows were first read as network.
 
-Network disconnection is visible as a *rate*: 7 of 7 windows carry the lease/renewal warnings, and
-12 of 28 machine-down windows carry the same lines, which is why 11 machine-down windows were first
-read as network.
+The single machine-down success (`application_1445094324383_0001`, confidence 0.73) came on the
+repair attempt after the model first blamed `disk_full`. One of 28, reached only after a
+contradiction, is not evidence that the class is now detectable.
 
 ## Cost and time
 
-| | |
-|---|---|
-| Wall per window | mean **7.73 s** (55 windows ≈ 7 min) |
-| System 2 calls | 111 for 55 windows (48 windows needed the one repair) |
-| Tokens | 369 180 prompt, 141 385 completion (119 832 reasoning); Jev 276 785 input |
-| Cost at list | **$0.044** low, **$0.152** typical |
+| | Before | After |
+|---|---|---|
+| Wall per window | mean 7.73 s | mean **7.58 s** (55 windows ≈ 7 min) |
+| System 2 calls | 111 | 108 |
+| Tokens | 369 180 prompt, 141 385 completion (119 832 reasoning); Jev 276 785 input | 359 437 prompt, 137 319 completion (116 375 reasoning); Jev 276 785 input |
+| Cost at list | $0.044 low / $0.152 typical | **$0.043 low / $0.148 typical** |
 
 ## What this does and does not settle
 
-1. **It settles the "author-written window" objection.** On 44 windows sliced and labelled by
-   someone else, the published accuracy is **6.8 %**, not the 14/14 the scoreboard shows. The two
-   numbers measure different things: the scoreboard measures the pipeline against its own ground
-   truth; this measures it against a label nobody here wrote.
-2. **It does not prove the idea is wrong — it shows the guards and the taxonomy are tuned for
-   authored windows.** 27 % of first draws were right, and the guards threw away 9 of 12 of them.
-   On curated data the same guards were the story. Here they are the bottleneck.
-3. **The normal-window control failed completely.** 11 of 11 normal applications produced an error
-   instead of `rejected`, because the model always confirms *something* and the lock then has
-   nothing to do but refuse. A pipeline that cannot say "no cause" when its own candidate is locked
-   is not the pipeline the README describes.
-4. **Three windows confirmed a `progress:` burst as the root cause** — a background kind, a
-   by-product of YARN, named as the reason. That is the worst failure mode and it is not guarded.
-5. **One configuration only.** A different `obvious_explanation` would unlock the distractors and
-   turn the 25 lock-refusals into 25 wrong answers: the answer rate would rise, the accuracy would
-   not. The first-draw number (12/44) is the part independent of that choice.
-6. **`machine_down` at 0/28 is a data fact, not a model fact.** The logs of a killed VM and a normal
-   run differ less than the labels do; a 60-line render cannot recover a distinction the log never
-   made.
+1. **It settles the "author-written window" objection only partly.** On 44 windows sliced and
+   labelled by someone else, the published accuracy is **20.5 %**, not the 15/15 the scoreboard
+   shows — and 3 of the 9 were reached after the model was contradicted. The scoreboard measures the
+   pipeline against its own ground truth; this measures it against a label nobody here wrote.
+2. **The 20.5 % is not a generalization estimate.** Both fixes were chosen by reading this
+   benchmark's failures (`docs/hadoop-bench.md` before the fixes listed them in this order). A
+   different dataset would find its own failure modes. What is fair to say: the fixes behaved as
+   predicted — the normal windows (7/11) and the rival guard (7 errors → 1) were named in advance.
+3. **The normal control is now mostly honest, not correct.** 7 of 11 normal applications say "no
+   confirmed cause"; 3 still error; 1 confirms a `progress:` burst. The pipeline can now decline,
+   but it also still invents a cause on 1 of 11 quiet windows.
+4. **The truth is now sometimes rejected.** 3 windows where the model had named the right class end
+   as "no confirmed cause": the repair attempt changed its mind. That is an honest verdict, and it
+   still costs a right answer.
+5. **`machine_down` at 1/28 remains a data fact, not a model fact.** The logs of a killed VM and a
+   normal run differ less than the labels do; a 60-line render cannot recover a distinction the log
+   never made.
+6. **Nothing else in the pipeline was touched after seeing the results**, and the scoreboard is
+   unchanged: `order scoreboard` = 15/15 floors PASS on the committed recordings.
 
-## If this were to be fixed
+## If this were to be fixed further
 
-In order of measured impact: give the pipeline a real "no confirmed cause" path when a confirmation
-is blocked (fixes 11 normal windows and most of the 25); stop counting an absent kind as the rarest
-one in `rank._stats`; let `_check_effect` and `_check_rival` accept a cited record of the same class
-when the window has one kind for everything; and add the node-level facts (container host, lost
-attempt) to the Hadoop adapter so machine-down exists in the timeline at all.
+In order of measured impact: stop counting an absent kind as the rarest one in `rank._stats`; refuse
+to confirm a `progress:` candidate at all (4 wrong answers, including the only normal false
+positive); let `_check_effect` accept a same-class record when the window has one kind for
+everything (6 errors); and add node-level facts (container host, lost attempt) to the Hadoop adapter
+so machine-down exists in the timeline at all — that last one is the only way the largest class
+could ever be read.
 
 None of this is done here. The numbers above are the state of the repo at the commit that adds
 this file.
