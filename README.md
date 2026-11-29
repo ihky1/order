@@ -22,6 +22,27 @@ A dual-process pipeline over one normalized event timeline:
 
 The core, the CLI and the UI talk through one contract (`ui/adapters/contract.js`):
 
+**Where it stands** — every number below is from a committed run, not a projection:
+
+| | |
+|---|---|
+| Labeled windows replayed by `order scoreboard` | **14/14 floors pass** |
+| Obvious-only baseline vs full pipeline | **0/13 vs 13/13** top-1 |
+| Synthetic windows (two per theme) | **8**, each with a deterministic generator and a committed offline recording |
+| Live model requests on those windows | **24** (3 per window): 23 answered, 23/23 top-1, 0 repairs in the second batch |
+| Live requests on real / curated windows | 7 — CIC-IDS-2017 (3), LogHub Hadoop (1), curated checkout, `no-cause`, `example` |
+| Automated checks | **83** `check_*` functions across 11 suites + 2 UI tests |
+| Wall time per request | mean **4.46 s**, median 4.16 s (System 1 + System 2, no cache) |
+| Cost per request | **$0.0004–$0.0022** at list price (mean $0.0004 low / $0.0014 typical); $0 out of pocket on the hackathon key |
+
+Read the 100% with its limits: the truths are author-written (so top-1 is a smoke test, not
+generalization), two draws were refused by the citation guard before an acceptable answer was
+recorded (so the committed recordings are retries), the four newest windows are easy for the
+ranker, and no guard checks a claim's prose against its record.
+All nine limits, per-window runs and the cost table are in
+[docs/synthetic-batch.md](docs/synthetic-batch.md); the scoreboard itself is
+[docs/quality.md](docs/quality.md).
+
 **Setup** (once, from a fresh clone; no API key needed):
 
 ```bash
