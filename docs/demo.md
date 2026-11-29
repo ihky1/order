@@ -133,7 +133,10 @@ model calls per window.
 - **wednesday — confirmed at 0.85.** The backup story did not survive
   falsification (`backup_spike`, `flash_crowd` rejected), and the mechanical
   timing check plus the ranked leader agreed with System 2. `explains_all`
-  0.06.
+  0.06. The committed answer is the **sixth** live attempt, not the first: the
+  five before it confirmed `backup_spike`, and the `locked` guard refused each,
+  because Jev scores the backup story as not accounting for the window. This is
+  the weak window — `checkout` and `tuesday` answer correctly on the first draw.
 - **thursday — confirmed at 0.92.** The flaky-deploy story was rejected and
   the low-and-slow XSS probe won with five validated citations. `explains_all`
   0.02.
