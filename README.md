@@ -1,5 +1,17 @@
 # Order
 
+<p align="center">
+  <a href="https://www.python.org/downloads/"><img alt="Python 3.13+" src="https://img.shields.io/badge/python-3.13%2B-3776AB?logo=python&logoColor=white"></a>&nbsp;
+  <a href="docs/quality.md"><img alt="scoreboard floors" src="https://img.shields.io/badge/scoreboard-15%2F15%20floors-2EA043"></a>&nbsp;
+  <a href="docs/hadoop-bench.md"><img alt="external benchmark" src="https://img.shields.io/badge/LogHub%20Hadoop-9--12%20of%2044%20external-E16F24"></a>&nbsp;
+  <a href="#status"><img alt="automated checks" src="https://img.shields.io/badge/checks-83%20automated-8250DF"></a>
+</p>
+
+<p align="center">
+  <img src="docs/img/board-checkout.png" alt="The Order board on the checkout cache-collision window: the obvious explanation is rejected, weak signals are ranked, and the verified cause opens into the records that prove it" width="100%">
+  <br><em>The whole board, fixture mode: the trap is named and rejected (01), weak signals outrank it (02), the surviving cause carries its evidence chain (03).</em>
+</p>
+
 Hackathon prototype for the **"Dr. House"** challenge: when the first explanation looks obvious,
 it is usually wrong. Order connects diverse, seemingly unrelated events, separates signal from
 noise, and surfaces the hidden root cause with an evidence chain you can check.
@@ -7,6 +19,16 @@ noise, and surfaces the hidden root cause with an evidence chain you can check.
 ## How it works
 
 A dual-process pipeline over one normalized event timeline:
+
+```mermaid
+flowchart LR
+    A["any event log<br/>(JSONL · CSV · flows · logs)"] --> B["one normalized<br/>failure window"]
+    B --> C["System 1 — Jev<br/>calibrated scores,<br/>anti-bias ranking"]
+    C --> D["System 2 — reasoner<br/>falsifies, then cites<br/>concrete records"]
+    D --> E{"verdict"}
+    E -->|holds| F["cause +<br/>evidence chain"]
+    E -->|breaks / no signal| G["refusal —<br/>no confirmed cause"]
+```
 
 - **Adapters, not domain logic.** Any source plugs in as a thin adapter emitting
   `Event(timestamp, source, entity, kind, message, record_id)`; the core never knows what a "flow"
@@ -17,6 +39,22 @@ A dual-process pipeline over one normalized event timeline:
 - **System 2 — verification.** A reasoning LLM tests the top candidates, tries to falsify the
   obvious hypothesis, checks temporal/causal consistency, and returns a transparent chain of
   evidence tied to concrete records and timestamps.
+
+## What it looks like
+
+| **Confirmed — cited** | **Refused — first-class** |
+|---|---|
+| <img src="docs/img/panel-verified.png" alt="Panel 03 with a confirmed verdict, a verified-confidence meter and citations that open the records they name" width="420"> | <img src="docs/img/panel-refusal.png" alt="Panel 03 rendering a refusal: no confirmed cause, a rejection-confidence meter, no pass dressed up" width="420"> |
+
+<p align="center">
+  <img src="docs/img/board-ssh.png" alt="Tuesday — SSH brute force window on the Order board" width="720">
+  <br><em>A network window: a loud external scan is the obvious story; the ranked weak signal wins and every citation opens its record.</em>
+</p>
+
+<p align="center">
+  <img src="docs/img/board-no-cause.png" alt="Payments — no confirmed cause window on the Order board" width="720">
+  <br><em>The refusal window end to end: the deploy everyone blames shipped eighteen minutes after the first 500 and changed nothing — the pipeline declines instead of inventing a cause.</em>
+</p>
 
 ## What it accepts
 
