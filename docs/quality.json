@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-29T06:19:25Z",
+  "generated_at": "2026-11-29T06:44:20Z",
   "mode": "offline replay",
   "floors_pass": true,
   "baseline": {
     "obvious_top1_hits": 0,
-    "obvious_top1_total": 13,
-    "pipeline_top1_hits": 13,
-    "pipeline_top1_total": 13
+    "obvious_top1_total": 14,
+    "pipeline_top1_hits": 14,
+    "pipeline_top1_total": 14
   },
   "scenarios": [
     {
@@ -57,6 +57,29 @@
       "floors": []
     },
     {
+      "id": "hadoop-no-route",
+      "verdict": "confirmed",
+      "top1_id": "no_route",
+      "truth_id": "no_route",
+      "truth_p": 0.53,
+      "score_margin": 0.177,
+      "top3": true,
+      "distractor_below": true,
+      "obvious_rejected": true,
+      "noul": {
+        "fits_anything": 0.72,
+        "explains_all": 0.1
+      },
+      "citations_valid": 2,
+      "citations_total": 2,
+      "citations_preceded": 2,
+      "citations_unstated": 0,
+      "tokens": 3258,
+      "runtime_ms": 30,
+      "obvious_top1": false,
+      "floors": []
+    },
+    {
       "id": "no-cause",
       "verdict": "rejected",
       "top1_id": "deploy_regression",
@@ -102,7 +125,7 @@
       "citations_preceded": 3,
       "citations_unstated": 0,
       "tokens": 1712,
-      "runtime_ms": 2,
+      "runtime_ms": 1,
       "obvious_top1": false,
       "floors": []
     },
@@ -286,7 +309,7 @@
       "citations_preceded": 2,
       "citations_unstated": 0,
       "tokens": 2631,
-      "runtime_ms": 28,
+      "runtime_ms": 26,
       "obvious_top1": false,
       "floors": []
     },
@@ -309,7 +332,7 @@
       "citations_preceded": 2,
       "citations_unstated": 0,
       "tokens": 2754,
-      "runtime_ms": 62,
+      "runtime_ms": 60,
       "obvious_top1": false,
       "floors": []
     },
@@ -332,7 +355,7 @@
       "citations_preceded": 2,
       "citations_unstated": 0,
       "tokens": 2711,
-      "runtime_ms": 65,
+      "runtime_ms": 64,
       "obvious_top1": false,
       "floors": []
     }

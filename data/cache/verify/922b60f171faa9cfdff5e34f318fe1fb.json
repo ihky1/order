@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"no_route\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.65,\n  \"rejected\": [\"readdress\"],\n  \"discriminator\": null,\n  \"chain\": [\n    {\n      \"claim\": \"LeaseRenewer failed with NoRouteToHostException, indicating a network route problem\",\n      \"record_id\": \"346\",\n      \"effect_at\": \"2015-10-18T18:06:28\"\n    },\n    {\n      \"claim\": \"LeaseRenewer continued failing after address change, showing address change did not resolve the issue and rejecting readdress\",\n      \"record_id\": \"464\",\n      \"effect_at\": \"2015-10-18T18:06:28\"\n    }\n  ]\n}"
+}

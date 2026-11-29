@@ -1,0 +1,36 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "best_explanation": {
+      "type": "choice",
+      "choice": "no_route",
+      "confidence": 0.49,
+      "probabilities": {
+        "no_route": 0.53,
+        "readdress": 0.47,
+        "rm_restart": 0.0,
+        "progress:TaskAttemptListenerImpl": 0.0,
+        "progress:MapTask": 0.0,
+        "progress:RMContainerAllocator": 0.0,
+        "progress:Client": 0.0,
+        "progress:TaskAttemptImpl": 0.0,
+        "progress:ContainerLauncherImpl": 0.0,
+        "progress:YarnChild": 0.0,
+        "progress:RackResolver": 0.0,
+        "progress:TaskImpl": 0.0
+      }
+    },
+    "fits_anything": {
+      "type": "noul",
+      "noul": 0.72
+    },
+    "explains_all": {
+      "type": "noul",
+      "noul": 0.1
+    }
+  },
+  "usage": {
+    "input_tokens": 5560,
+    "output_tokens": 193
+  }
+}

@@ -18,6 +18,37 @@ A dual-process pipeline over one normalized event timeline:
   obvious hypothesis, checks temporal/causal consistency, and returns a transparent chain of
   evidence tied to concrete records and timestamps.
 
+## What it accepts
+
+One row per event is the whole input contract. Adapters, connectors and the scenario card exist
+only to produce this row:
+
+```json
+{"timestamp": "2026-11-29T18:05:27", "source": "vpn", "entity": "concentrator-1",
+ "kind": "tls_error", "message": "handshake failed: unknown CA", "record_id": "vp-0042"}
+```
+
+All six fields are required and non-empty; `timestamp` is naive local time (an offset is dropped,
+never converted); `record_id` is unique inside one window, because a citation has to resolve to
+exactly one row. `kind` is yours to define — it is what the ranking counts and what the "cite a
+record outside your own kinds" guard checks.
+
+| Your data | Way in | Command |
+|---|---|---|
+| Already JSONL/CSV with those columns | `--events` | `order run --scenario <card> --events my.jsonl` |
+| JSONL/CSV with other column names, a glob or an HTTP URL | a connector config: input, field map, kind rules | `order convert --connector <name> --out scenarios/<id>/events.jsonl` |
+| CICFlowMeter CSV | `cicids` adapter | `scripts/export_cic_scenarios.py` |
+| LogHub Hadoop application logs | `hadoop` adapter, reads the ZIP in place | `scenarios/hadoop-disk-full/generate.py` |
+| Anything else | ~40 lines in `src/order/adapters/` | `adapters/logfile.py` is the template |
+
+A dataset fits if one line can answer *when, who, what kind, what happened*. It does not fit if a
+row has no timestamp of its own (multi-line XML dumps, database dumps, PCAP) or if timestamps mix
+zones — normalise those upstream, because the core compares local clocks and nothing else.
+
+What the data cannot supply comes from a scenario card: window start/end, the candidate causes with
+disjoint `kinds` and a role (`true` / `distractor` / `alternative`), the obvious explanation, and
+the evidence ids. `order scenario check scenarios/*.json` validates it.
+
 ## Status
 
 The core, the CLI and the UI talk through one contract (`ui/adapters/contract.js`):
@@ -26,21 +57,25 @@ The core, the CLI and the UI talk through one contract (`ui/adapters/contract.js
 
 | | |
 |---|---|
-| Labeled windows replayed by `order scoreboard` | **14/14 floors pass** |
-| Obvious-only baseline vs full pipeline | **0/13 vs 13/13** top-1 |
+| Labeled windows replayed by `order scoreboard` | **15/15 floors pass** |
+| Obvious-only baseline vs full pipeline | **0/14 vs 14/14** top-1 |
 | Synthetic windows (two per theme) | **8**, each with a deterministic generator and a committed offline recording |
 | Live model requests on those windows | **24** (3 per window): 23 answered, 23/23 top-1, 0 repairs in the second batch |
-| Live requests on real / curated windows | 7 — CIC-IDS-2017 (3), LogHub Hadoop (1), curated checkout, `no-cause`, `example` |
+| Window whose failure label came from outside this repo | **1** — LogHub Hadoop `application_1445144423722_0020`, labelled "Network disconnection"; 6 live attempts: 4 answered, 4/4 truth, 2 refused by the citation guard |
+| Live requests on real / curated windows | 13 — CIC-IDS-2017 (3), LogHub Hadoop disk-full (1), Hadoop network-disconnection (6), curated checkout, `no-cause`, `example` |
 | Automated checks | **83** `check_*` functions across 11 suites + 2 UI tests |
-| Wall time per request | mean **4.46 s**, median 4.16 s (System 1 + System 2, no cache) |
-| Cost per request | **$0.0004–$0.0022** at list price (mean $0.0004 low / $0.0014 typical); $0 out of pocket on the hackathon key |
+| Wall time per request | mean **4.46 s** on the synthetic windows, **8.49 s** on the real Hadoop window (System 1 + System 2, no cache) |
+| Cost per request | **$0.0004–$0.0022** synthetic, **$0.0009–$0.0034** on the real window, at list price; $0 out of pocket on the hackathon key |
 
-Read the 100% with its limits: the truths are author-written (so top-1 is a smoke test, not
+Read the 100 % with its limits: the truths are author-written (so top-1 is a smoke test, not
 generalization), two draws were refused by the citation guard before an acceptable answer was
-recorded (so the committed recordings are retries), the four newest windows are easy for the
-ranker, and no guard checks a claim's prose against its record.
-All nine limits, per-window runs and the cost table are in
-[docs/synthetic-batch.md](docs/synthetic-batch.md); the scoreboard itself is
+recorded (so the committed recordings are retries), the four newest synthetic windows are easy for
+the ranker, and no guard checks a claim's prose against its record. On the one window labelled by
+someone else, the model's first draw picked the obvious story **6 times out of 6** — only the lock
+stopped it, and the truth still won by **0.18** of a point, the narrowest margin in the repo.
+Those limits, the per-window runs and the cost table are in
+[docs/synthetic-batch.md](docs/synthetic-batch.md) and
+[docs/real-window.md](docs/real-window.md); the scoreboard itself is
 [docs/quality.md](docs/quality.md).
 
 **Setup** (once, from a fresh clone; no API key needed):
@@ -145,11 +180,13 @@ Configuration: put `TYPESAFE_API_KEY` (System 1) and `ORDER_LLM_API_KEY`
 Demo dataset: **CIC-IDS-2017** network flows, from the verified
 [`GeneratedLabelledFlows` mirror](https://huggingface.co/datasets/Mireu-Lab/CIC-IDS) of the
 [original dataset](https://www.unb.ca/cic/datasets/ids-2017.html). A second public dataset —
-**LogHub Hadoop** (MapReduce logs, a labelled disk-full window) — and a curated checkout timeline
+**LogHub Hadoop** (MapReduce logs; two labelled windows — disk-full, and a network disconnection
+whose label this repo did not write) — and a curated checkout timeline
 prove the core is source-agnostic; eight generated windows (clinical lab, manufacturing line,
 insurance claims, DNS, hospital ward, stamping press, card settlement, VPN access) show the same
 core on non-IT domains, with live runs and cost per request recorded in
-[docs/synthetic-batch.md](docs/synthetic-batch.md). See
+[docs/synthetic-batch.md](docs/synthetic-batch.md), and the one externally labelled window —
+including the runs where it fails — in [docs/real-window.md](docs/real-window.md). See
 [plan.md](plan.md#2-data-ground-truth--adapters) for sources, adapters, scenarios and the data
 traps we hit.
 

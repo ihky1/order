@@ -1,0 +1,56 @@
+{
+  "id": "hadoop-no-route",
+  "title": "Hadoop PageRank — 24 minutes with no route to the cluster",
+  "description": "PageRank on a five-node cluster. From 18:05 the DFSClient cannot renew its lease, cannot open a block reader and cannot contact the ResourceManager; nothing recovers before the log ends. The dataset labels this application 'Network disconnection'.",
+  "domain": "batch",
+  "domain_label": "Batch / MapReduce",
+  "sources": [
+    "hadoop"
+  ],
+  "window": {
+    "start": "2015-10-18T18:01:00",
+    "end": "2015-10-18T18:29:00"
+  },
+  "obvious_explanation": "The NameNode's address changed from an IP to a bare hostname, so the clients holding the old address cannot reconnect.",
+  "candidates": [
+    {
+      "id": "no_route",
+      "role": "true",
+      "kinds": [
+        "no_route"
+      ],
+      "description": "The worker lost its route to the cluster at 18:05: lease renewals fail with NoRouteToHostException, block readers cannot reach a DataNode, and ResourceManager calls fail the same way, with nothing recovering before the log ends."
+    },
+    {
+      "id": "readdress",
+      "role": "distractor",
+      "kinds": [
+        "address_change"
+      ],
+      "description": "The NameNode was re-addressed from msra-sa-41/10.190.173.170:9000 to the bare name msra-sa-41:9000, so the clients that cached the old address can no longer connect."
+    },
+    {
+      "id": "rm_restart",
+      "role": "alternative",
+      "kinds": [
+        "rm_unreachable",
+        "task_retry"
+      ],
+      "description": "The ResourceManager restarted and forgot the application attempt, so status updates were refused and the containers were killed and retried."
+    }
+  ],
+  "evidence": [
+    "hdp-01-000001-00849",
+    "hdp-01-000001-00850",
+    "hdp-01-000007-00060",
+    "hdp-01-000001-58800"
+  ],
+  "noise": {
+    "duplicates": 0,
+    "skew_seconds": 0,
+    "unrelated_incident": false,
+    "background_kinds": [
+      "progress"
+    ]
+  }
+}

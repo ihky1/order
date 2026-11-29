@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"readdress\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.78,\n  \"rejected\": [\"no_route\"],\n  \"discriminator\": \"345\",\n  \"chain\": [\n    {\n      \"claim\": \"Client detected address change from IP to hostname\",\n      \"record_id\": \"345\",\n      \"effect_at\": \"2015-10-18T18:06:05\"\n    },\n    {\n      \"claim\": \"LeaseRenewer failed with NoRouteToHostException after address change, indicating the failure is due to stale address rather than a generic network route issue, thus rejecting no_route\",\n      \"record_id\": \"346\",\n      \"effect_at\": \"2015-10-18T18:06:28\"\n    }\n  ]\n}"
+}
