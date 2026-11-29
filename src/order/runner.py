@@ -565,6 +565,9 @@ def build_result(
             # #55: the confirmed/rejected word itself, so the scoreboard (and the UI) never
             # have to parse it out of `root_cause`. Additive: older results simply lack it.
             "status": verification.verdict,
+            # Set only for a refusal made before any model call, so the board can say "we did
+            # not ask" instead of showing a 0 % confidence that looks like a considered verdict.
+            "note": verification.note,
             "root_cause": root_cause,
             "confidence": round(verification.confidence, 6),
             "reasoning": " ".join(reasoning_parts),

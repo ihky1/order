@@ -40,6 +40,16 @@ export const citationButton = (citation, record, onOpen) =>
 
 export const renderCitationSummary = (validation) => {
   const { total, broken, ok } = validation;
+  // "0/0 citations resolve" reads as a pass; an empty chain is a refusal, and must say so.
+  if (!total) {
+    return el(
+      "p",
+      { class: "citation-summary is-ok", role: "status" },
+      svgIcon(ICONS.check, 14),
+      el("strong", {}, "No claims to check"),
+      el("span", {}, " — this verdict asserts no cause, so there is nothing to tie to a record"),
+    );
+  }
   // The product's core promise - "every claim opens the raw record" - is the badge's
   // first words, not a footnote (#51). The broken state borrows the broken-citation look.
   return el(

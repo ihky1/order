@@ -75,13 +75,27 @@ export const renderVerified = (container, result, onOpen) => {
   clear(container);
   const { verdict, events, citations } = result;
   const validation = validateCitations(citations, events);
+  // A refusal is not a verification: the panel must not read "System 2 checked this" when the
+  // verdict asserts no cause, and not at all when the pipeline refused before asking (#80).
+  const refused = verdict.status === "rejected";
+  const unasked = Boolean(verdict.note);
+  // The card's static header says "Verified cause"; a refusal under that heading reads as a pass.
+  const card = container.closest("article");
+  const heading = card?.querySelector(".panel__title");
+  if (heading) heading.textContent = unasked ? "Refused — no evidence" : refused ? "No confirmed cause" : "Verified cause";
 
   container.append(
     ...[
-      el("p", { class: "panel__kicker" }, "Verified by System 2"),
-      el("h3", { class: "panel__headline panel__headline--solved" }, verdict.root_cause),
+      el(
+        "p",
+        { class: "panel__kicker" },
+        unasked ? "Refused before asking a model" : refused ? "System 2 found no confirmed cause" : "Verified by System 2",
+      ),
+      el("h3", { class: `panel__headline${refused ? "" : " panel__headline--solved"}` }, verdict.root_cause),
       noulCaveat(result),
-      confidenceRow(verdict.confidence, "ok", "verified confidence"),
+      unasked
+        ? null
+        : confidenceRow(verdict.confidence, refused ? "warn" : "ok", refused ? "rejection confidence" : "verified confidence"),
       el("p", { class: "panel__text" }, verdict.reasoning),
     ].filter(Boolean),
   );
@@ -116,7 +130,15 @@ export const renderVerified = (container, result, onOpen) => {
   container.append(
     el("h4", { class: "section-label" }, "Evidence chain"),
     renderCitationSummary(validation),
-    renderEvidenceTable(validation, events, onOpen),
+    validation.total
+      ? renderEvidenceTable(validation, events, onOpen)
+      : el(
+          "p",
+          { class: "empty" },
+          unasked
+            ? "No claim was asserted: the pipeline refused before asking the model."
+            : "No claim was asserted for this verdict.",
+        ),
   );
 };
 
