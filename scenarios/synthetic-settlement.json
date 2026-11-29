@@ -1,0 +1,26 @@
+{
+  "id": "synthetic-settlement",
+  "title": "Synthetic settlement — the cutoff that fired at 09:00 instead of 23:59",
+  "description": "Card settlements were cut mid-day and rejected by the acquirer; blamed on an acquirer outage.",
+  "domain": "finance",
+  "domain_label": "Finance / card settlement",
+  "illustrative": true,
+  "sources": ["settlement", "acquirer", "ledger", "ops", "deploy", "transactions"],
+  "window": { "start": "2026-11-29T08:00:00", "end": "2026-11-29T12:00:00" },
+  "obvious_explanation": "The acquirer is rejecting settlement files because it is having an outage.",
+  "candidates": [
+    { "id": "cutoff_shift", "role": "true", "kinds": ["cutoff_shift"],
+      "description": "settlement-scheduler v5 read the cutoff as local time on a UTC+4 host, so the 13:00 cutoff fired at 09:00 UTC and cut the day at 41%; the unbalanced file was then rejected." },
+    { "id": "acquirer_outage", "role": "distractor", "kinds": ["acquirer_error"],
+      "description": "The acquirer is having an outage and rejects settlement files." },
+    { "id": "ledger_lock", "role": "alternative", "kinds": ["ledger_lock"],
+      "description": "The ledger write lock blocks settlement posting, so the file cannot be completed." }
+  ],
+  "evidence": ["st-0001", "st-0002", "st-0004", "st-0006", "st-0007", "st-0009"],
+  "noise": {
+    "duplicates": 0.05,
+    "skew_seconds": 30,
+    "unrelated_incident": true,
+    "background_kinds": ["txn_ok"]
+  }
+}

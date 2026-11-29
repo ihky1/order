@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-29T06:12:50Z",
+  "generated_at": "2026-11-29T06:19:25Z",
   "mode": "offline replay",
   "floors_pass": true,
   "baseline": {
     "obvious_top1_hits": 0,
-    "obvious_top1_total": 9,
-    "pipeline_top1_hits": 9,
-    "pipeline_top1_total": 9
+    "obvious_top1_total": 13,
+    "pipeline_top1_hits": 13,
+    "pipeline_top1_total": 13
   },
   "scenarios": [
     {
@@ -29,7 +29,7 @@
       "citations_preceded": 2,
       "citations_unstated": 0,
       "tokens": 1864,
-      "runtime_ms": 2,
+      "runtime_ms": 3,
       "obvious_top1": false,
       "floors": []
     },
@@ -52,7 +52,7 @@
       "citations_preceded": 2,
       "citations_unstated": 0,
       "tokens": 2614,
-      "runtime_ms": 8,
+      "runtime_ms": 9,
       "obvious_top1": false,
       "floors": []
     },
@@ -75,7 +75,7 @@
       "citations_preceded": 2,
       "citations_unstated": 0,
       "tokens": 1080,
-      "runtime_ms": 1,
+      "runtime_ms": 2,
       "obvious_top1": false,
       "floors": [],
       "honest_no_cause": true,
@@ -102,7 +102,7 @@
       "citations_preceded": 3,
       "citations_unstated": 0,
       "tokens": 1712,
-      "runtime_ms": 1,
+      "runtime_ms": 2,
       "obvious_top1": false,
       "floors": []
     },
@@ -176,6 +176,98 @@
       "floors": []
     },
     {
+      "id": "synthetic-press",
+      "verdict": "confirmed",
+      "top1_id": "clock_drift",
+      "truth_id": "clock_drift",
+      "truth_p": 1.0,
+      "score_margin": 13.4634,
+      "top3": true,
+      "distractor_below": true,
+      "obvious_rejected": true,
+      "noul": {
+        "fits_anything": 0.58,
+        "explains_all": 0.02
+      },
+      "citations_valid": 2,
+      "citations_total": 2,
+      "citations_preceded": 2,
+      "citations_unstated": 0,
+      "tokens": 1486,
+      "runtime_ms": 1,
+      "obvious_top1": false,
+      "floors": []
+    },
+    {
+      "id": "synthetic-settlement",
+      "verdict": "confirmed",
+      "top1_id": "cutoff_shift",
+      "truth_id": "cutoff_shift",
+      "truth_p": 1.0,
+      "score_margin": 13.4451,
+      "top3": true,
+      "distractor_below": true,
+      "obvious_rejected": true,
+      "noul": {
+        "fits_anything": 0.69,
+        "explains_all": 0.01
+      },
+      "citations_valid": 2,
+      "citations_total": 2,
+      "citations_preceded": 2,
+      "citations_unstated": 0,
+      "tokens": 1782,
+      "runtime_ms": 1,
+      "obvious_top1": false,
+      "floors": []
+    },
+    {
+      "id": "synthetic-vpn",
+      "verdict": "confirmed",
+      "top1_id": "trust_change",
+      "truth_id": "trust_change",
+      "truth_p": 1.0,
+      "score_margin": 13.5883,
+      "top3": true,
+      "distractor_below": true,
+      "obvious_rejected": true,
+      "noul": {
+        "fits_anything": 0.67,
+        "explains_all": 0.02
+      },
+      "citations_valid": 2,
+      "citations_total": 2,
+      "citations_preceded": 2,
+      "citations_unstated": 0,
+      "tokens": 1847,
+      "runtime_ms": 1,
+      "obvious_top1": false,
+      "floors": []
+    },
+    {
+      "id": "synthetic-ward",
+      "verdict": "confirmed",
+      "top1_id": "unit_change",
+      "truth_id": "unit_change",
+      "truth_p": 1.0,
+      "score_margin": 13.4489,
+      "top3": true,
+      "distractor_below": true,
+      "obvious_rejected": true,
+      "noul": {
+        "fits_anything": 0.53,
+        "explains_all": 0.02
+      },
+      "citations_valid": 2,
+      "citations_total": 2,
+      "citations_preceded": 2,
+      "citations_unstated": 0,
+      "tokens": 1758,
+      "runtime_ms": 1,
+      "obvious_top1": false,
+      "floors": []
+    },
+    {
       "id": "thursday-web",
       "verdict": "confirmed",
       "top1_id": "xss_attack",
@@ -194,7 +286,7 @@
       "citations_preceded": 2,
       "citations_unstated": 0,
       "tokens": 2631,
-      "runtime_ms": 22,
+      "runtime_ms": 28,
       "obvious_top1": false,
       "floors": []
     },
@@ -217,7 +309,7 @@
       "citations_preceded": 2,
       "citations_unstated": 0,
       "tokens": 2754,
-      "runtime_ms": 55,
+      "runtime_ms": 62,
       "obvious_top1": false,
       "floors": []
     },
@@ -240,7 +332,7 @@
       "citations_preceded": 2,
       "citations_unstated": 0,
       "tokens": 2711,
-      "runtime_ms": 58,
+      "runtime_ms": 65,
       "obvious_top1": false,
       "floors": []
     }

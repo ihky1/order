@@ -1,0 +1,32 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "best_explanation": {
+      "type": "choice",
+      "choice": "trust_change",
+      "confidence": 1.0,
+      "probabilities": {
+        "trust_change": 1.0,
+        "credential_attack": 0.0,
+        "account_lockout": 0.0,
+        "auth_ok:concentrator-2": 0.0,
+        "unrelated:unrelated-service": 0.0,
+        "tls_error:concentrator-1": 0.0,
+        "alert:vpn": 0.0,
+        "ticket:u-4471": 0.0
+      }
+    },
+    "fits_anything": {
+      "type": "noul",
+      "noul": 0.67
+    },
+    "explains_all": {
+      "type": "noul",
+      "noul": 0.02
+    }
+  },
+  "usage": {
+    "input_tokens": 3065,
+    "output_tokens": 148
+  }
+}

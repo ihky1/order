@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"clock_drift\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.96,\n  \"rejected\": [\"tool_wear\", \"material_batch\", \"unrelated:unrelated-service\"],\n  \"discriminator\": \"46\",\n  \"chain\": [\n    {\n      \"claim\": \"press-2 PLC clock ran 40 min ahead after firmware update, causing the press event stream to be misaligned and leading to an inflated scrap rate reported at 06:30\",\n      \"record_id\": \"4\",\n      \"effect_at\": \"2026-11-29T06:30:00\"\n    },\n    {\n      \"claim\": \"re‑enabling NTP and syncing the press‑2 clock at 08:10 restored correct timing, after which the scrap rate returned to normal at 08:30, disproving die‑wear as the cause\",\n      \"record_id\": \"41\",\n      \"effect_at\": \"2026-11-29T08:30:00\"\n    }\n  ]\n}"
+}

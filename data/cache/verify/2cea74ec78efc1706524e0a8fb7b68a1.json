@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"unit_change\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.97,\n  \"rejected\": [\"sensor_fault\", \"unrelated:unrelated-service\", \"staffing_change\"],\n  \"discriminator\": null,\n  \"chain\": [\n    {\n      \"claim\": \"Deployment of telemetry-gateway v4.0 switched lactate reporting to mmol/L while the sepsis threshold remained in mg/dL, causing abnormal lactate values to be recorded below the alert threshold and preventing alerts.\",\n      \"record_id\": \"7\",\n      \"effect_at\": \"2026-11-29T21:10:00\"\n    },\n    {\n      \"claim\": \"Rollback to telemetry-gateway v3.9 (mg/dL) caused the same lactate values to be correctly interpreted and sepsis alerts to fire, demonstrating that the sensors were functioning and the issue was the unit change, not a sensor fault.\",\n      \"record_id\": \"52\",\n      \"effect_at\": \"2026-11-30T01:10:00\"\n    }\n  ]\n}"
+}

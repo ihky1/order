@@ -1,0 +1,28 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "best_explanation": {
+      "type": "choice",
+      "choice": "clock_drift",
+      "confidence": 1.0,
+      "probabilities": {
+        "clock_drift": 1.0,
+        "tool_wear": 0.0,
+        "material_batch": 0.0,
+        "unrelated:unrelated-service": 0.0
+      }
+    },
+    "fits_anything": {
+      "type": "noul",
+      "noul": 0.58
+    },
+    "explains_all": {
+      "type": "noul",
+      "noul": 0.02
+    }
+  },
+  "usage": {
+    "input_tokens": 2872,
+    "output_tokens": 100
+  }
+}

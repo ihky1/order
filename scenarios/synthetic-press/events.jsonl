@@ -1,0 +1,40 @@
+{"timestamp": "2026-11-29T05:20:00", "source": "maintenance", "entity": "press-2", "kind": "tool_wear", "message": "die wear on press-2 measured 0.42 mm, limit 0.50 mm: inside tolerance", "record_id": "pr-0001"}
+{"timestamp": "2026-11-29T05:45:00", "source": "plc", "entity": "press-2", "kind": "firmware_push", "message": "press-2 firmware 4.2 pushed; NTP sync left disabled after the update", "record_id": "pr-0002"}
+{"timestamp": "2026-11-29T05:50:00", "source": "plc", "entity": "press-2", "kind": "clock_change", "message": "press-2 PLC clock is now 40 min ahead of the MES clock (06:50 vs 06:10)", "record_id": "pr-0003"}
+{"timestamp": "2026-11-29T06:05:00", "source": "qc", "entity": "P2-0901", "kind": "qc_fail", "message": "QC-4401: part P2-0901 dimension 12.8 mm, 0.8 mm over; QC clock 06:45, stamped 06:05", "record_id": "pr-0004"}
+{"timestamp": "2026-11-29T06:15:00", "source": "qc", "entity": "P2-0904", "kind": "qc_fail", "message": "QC-4402: part P2-0904 out of tolerance, re-measure requested", "record_id": "pr-0005"}
+{"timestamp": "2026-11-29T06:25:00", "source": "qc", "entity": "P2-0907", "kind": "qc_fail", "message": "QC-4403: part P2-0907 out of tolerance; die wear suspected on the floor", "record_id": "pr-0006"}
+{"timestamp": "2026-11-29T06:30:00", "source": "mes", "entity": "press-2", "kind": "scrap", "message": "scrap rate press-2 at 14.2% (baseline 1.2%); MES shows the parts stamped inside spec", "record_id": "pr-0007"}
+{"timestamp": "2026-11-29T06:45:00", "source": "maintenance", "entity": "press-2", "kind": "tool_wear", "message": "die re-measured 0.44 mm, still inside the 0.50 limit; wear rate unchanged from last week", "record_id": "pr-0008"}
+{"timestamp": "2026-11-29T07:00:00", "source": "qc", "entity": "P2-0912", "kind": "qc_pass", "message": "P2-0912 re-measured offline by serial: 12.01 mm, in tolerance; QC timestamp 40 min ahead of stamp", "record_id": "pr-0009"}
+{"timestamp": "2026-11-29T07:15:00", "source": "qc", "entity": "P2-0918", "kind": "qc_pass", "message": "P2-0918 re-measured by serial: in tolerance; QC clock 07:10, stamped 06:30", "record_id": "pr-0010"}
+{"timestamp": "2026-11-29T07:25:00", "source": "material", "entity": "B-77", "kind": "material_batch", "message": "coil batch B-77 hardness 182 HB, inside spec (160-200); second coil same", "record_id": "pr-0011"}
+{"timestamp": "2026-11-29T07:45:00", "source": "mes", "entity": "press-2", "kind": "clock_change", "message": "press-2 event stream 40 min ahead of MES; same delta on every event since 05:45", "record_id": "pr-0012"}
+{"timestamp": "2026-11-29T08:00:00", "source": "plc", "entity": "press-2", "kind": "firmware_push", "message": "press-2 rolled back to firmware 4.1; NTP re-enabled", "record_id": "pr-0013"}
+{"timestamp": "2026-11-29T08:10:00", "source": "mes", "entity": "press-2", "kind": "clock_change", "message": "press-2 clock synced: skew 0 s, stream matches MES", "record_id": "pr-0014"}
+{"timestamp": "2026-11-29T08:20:00", "source": "qc", "entity": "P2-0950", "kind": "qc_pass", "message": "parts stamped after the sync pass QC first time with the same die (12 parts, 0 scrap)", "record_id": "pr-0015"}
+{"timestamp": "2026-11-29T08:30:00", "source": "mes", "entity": "press-2", "kind": "scrap", "message": "scrap rate back to 1.1% with the same die and the same batch", "record_id": "pr-0016"}
+{"timestamp": "2026-11-29T05:35:15", "source": "mes", "entity": "P2-1000", "kind": "part_ok", "message": "P2-1000 stamped and logged, 12.00 mm nominal", "record_id": "pr-0017"}
+{"timestamp": "2026-11-29T05:43:15", "source": "mes", "entity": "P2-1001", "kind": "part_ok", "message": "P2-1001 stamped and logged, 12.00 mm nominal", "record_id": "pr-0018"}
+{"timestamp": "2026-11-29T05:51:15", "source": "mes", "entity": "P2-1002", "kind": "part_ok", "message": "P2-1002 stamped and logged, 12.00 mm nominal", "record_id": "pr-0019"}
+{"timestamp": "2026-11-29T05:59:15", "source": "mes", "entity": "P2-1003", "kind": "part_ok", "message": "P2-1003 stamped and logged, 12.00 mm nominal", "record_id": "pr-0020"}
+{"timestamp": "2026-11-29T06:07:15", "source": "mes", "entity": "P2-1004", "kind": "part_ok", "message": "P2-1004 stamped and logged, 12.00 mm nominal", "record_id": "pr-0021"}
+{"timestamp": "2026-11-29T06:15:15", "source": "mes", "entity": "P2-1005", "kind": "part_ok", "message": "P2-1005 stamped and logged, 12.00 mm nominal", "record_id": "pr-0022"}
+{"timestamp": "2026-11-29T06:23:15", "source": "mes", "entity": "P2-1006", "kind": "part_ok", "message": "P2-1006 stamped and logged, 12.00 mm nominal", "record_id": "pr-0023"}
+{"timestamp": "2026-11-29T06:31:15", "source": "mes", "entity": "P2-1007", "kind": "part_ok", "message": "P2-1007 stamped and logged, 12.00 mm nominal", "record_id": "pr-0024"}
+{"timestamp": "2026-11-29T06:39:15", "source": "mes", "entity": "P2-1008", "kind": "part_ok", "message": "P2-1008 stamped and logged, 12.00 mm nominal", "record_id": "pr-0025"}
+{"timestamp": "2026-11-29T06:47:15", "source": "mes", "entity": "P2-1009", "kind": "part_ok", "message": "P2-1009 stamped and logged, 12.00 mm nominal", "record_id": "pr-0026"}
+{"timestamp": "2026-11-29T06:55:15", "source": "mes", "entity": "P2-1010", "kind": "part_ok", "message": "P2-1010 stamped and logged, 12.00 mm nominal", "record_id": "pr-0027"}
+{"timestamp": "2026-11-29T07:03:15", "source": "mes", "entity": "P2-1011", "kind": "part_ok", "message": "P2-1011 stamped and logged, 12.00 mm nominal", "record_id": "pr-0028"}
+{"timestamp": "2026-11-29T07:11:15", "source": "mes", "entity": "P2-1012", "kind": "part_ok", "message": "P2-1012 stamped and logged, 12.00 mm nominal", "record_id": "pr-0029"}
+{"timestamp": "2026-11-29T07:19:15", "source": "mes", "entity": "P2-1013", "kind": "part_ok", "message": "P2-1013 stamped and logged, 12.00 mm nominal", "record_id": "pr-0030"}
+{"timestamp": "2026-11-29T07:27:15", "source": "mes", "entity": "P2-1014", "kind": "part_ok", "message": "P2-1014 stamped and logged, 12.00 mm nominal", "record_id": "pr-0031"}
+{"timestamp": "2026-11-29T07:35:15", "source": "mes", "entity": "P2-1015", "kind": "part_ok", "message": "P2-1015 stamped and logged, 12.00 mm nominal", "record_id": "pr-0032"}
+{"timestamp": "2026-11-29T07:43:15", "source": "mes", "entity": "P2-1016", "kind": "part_ok", "message": "P2-1016 stamped and logged, 12.00 mm nominal", "record_id": "pr-0033"}
+{"timestamp": "2026-11-29T07:51:15", "source": "mes", "entity": "P2-1017", "kind": "part_ok", "message": "P2-1017 stamped and logged, 12.00 mm nominal", "record_id": "pr-0034"}
+{"timestamp": "2026-11-29T07:59:15", "source": "mes", "entity": "P2-1018", "kind": "part_ok", "message": "P2-1018 stamped and logged, 12.00 mm nominal", "record_id": "pr-0035"}
+{"timestamp": "2026-11-29T08:07:15", "source": "mes", "entity": "P2-1019", "kind": "part_ok", "message": "P2-1019 stamped and logged, 12.00 mm nominal", "record_id": "pr-0036"}
+{"timestamp": "2026-11-29T08:15:15", "source": "mes", "entity": "P2-1020", "kind": "part_ok", "message": "P2-1020 stamped and logged, 12.00 mm nominal", "record_id": "pr-0037"}
+{"timestamp": "2026-11-29T08:23:15", "source": "mes", "entity": "P2-1021", "kind": "part_ok", "message": "P2-1021 stamped and logged, 12.00 mm nominal", "record_id": "pr-0038"}
+{"timestamp": "2026-11-29T08:31:15", "source": "mes", "entity": "P2-1022", "kind": "part_ok", "message": "P2-1022 stamped and logged, 12.00 mm nominal", "record_id": "pr-0039"}
+{"timestamp": "2026-11-29T08:39:15", "source": "mes", "entity": "P2-1023", "kind": "part_ok", "message": "P2-1023 stamped and logged, 12.00 mm nominal", "record_id": "pr-0040"}

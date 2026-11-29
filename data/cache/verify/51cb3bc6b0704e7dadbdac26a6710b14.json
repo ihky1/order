@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"cutoff_shift\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.97,\n  \"rejected\": [\n    \"acquirer_outage\",\n    \"ledger_lock\",\n    \"alert:settlement\",\n    \"unrelated:unrelated-service\"\n  ],\n  \"discriminator\": \"16\",\n  \"chain\": [\n    {\n      \"claim\": \"settlement-scheduler misinterpreted cutoff as local time, causing batch B-11 to cut early at 09:00 UTC with only 41% of the day's transactions\",\n      \"record_id\": \"6\",\n      \"effect_at\": \"2026-11-29T09:02:00Z\"\n    },\n    {\n      \"claim\": \"acquirer endpoints were operational, allowing batch B-13 to be accepted at 11:10 UTC, thus rejecting acquirer outage as the cause\",\n      \"record_id\": \"16\",\n      \"effect_at\": \"2026-11-29T11:10:00Z\"\n    }\n  ]\n}"
+}

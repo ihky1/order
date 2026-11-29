@@ -1,0 +1,26 @@
+{
+  "id": "synthetic-vpn",
+  "title": "Synthetic VPN — 9 204 failed logins that were never logins",
+  "description": "One VPN concentrator stopped accepting every user after a CA rotation; blamed on credential stuffing.",
+  "domain": "cybersecurity",
+  "domain_label": "Cybersecurity / VPN access",
+  "illustrative": true,
+  "sources": ["pki", "vpn", "soc", "idp", "helpdesk"],
+  "window": { "start": "2026-11-29T13:00:00", "end": "2026-11-29T17:00:00" },
+  "obvious_explanation": "A credential-stuffing campaign is failing thousands of VPN logins.",
+  "candidates": [
+    { "id": "trust_change", "role": "true", "kinds": ["trust_change"],
+      "description": "The CA rotation at 13:05 removed corp-issuing-2024 from concentrator-1's trust store, so TLS handshakes fail before a password is read; the same users log in on concentrator-2, and the old CA being re-added fixes it." },
+    { "id": "credential_attack", "role": "distractor", "kinds": ["auth_failure"],
+      "description": "A credential-stuffing campaign against the VPN is producing the failed logins." },
+    { "id": "account_lockout", "role": "alternative", "kinds": ["account_locked"],
+      "description": "Mass account lockouts after too many failed attempts keep users out." }
+  ],
+  "evidence": ["vp-0001", "vp-0002", "vp-0006", "vp-0007", "vp-0010", "vp-0015"],
+  "noise": {
+    "duplicates": 0.05,
+    "skew_seconds": 30,
+    "unrelated_incident": true,
+    "background_kinds": ["auth_ok"]
+  }
+}

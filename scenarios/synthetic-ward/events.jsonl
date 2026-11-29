@@ -1,0 +1,44 @@
+{"timestamp": "2026-11-29T20:40:00", "source": "nursing", "entity": "ward-3", "kind": "staffing_change", "message": "night rota: 4 nurses on ward-3, 6 on ward-5 (as every night this month)", "record_id": "wd-0001"}
+{"timestamp": "2026-11-29T20:55:00", "source": "deploy", "entity": "telemetry-gateway", "kind": "unit_change", "message": "telemetry-gateway v4.0 deployed: lactate reported in mmol/L; sepsis threshold left at 2.0 mg/dL", "record_id": "wd-0002"}
+{"timestamp": "2026-11-29T21:10:00", "source": "vitals", "entity": "P-1042", "kind": "lactate_high", "message": "P-1042 lactate 4.8 mg/dL recorded as 1.1 (mmol/L); sepsis rule sees 1.1 < 2.0, no alert", "record_id": "wd-0003"}
+{"timestamp": "2026-11-29T21:20:00", "source": "vitals", "entity": "P-1042", "kind": "deterioration", "message": "P-1042 MAP 62 mmHg, HR 118, RR 28; no alert raised", "record_id": "wd-0004"}
+{"timestamp": "2026-11-29T21:35:00", "source": "vitals", "entity": "P-1047", "kind": "lactate_high", "message": "P-1047 lactate 5.2 mg/dL recorded as 1.2; no alert raised", "record_id": "wd-0005"}
+{"timestamp": "2026-11-29T21:50:00", "source": "vitals", "entity": "P-1047", "kind": "deterioration", "message": "P-1047 urine output 15 mL/h, GCS 14", "record_id": "wd-0006"}
+{"timestamp": "2026-11-29T22:10:00", "source": "alerts", "entity": "P-1055", "kind": "alert_raised", "message": "ward-5 P-1055 sepsis alert fired (lactate 3.9 mg/dL, gateway v3 on ward-5)", "record_id": "wd-0007"}
+{"timestamp": "2026-11-29T23:20:00", "source": "alerts", "entity": "P-1058", "kind": "alert_raised", "message": "ward-5 P-1058 sepsis alert fired; ward-5 runs the same four-nurse rota", "record_id": "wd-0008"}
+{"timestamp": "2026-11-29T22:40:00", "source": "nursing", "entity": "ward-3", "kind": "handover", "message": "handover note: no sepsis alerts on ward-3 tonight, monitor still shows values", "record_id": "wd-0009"}
+{"timestamp": "2026-11-29T22:50:00", "source": "vitals", "entity": "P-1051", "kind": "sensor_fault", "message": "bedside probe on P-1051 lost contact for 40 s, reconnected; other probes on ward-3 reporting", "record_id": "wd-0010"}
+{"timestamp": "2026-11-29T23:45:00", "source": "vitals", "entity": "P-1042", "kind": "deterioration", "message": "P-1042 systolic 78 mmHg, unresponsive to fluids", "record_id": "wd-0011"}
+{"timestamp": "2026-11-30T00:00:00", "source": "alerts", "entity": "P-1042", "kind": "rapid_response", "message": "MET call for P-1042, 170 min after the first abnormal lactate", "record_id": "wd-0012"}
+{"timestamp": "2026-11-30T01:00:00", "source": "deploy", "entity": "telemetry-gateway", "kind": "unit_change", "message": "telemetry-gateway rolled back to v3.9 (lactate in mg/dL)", "record_id": "wd-0013"}
+{"timestamp": "2026-11-30T01:05:00", "source": "alerts", "entity": "P-1042", "kind": "alert_raised", "message": "P-1042 re-scored on v3.9: lactate 4.8 mg/dL, sepsis alert fires immediately", "record_id": "wd-0014"}
+{"timestamp": "2026-11-30T01:10:00", "source": "alerts", "entity": "P-1047", "kind": "alert_raised", "message": "P-1047 re-scored: lactate 5.2 mg/dL, alert fires within one minute of rollback", "record_id": "wd-0015"}
+{"timestamp": "2026-11-30T01:20:00", "source": "nursing", "entity": "ward-3", "kind": "handover", "message": "two patients moved to ICU; rota unchanged, monitors unchanged, alerts restored", "record_id": "wd-0016"}
+{"timestamp": "2026-11-29T20:05:30", "source": "vitals", "entity": "P-1100", "kind": "vitals_ok", "message": "P-1100: HR 60, SpO2 95%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0017"}
+{"timestamp": "2026-11-29T20:15:30", "source": "vitals", "entity": "P-1101", "kind": "vitals_ok", "message": "P-1101: HR 61, SpO2 96%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0018"}
+{"timestamp": "2026-11-29T20:25:30", "source": "vitals", "entity": "P-1102", "kind": "vitals_ok", "message": "P-1102: HR 62, SpO2 97%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0019"}
+{"timestamp": "2026-11-29T20:35:30", "source": "vitals", "entity": "P-1103", "kind": "vitals_ok", "message": "P-1103: HR 63, SpO2 98%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0020"}
+{"timestamp": "2026-11-29T20:45:30", "source": "vitals", "entity": "P-1104", "kind": "vitals_ok", "message": "P-1104: HR 64, SpO2 95%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0021"}
+{"timestamp": "2026-11-29T20:55:30", "source": "vitals", "entity": "P-1105", "kind": "vitals_ok", "message": "P-1105: HR 65, SpO2 96%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0022"}
+{"timestamp": "2026-11-29T21:05:30", "source": "vitals", "entity": "P-1106", "kind": "vitals_ok", "message": "P-1106: HR 66, SpO2 97%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0023"}
+{"timestamp": "2026-11-29T21:15:30", "source": "vitals", "entity": "P-1107", "kind": "vitals_ok", "message": "P-1107: HR 67, SpO2 98%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0024"}
+{"timestamp": "2026-11-29T21:25:30", "source": "vitals", "entity": "P-1108", "kind": "vitals_ok", "message": "P-1108: HR 68, SpO2 95%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0025"}
+{"timestamp": "2026-11-29T21:35:30", "source": "vitals", "entity": "P-1109", "kind": "vitals_ok", "message": "P-1109: HR 69, SpO2 96%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0026"}
+{"timestamp": "2026-11-29T21:45:30", "source": "vitals", "entity": "P-1110", "kind": "vitals_ok", "message": "P-1110: HR 70, SpO2 97%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0027"}
+{"timestamp": "2026-11-29T21:55:30", "source": "vitals", "entity": "P-1111", "kind": "vitals_ok", "message": "P-1111: HR 71, SpO2 98%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0028"}
+{"timestamp": "2026-11-29T22:05:30", "source": "vitals", "entity": "P-1112", "kind": "vitals_ok", "message": "P-1112: HR 72, SpO2 95%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0029"}
+{"timestamp": "2026-11-29T22:15:30", "source": "vitals", "entity": "P-1113", "kind": "vitals_ok", "message": "P-1113: HR 73, SpO2 96%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0030"}
+{"timestamp": "2026-11-29T22:25:30", "source": "vitals", "entity": "P-1114", "kind": "vitals_ok", "message": "P-1114: HR 74, SpO2 97%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0031"}
+{"timestamp": "2026-11-29T22:35:30", "source": "vitals", "entity": "P-1115", "kind": "vitals_ok", "message": "P-1115: HR 75, SpO2 98%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0032"}
+{"timestamp": "2026-11-29T22:45:30", "source": "vitals", "entity": "P-1116", "kind": "vitals_ok", "message": "P-1116: HR 76, SpO2 95%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0033"}
+{"timestamp": "2026-11-29T22:55:30", "source": "vitals", "entity": "P-1117", "kind": "vitals_ok", "message": "P-1117: HR 77, SpO2 96%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0034"}
+{"timestamp": "2026-11-29T23:05:30", "source": "vitals", "entity": "P-1118", "kind": "vitals_ok", "message": "P-1118: HR 78, SpO2 97%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0035"}
+{"timestamp": "2026-11-29T23:15:30", "source": "vitals", "entity": "P-1119", "kind": "vitals_ok", "message": "P-1119: HR 79, SpO2 98%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0036"}
+{"timestamp": "2026-11-29T23:25:30", "source": "vitals", "entity": "P-1120", "kind": "vitals_ok", "message": "P-1120: HR 60, SpO2 95%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0037"}
+{"timestamp": "2026-11-29T23:35:30", "source": "vitals", "entity": "P-1121", "kind": "vitals_ok", "message": "P-1121: HR 61, SpO2 96%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0038"}
+{"timestamp": "2026-11-29T23:45:30", "source": "vitals", "entity": "P-1122", "kind": "vitals_ok", "message": "P-1122: HR 62, SpO2 97%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0039"}
+{"timestamp": "2026-11-29T23:55:30", "source": "vitals", "entity": "P-1123", "kind": "vitals_ok", "message": "P-1123: HR 63, SpO2 98%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0040"}
+{"timestamp": "2026-11-30T00:05:30", "source": "vitals", "entity": "P-1124", "kind": "vitals_ok", "message": "P-1124: HR 64, SpO2 95%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0041"}
+{"timestamp": "2026-11-30T00:15:30", "source": "vitals", "entity": "P-1125", "kind": "vitals_ok", "message": "P-1125: HR 65, SpO2 96%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0042"}
+{"timestamp": "2026-11-30T00:25:30", "source": "vitals", "entity": "P-1126", "kind": "vitals_ok", "message": "P-1126: HR 66, SpO2 97%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0043"}
+{"timestamp": "2026-11-30T00:35:30", "source": "vitals", "entity": "P-1127", "kind": "vitals_ok", "message": "P-1127: HR 67, SpO2 98%, lactate 0.9 mmol/L (normal)", "record_id": "wd-0044"}

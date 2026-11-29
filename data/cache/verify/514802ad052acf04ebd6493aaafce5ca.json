@@ -1,0 +1,4 @@
+{
+  "model": "gpt-oss-120b",
+  "content": "{\n  \"hypothesis_id\": \"trust_change\",\n  \"verdict\": \"confirmed\",\n  \"confidence\": 0.98,\n  \"rejected\": [\n    \"account_lockout\",\n    \"credential_attack\",\n    \"alert:vpn\",\n    \"ticket:u-4471\"\n  ],\n  \"discriminator\": null,\n  \"chain\": [\n    {\n      \"claim\": \"Removal of corp-issuing-2024 from concentrator-1 trust store caused immediate TLS handshake failures on VPN connections\",\n      \"record_id\": \"1\",\n      \"effect_at\": \"2026-11-29T13:06:00\"\n    },\n    {\n      \"claim\": \"Zero bad‑password events and SOC triage confirming no account lockouts demonstrate that account lockout is not the cause of the failures\",\n      \"record_id\": \"14\",\n      \"effect_at\": \"2026-11-29T13:50:00\"\n    }\n  ]\n}"
+}
