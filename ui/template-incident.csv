@@ -1,0 +1,9 @@
+record_id,timestamp,source,entity,kind,message
+evt-0001,2026-11-28T14:00:00,checkout-api,checkout-edge,http_200,"checkout 200 rate 99.9%, p95 180 ms"
+evt-0002,2026-11-28T14:05:00,redis-cache,redis-cache,cache_eviction,"LRU evicted 4,200 keys: maxmemory reached"
+evt-0003,2026-11-28T14:10:00,checkout-api,checkout-edge,http_500,"checkout 500 rate 8%, first failures on /charge"
+evt-0004,2026-11-28T14:12:00,pager,incident-7,alert,"checkout error rate above 5%"
+evt-0005,2026-11-28T14:15:00,checkout-api,checkout-edge,http_500,"checkout 500 rate 8%, stable"
+evt-0006,2026-11-28T14:28:00,deploy,checkout-release,deploy,"checkout-api v2.4.1 rolled out"
+evt-0007,2026-11-28T14:30:00,checkout-api,checkout-edge,http_500,"checkout 500 rate 8%: unchanged after the rollout"
+evt-0008,2026-11-28T14:35:00,redis-cache,redis-cache,cache_hit,"hit ratio recovered to 96%"

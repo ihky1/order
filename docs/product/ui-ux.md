@@ -164,7 +164,7 @@ Saved scenarios with their last run, the confirmed label after the fix, and a di
 |---|---|
 | First visit | 3-step guide strip; step hover spotlights the matching panel; dismissal persists |
 | Loading | skeleton per panel, Run disabled, "running ..." announced in a live region |
-| Offline run | "replayed from recorded caches" chip next to the verdict; upload hidden |
+| Offline run | "replayed from recorded caches" chip next to the verdict; the upload form stays visible (format guide and template still work) and only *Run my incident* is disabled, with the reason on the box |
 | Over budget | amber line in the window header ("60 lines ~3.2k tokens, budget 3000") — never a silent trim |
 | No candidate fits | headline "No confirmed cause"; the rejection reason and the open question ("the cause is not among these") |
 | Citation broken | red banner naming the record id; the rest of the board stays readable |

@@ -38,39 +38,47 @@ the upload itself (sessionStorage + URL marker) is a Phase 2 idea.
 
 ## Bring your own incident (#50)
 
-**Bring your own incident** above the board takes any `.csv`/`.jsonl`
-(`timestamp, source, entity, kind, message, record_id`; ISO timestamps without
-offsets; ≤5000 rows, ≤5 MB) plus one line — *what did humans blame first?*.
-`order.custom` builds an ephemeral scenario from it: the blame line becomes the
-obvious explanation and the only seeded candidate (a distractor with no declared
-event kinds — a story that claims the whole window), the candidates are
+**Bring your own incident** above the board takes any `.csv`, `.jsonl` or
+`.json` file plus one line — *what did humans blame first?*. The form carries
+its own format guide (**What should the file look like?**): the required columns,
+an example row in both formats, the limits (≤5,000 rows, ≤5 MB) and a
+[`template-incident.csv`](template-incident.csv) download. The guide and the
+template work offline; only **Run my incident** needs a live server.
+
+| Column | Required | Meaning |
+|---|---|---|
+| `timestamp` | yes | ISO-8601 local wall time (`2026-11-28T14:05:27`); an offset is dropped, never converted. |
+| `source` | no | Who emitted it; missing → the file name. |
+| `entity` | yes | Host, service or user the event is about. |
+| `kind` | yes | Your coarse event class (`http_500`, `deploy`, `cache_eviction`); the ranking counts these. |
+| `message` | yes | One human-readable sentence; quote it if it contains commas. |
+| `record_id` | yes | Unique in the file — a citation must resolve to exactly one row. |
+
+As soon as a file is picked, the form checks it locally (`ui/lib/dataset.js`):
+row count, missing columns, JSONL parse errors and duplicate `record_id`s with
+line numbers, before the server's authoritative parse. A broken row still fails
+the upload with its own reason — a silently partial analysis is worse than a named
+error.
+
+`order.custom` builds an ephemeral scenario from the file: the blame line becomes
+the obvious explanation and the only seeded candidate (a distractor with no
+declared event kinds — a story that claims the whole window), the candidates are
 generated bursts, and everything downstream (Jev → anti-bias rank → System 2 →
 citations) runs unchanged. No truth is invented; the result is labeled
 `domain_label: "your data"`.
 
 Uploads need the **live** pipeline (`python ui/serve.py --live`, board with
 `?api=1`) because user data has no recorded caches to replay; an offline server
-<<<<<<< HEAD
-refuses `/api/upload` with that reason. Mock mode hides the box entirely, as the
-states table says; the offline replay lane keeps it **visible but disabled** with
-the reason on the box where the hint lives (#66) — a headline feature must look
-unavailable, not absent. A broken row fails the upload with its line number — a
-silently partial analysis is worse than a named error. Uploads are **redacted by
-default** (#67): addresses, tokens, long ids and the candidate ids built from
-them leave the machine as `<kind:n>` placeholders, and the real ids are restored
-from the answer before the board renders — measured on the five shipped windows
-in `docs/redaction.md`. The shipped `sample-incident.csv` (93 rows: a deploy
-everyone blames, a redis eviction burst nobody noticed) is one click away via
-**Use sample file**.
-=======
-refuses `/api/upload` with that reason. Mock mode hides the box entirely, as the
-states table says; the offline replay lane keeps it **visible but disabled** with
-the reason on the box where the hint lives (#66) — a headline feature must look
-unavailable, not absent. A broken row fails the upload with its line number — a
-silently partial analysis is worse than a named error. The shipped
-`sample-incident.csv` (93 rows: a deploy everyone blames, a redis eviction burst
-nobody noticed) is one click away via **Use sample file**.
->>>>>>> b3f82d3 (Upload-box honesty in replay lanes (#66), permalink honesty for uploads (#65))
+refuses `/api/upload` with that reason. The form is visible in every mode: in
+mock and offline replay the format guide and template stay usable, and
+**Run my incident** is disabled with the reason on the box where the hint lives
+(#66). Uploads are **redacted by default** (#67): addresses, tokens, long ids and
+the candidate ids built from them leave the machine as `<kind:n>` placeholders,
+and the real ids are restored from the answer before the board renders — measured
+on the shipped windows in `docs/redaction.md`. The shipped `sample-incident.csv`
+(93 rows: a deploy everyone blames, a redis eviction burst nobody noticed) is one
+click away via **Use sample file**; the 8-row `template-incident.csv` shows the
+smallest shape that runs.
 
 ### Alert intake (#69)
 

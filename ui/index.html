@@ -81,11 +81,65 @@
           <button type="submit" class="btn btn--run" id="upload-run">Run my incident</button>
           <p class="upload__status" id="upload-status" role="status" hidden></p>
           <p class="upload__note">
-            Needs the live pipeline — <code>python ui/serve.py --live</code> + <code>?api=1</code>.
-            Optional from/to trims the file to an alert's window. Columns:
-            <code>timestamp, source, entity, kind, message, record_id</code> (<a href="./sample-incident.csv" download>sample</a>).
+            Uploads run the live pipeline — <code>python ui/serve.py --live</code> with the board on
+            <code>?api=1</code>. The template and the local file check work without a server.
           </p>
         </form>
+        <details class="upload__format" id="upload-format">
+          <summary>What should the file look like?</summary>
+          <div class="upload__format-body">
+            <p>
+              One row per event — CSV with a header row, or JSONL with one object per line. Up to
+              <b>5,000 rows</b> and <b>5 MB</b>. Start from the
+              <a href="./template-incident.csv" download>8-row template</a> or the
+              <a href="./sample-incident.csv" download>93-row sample</a>.
+            </p>
+            <table class="format-table">
+              <thead>
+                <tr><th>Column</th><th>Required</th><th>What it means</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>timestamp</code></td><td>yes</td>
+                  <td>ISO-8601 local wall time, e.g. <code>2026-11-28T14:05:27</code>. An offset is
+                    dropped, never converted.</td>
+                </tr>
+                <tr>
+                  <td><code>source</code></td><td>no</td>
+                  <td>Who emitted the event. Missing → the file name.</td>
+                </tr>
+                <tr>
+                  <td><code>entity</code></td><td>yes</td>
+                  <td>The thing the event is about: host, service, user.</td>
+                </tr>
+                <tr>
+                  <td><code>kind</code></td><td>yes</td>
+                  <td>Your coarse event class (<code>http_500</code>, <code>deploy</code>,
+                    <code>cache_eviction</code>). The ranking counts these.</td>
+                </tr>
+                <tr>
+                  <td><code>message</code></td><td>yes</td>
+                  <td>One human-readable sentence. Quote it when it contains commas.</td>
+                </tr>
+                <tr>
+                  <td><code>record_id</code></td><td>yes</td>
+                  <td>Unique inside the file — every citation must resolve to exactly one row.</td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="upload__format-cap">CSV</p>
+            <pre class="upload__code">record_id,timestamp,source,entity,kind,message
+evt-0002,2026-11-28T14:05:00,redis-cache,redis-cache,cache_eviction,"LRU evicted 4,200 keys"
+evt-0003,2026-11-28T14:10:00,checkout-api,checkout-edge,http_500,"checkout 500 rate 8%"</pre>
+            <p class="upload__format-cap">JSONL — one object per line</p>
+            <pre class="upload__code">{"record_id":"evt-0003","timestamp":"2026-11-28T14:10:00","source":"checkout-api","entity":"checkout-edge","kind":"http_500","message":"checkout 500 rate 8%"}</pre>
+            <p>
+              All required values must be non-empty; a broken row fails the upload with its line
+              number. Optional <b>Service</b> labels the board, and <b>From</b>/<b>To</b> trim the
+              file to an alert's window.
+            </p>
+          </div>
+        </details>
       </details>
 
       <section class="guide" id="guide" hidden aria-label="How the board works"></section>

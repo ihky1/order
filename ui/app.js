@@ -8,6 +8,7 @@ import { validateResult } from "./adapters/contract.js";
 import { toAdapterError, AdapterError } from "./adapters/errors.js";
 import { readState, syncUrl } from "./state.js";
 import { uploadPrefill, hasPrefill } from "./lib/prefill.js";
+import { describeDataset, inspectDataset, MAX_BYTES } from "./lib/dataset.js";
 import { el, clear } from "./lib/dom.js";
 import { fmtMs, plural } from "./lib/format.js";
 import { createRecordDrawer } from "./components/record-drawer.js";
@@ -20,9 +21,6 @@ const $ = (selector) => document.querySelector(selector);
 
 const adapter = createAdapter(window.location.search);
 const drawer = createRecordDrawer($("#record-drawer"));
-// Spec, states table: upload is live-only. In mock mode it never becomes possible,
-// so it is gone before the first paint, not after the first refusal.
-if (adapter.mode !== "http") $("#upload-box").hidden = true;
 
 const ui = {
   board: $("#board"),
@@ -153,27 +151,34 @@ const renderStatus = (result) => {
   chips[0].classList.add("status__item--strong");
   clear(ui.statusbar);
   ui.statusbar.append(...chips);
-  // Spec, states table: upload is live-only. Mock never shows the box (it could only
-  // refuse); the replay lane keeps it visible but disabled with the reason next to the
-  // hint (#66) — a headline feature must look unavailable, not absent.
-  const offline = adapter.mode === "http" && result.meta.offline;
-  ui.uploadBox.hidden = adapter.mode !== "http";
-  setUploadOffline(offline);
+  // The form stays visible in every mode: the format guide and the template work
+  // offline, and only "Run my incident" waits for a live pipeline.
+  const uploadMode = adapter.mode !== "http" ? "mock" : result.meta.offline ? "offline" : "live";
+  setUploadAvailability(uploadMode);
 };
 
-const UPLOAD_CONTROLS = ["#upload-file", "#upload-blame", "#upload-run", "#upload-sample"];
+/**
+ * The upload form is part of the board in every mode (#50): the format guide and the
+ * template are useful offline, so only "Run my incident" waits for a live pipeline.
+ * The reason sits on the summary, readable while the details is collapsed (#66).
+ * Before the first result arrives nothing is known about the lane, and "pending" says
+ * exactly that instead of claiming a mode the server may not be in.
+ */
+const UPLOAD_REASONS = {
+  pending: "checking what this server can do — the first run decides whether uploads are live…",
+  mock: "this board replays recorded fixtures: start python ui/serve.py --live and open ?api=1 to run your own file",
+  offline: "this lane replays recorded caches: restart with python ui/serve.py --live to run your own incident",
+};
 
-const setUploadOffline = (offline) => {
-  ui.uploadBox.classList.toggle("upload--offline", offline);
-  UPLOAD_CONTROLS.forEach((selector) => {
-    $(selector).disabled = offline;
-  });
+const setUploadAvailability = (mode) => {
+  const live = mode === "live";
+  ui.uploadBox.classList.toggle("upload--offline", !live);
+  $("#upload-run").disabled = !live;
   const reason = $("#upload-reason");
-  reason.hidden = !offline;
-  if (offline) {
-    reason.textContent = "this lane replays recorded caches — start `python ui/serve.py --live` to run your own incident";
-  }
+  reason.hidden = live;
+  if (!live) reason.textContent = UPLOAD_REASONS[mode] || UPLOAD_REASONS.pending;
 };
+setUploadAvailability(adapter.mode === "http" ? "pending" : "mock");
 
 const renderBanners = (result) => {
   const contract = validateResult(result);
@@ -356,6 +361,34 @@ const readUpload = (file) =>
   });
 
 /**
+ * Local format check (#50): rows, columns, duplicate ids and parse errors before the
+ * server's authoritative parse. An oversized file is named without reading it into memory.
+ */
+const inspectChosenFile = async (suffix = "") => {
+  const status = $("#upload-status");
+  const file = $("#upload-file").files[0];
+  if (!file) {
+    status.hidden = true;
+    return;
+  }
+  if (file.size > MAX_BYTES) {
+    status.hidden = false;
+    status.textContent = `${file.name} - ${(file.size / (1024 * 1024)).toFixed(1)} MB is over the 5 MB limit`;
+    return;
+  }
+  try {
+    const text = await readUpload(file);
+    status.hidden = false;
+    status.textContent = describeDataset(inspectDataset(text, file.name), file.name) + suffix;
+  } catch (error) {
+    status.hidden = false;
+    status.textContent = toAdapterError(error).message;
+  }
+};
+
+$("#upload-file").addEventListener("change", () => inspectChosenFile());
+
+/**
  * Permalink honesty (#65): an uploaded incident is not re-fetchable, so while it is on
  * screen the picker shows a disabled "uploaded incident" option instead of a scenario id
  * the board is not displaying, and Copy link refuses. The marker lives only in this tab;
@@ -380,8 +413,8 @@ const clearUploadMarker = () => {
 };
 
 const runUpload = async () => {
-  // #66: disabled controls mean no request — the guard also blocks Enter-to-submit.
-  if (ui.uploadBox.classList.contains("upload--offline")) return;
+  // A disabled Run means no request — the guard also blocks Enter-to-submit.
+  if ($("#upload-run").disabled) return;
   const file = $("#upload-file").files[0];
   const blame = $("#upload-blame").value;
   const service = $("#upload-service").value.trim();
@@ -443,9 +476,7 @@ $("#upload-sample").addEventListener("click", async () => {
   chooser.items.add(new File([text], "sample-incident.csv", { type: "text/csv" }));
   $("#upload-file").files = chooser.files;
   $("#upload-blame").value = "The v2.4.1 deploy broke checkout";
-  const status = $("#upload-status");
-  status.hidden = false;
-  status.textContent = "Sample incident loaded — press “Run my incident”.";
+  await inspectChosenFile(" - press “Run my incident” to analyze it");
 });
 
 document.addEventListener("keydown", (event) => {
